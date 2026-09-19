@@ -151,6 +151,7 @@ def analyze_natal(request: NatalAnalyzeRequest):
       "timezone": request.timezone or "",
     },
     planets=planets,
+    aspects=payload.get("aspects", []),
     blocked_score_by_planet=blocked_score_by_planet,
     sephiroth_scores=sephiroth_scores,
     explanations=explanations,

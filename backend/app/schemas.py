@@ -54,9 +54,17 @@ class SephirahScore(BaseModel):
   factors_summary: List[str]
 
 
+class NatalAspect(BaseModel):
+  p1: str
+  p2: str
+  aspect: str
+  orb: Optional[float] = None
+
+
 class NatalAnalyzeResponse(BaseModel):
   profile: Dict[str, str]
   planets: List[PlanetScore]
+  aspects: List[NatalAspect] = []
   blocked_score_by_planet: Dict[str, int]
   sephiroth_scores: List[SephirahScore]
   explanations: List[str]

@@ -2,7 +2,7 @@ from typing import Dict, List, Optional
 import logging
 from pathlib import Path
 
-from .mapping import normalize_planet_name
+from .mapping import classical_dignity, normalize_planet_name
 
 try:
   from kerykeion import AstrologicalSubject, NatalAspects
@@ -327,7 +327,7 @@ def build_natal_payload(
         "position": degree_in_sign,
         "absolute_degree": absolute_degree,
         "house": _parse_house_number(getattr(planet, "house", 0)),
-        "dignity_status": str(getattr(planet, "dignity", "neutral") or "neutral").lower(),
+        "dignity_status": classical_dignity(normalized_name, getattr(planet, "sign", None)),
         "hard_aspects": difficult_aspects_by_planet.get(normalized_name, []),
         "hard_aspect_links": difficult_aspect_links_by_planet.get(normalized_name, []),
       }
@@ -359,4 +359,19 @@ def build_natal_payload(
   if ascendant:
     results.append(ascendant)
 
-  return {"planets": results, "chart_svg": chart_svg, "analysis_mode": "live"}
+  major_aspects = []
+  for aspect in all_aspects:
+    aid = str(_aspect_field(aspect, "aspect", "")).lower()
+    if aid not in {"conjunction", "opposition", "trine", "sextile", "square", "quincunx"}:
+      continue
+    p1 = normalize_planet_name(str(_aspect_field(aspect, "p1_name", "")))
+    p2 = normalize_planet_name(str(_aspect_field(aspect, "p2_name", "")))
+    if not p1 or not p2 or p1 == p2:
+      continue
+    try:
+      orb = round(abs(float(_aspect_field(aspect, "orbit", 0) or 0)), 2)
+    except (TypeError, ValueError):
+      orb = None
+    major_aspects.append({"p1": p1, "p2": p2, "aspect": aid, "orb": orb})
+
+  return {"planets": results, "aspects": major_aspects, "chart_svg": chart_svg, "analysis_mode": "live"}

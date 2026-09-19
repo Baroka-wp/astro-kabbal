@@ -41,3 +41,28 @@ def normalize_planet_name(planet_name: str) -> str:
     "Earth": "Terre",
   }
   return aliases.get(planet_name, planet_name)
+
+
+# Dignités classiques (domicile, exaltation, exil, chute) par signe (codes Kerykeion).
+# Planètes modernes : domicile et exil seulement (leurs exaltations ne font pas consensus).
+_DIGNITY_TABLE = {
+  "Soleil": {"rulership": {"Leo"}, "exaltation": {"Ari"}, "exile": {"Aqu"}, "fall": {"Lib"}},
+  "Lune": {"rulership": {"Can"}, "exaltation": {"Tau"}, "exile": {"Cap"}, "fall": {"Sco"}},
+  "Mercure": {"rulership": {"Gem", "Vir"}, "exaltation": {"Vir"}, "exile": {"Sag", "Pis"}, "fall": {"Pis"}},
+  "Venus": {"rulership": {"Tau", "Lib"}, "exaltation": {"Pis"}, "exile": {"Sco", "Ari"}, "fall": {"Vir"}},
+  "Mars": {"rulership": {"Ari", "Sco"}, "exaltation": {"Cap"}, "exile": {"Lib", "Tau"}, "fall": {"Can"}},
+  "Jupiter": {"rulership": {"Sag", "Pis"}, "exaltation": {"Can"}, "exile": {"Gem", "Vir"}, "fall": {"Cap"}},
+  "Saturne": {"rulership": {"Cap", "Aqu"}, "exaltation": {"Lib"}, "exile": {"Can", "Leo"}, "fall": {"Ari"}},
+  "Uranus": {"rulership": {"Aqu"}, "exile": {"Leo"}},
+  "Neptune": {"rulership": {"Pis"}, "exile": {"Vir"}},
+  "Pluton": {"rulership": {"Sco"}, "exile": {"Tau"}},
+}
+
+
+def classical_dignity(planet_name: str, sign: str) -> str:
+  """Statut de dignité d'une planète dans un signe ; 'neutral' si aucun."""
+  table = _DIGNITY_TABLE.get(planet_name, {})
+  for status in ("rulership", "exaltation", "exile", "fall"):
+    if sign in table.get(status, set()):
+      return status
+  return "neutral"

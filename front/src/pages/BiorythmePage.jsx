@@ -1,9 +1,8 @@
 import React, { Suspense, lazy, useEffect, useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
 import AstroInputForm from '../components/AstroInputForm';
 import BiorythmeTable from '../components/BiorythmeTable';
 import { analyzeNatalChart } from '../lib/apiClient';
-import { loadAstroSession, saveAstroSession, patchAstroSession } from '../lib/persistentStore';
+import { useAstroSession } from '../lib/AstroSessionContext';
 import './BiorythmePage.css';
 
 const PdfExportButton = lazy(() => import('../components/PdfExportButton'));
@@ -52,26 +51,18 @@ class BiorythmeErrorBoundary extends React.Component {
 }
 
 export default function BiorythmePage() {
-  const [astroAnalysis, setAstroAnalysis] = useState(null);
-  const [initialFormValues, setInitialFormValues] = useState(null);
-  const [sessionLoaded, setSessionLoaded] = useState(false);
-  const [astroLoading, setAstroLoading] = useState(false);
-  const [astroError, setAstroError] = useState('');
+  const {
+    analysis: astroAnalysis,
+    form: initialFormValues,
+    loaded: sessionLoaded,
+    loading: astroLoading,
+    error: astroError,
+    analyze,
+  } = useAstroSession();
   const [transitAbsIdx, setTransitAbsIdx] = useState(0);
   const [transitDate, setTransitDate] = useState(() => new Date().toISOString().slice(0, 10));
   const [transitLoading, setTransitLoading] = useState(false);
   const [transitError, setTransitError] = useState('');
-
-  useEffect(() => {
-    const session = loadAstroSession();
-    if (session?.analysis) {
-      setAstroAnalysis(session.analysis);
-    }
-    if (session?.form) {
-      setInitialFormValues(session.form);
-    }
-    setSessionLoaded(true);
-  }, []);
 
   const normalizeSignIdx = (sign) => {
     const code = String(sign || '').trim().toLowerCase();
@@ -167,61 +158,42 @@ export default function BiorythmePage() {
     };
   }, [initialFormValues, transitDate]);
 
-  const handleAnalyzeChart = async (formData) => {
-    setAstroLoading(true);
-    setAstroError('');
-    try {
-      const result = await analyzeNatalChart(formData);
-      setAstroAnalysis(result);
-      setInitialFormValues(formData);
-      saveAstroSession({ form: formData, analysis: result });
-    } catch (error) {
-      setAstroError(error.message);
-      patchAstroSession({ form: formData });
-    } finally {
-      setAstroLoading(false);
-    }
-  };
+  const handleAnalyzeChart = (formData) => analyze(formData);
 
   const info = useMemo(() => {
     if (!sunNatal) return '—';
     const sign = SIGNS[sunNatal.signIdx] || SIGNS[0];
-    return `${sign.glyph} ${sign.name} ${sunNatal.degree}°`;
+    return `${sign.name} ${sunNatal.degree}°`;
   }, [sunNatal]);
   const birthDate = initialFormValues?.birth_date || astroAnalysis?.profile?.birth_date || '';
 
   return (
-    <div className="app bio-page">
-      <header className="app-header">
-        <div className="app-header-title">
-          <nav className="app-top-menu" aria-label="Navigation principale">
-            <Link to="/" className="app-header-home" aria-label="Retour à l'accueil">
-              ← Accueil
-            </Link>
-            <Link to="/?edit=1" className="app-header-home" aria-label="Modifier mes informations natales">
-              Mes infos
-            </Link>
-          </nav>
-          <h1>Biorythme Kabalistique</h1>
-        </div>
-        {astroAnalysis && (
-          <div className="app-header-actions">
-            <Suspense fallback={<div className="pdf-export-loading">Chargement de l'export PDF…</div>}>
-              <div className="pdf-export-top-nav">
-                <PdfExportButton analysis={astroAnalysis} />
-              </div>
-            </Suspense>
+    <div className="bio-page">
+      <header className="page-hero">
+        <div className="container page-hero-row">
+          <div>
+            <span className="eyebrow">Biorythme kabbalistique</span>
+            <h1 className="display">Les 72 anges de votre année</h1>
+            <p className="lead page-hero-lead">
+              Depuis le degré de votre Soleil natal, chaque jour est confié à l’un des 72 génies du Shem
+              ha-Mephorash. Les jours marqués d’une Sephirah sont des seuils à accueillir.
+            </p>
           </div>
-        )}
+          {astroAnalysis && (
+            <Suspense fallback={null}>
+              <PdfExportButton analysis={astroAnalysis} className="btn btn-secondary" />
+            </Suspense>
+          )}
+        </div>
       </header>
 
+      <div className="container bio-container">
       <BiorythmeErrorBoundary>
         {!sunNatal ? (
           <section className="bio-setup">
-            <h2>Données natales requises</h2>
+            <h2 className="h3">Vos données de naissance</h2>
             <p>
-              Entrez vos données une seule fois. Elles seront réutilisées dans Astro-Kabbale et Biorythme.
-              Ici, le module utilisera principalement le degré natal du Soleil.
+              Le biorythme part du degré exact de votre Soleil natal. Vos données sont enregistrées une fois pour toutes les lectures.
             </p>
             {sessionLoaded && astroAnalysis && !Array.isArray(astroAnalysis?.planets) && (
               <div className="bio-setup-warning">
@@ -239,7 +211,7 @@ export default function BiorythmePage() {
           <>
             <section className="bio-controls">
               <div className="bio-natal-preview">
-                <span>Soleil natal (carte du ciel)</span>
+                <span className="ui-label">Soleil natal</span>
                 <strong>{info}</strong>
               </div>
             </section>
@@ -258,6 +230,7 @@ export default function BiorythmePage() {
           </>
         )}
       </BiorythmeErrorBoundary>
+      </div>
     </div>
   );
 }

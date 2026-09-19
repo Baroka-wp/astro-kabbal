@@ -104,3 +104,9 @@ export const getSephirahAngelBlocage = (sephirahName) => {
 export const getRegleGeneraleAngeRemede = () => data.regle_generale_ange_remede || '';
 
 export const ANGEL_DATA_VERSION = data.version;
+
+/** Tous les génies réparateurs répertoriés pour une Sephirah (un par aspect/planète). */
+export const getSephirahRemedyEntries = (sephirahName) => {
+  const sKey = normalizeSephirahName(sephirahName);
+  return Array.isArray(SEPHIROTH[sKey]?.aspects) ? SEPHIROTH[sKey].aspects : [];
+};

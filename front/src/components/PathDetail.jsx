@@ -1,167 +1,214 @@
-import React from 'react';
+import React, { useState } from 'react';
 import './PathDetail.css';
+import { pickDirectionalOnce, stripCitations } from '../lib/readingModel';
+import { CHOIRS, geniesOfSign } from '../lib/shemHaMephorash';
+import { qliphahOf } from '../lib/tikkoun';
+import sephirothData from '../data/sephirothData.json';
 
-const pickDirectional = (value, mode) => {
-  if (value == null) return '';
-  if (typeof value === 'string') return value;
-  if (typeof value === 'object') {
-    return value[mode] || value.descending || value.ascending || '';
-  }
-  return String(value);
+const printSheet = () => {
+  document.body.classList.add('print-path-detail');
+  window.print();
+  window.setTimeout(() => document.body.classList.remove('print-path-detail'), 200);
 };
 
-const PathDetail = ({ path, onBack }) => {
-  const fromNode = path?.connections?.from || 'Depart';
-  const toNode = path?.connections?.to || 'Arrivee';
+export const SheetToolbar = ({ onClose }) => (
+  <div className="sheet-toolbar path-detail-print-hide">
+    <button type="button" className="btn btn-quiet" onClick={printSheet}>
+      Imprimer la fiche
+    </button>
+    <button type="button" className="modal-close sheet-close" onClick={onClose} aria-label="Fermer la fiche">
+      ×
+    </button>
+  </div>
+);
 
-  const handlePrintCurrentPage = () => {
-    if (typeof window === 'undefined' || typeof document === 'undefined') return;
-    document.body.classList.add('print-path-detail');
-    window.print();
-    window.setTimeout(() => {
-      document.body.classList.remove('print-path-detail');
-    }, 200);
+const Fact = ({ label, value }) =>
+  value ? (
+    <div className="sheet-fact">
+      <dt className="ui-label">{label}</dt>
+      <dd>{value}</dd>
+    </div>
+  ) : null;
+
+const DIRECTIONS = {
+  descending: { label: 'Aller', sub: 'Descente, émanation' },
+  ascending: { label: 'Retour', sub: 'Montée, retour à la source' },
+};
+
+const SEPHIRAH_BY_ID = Object.fromEntries((sephirothData?.sephiroth || []).map((s) => [s.id, s]));
+
+/** Le chœur angélique d'une extrémité du sentier (Malkuth n'en a pas). */
+const choirLabel = (id) => {
+  const c = CHOIRS[id];
+  return c ? `${c.choir} (génies ${c.first}–${c.first + 7})` : 'reçoit les neuf chœurs';
+};
+
+/**
+ * Fiche d'un des 22 sentiers.
+ * Anges : génies du Shem ha-Mephorash (signe du sentier selon le Sefer Yetzirah, et chœurs des deux Sephiroth reliées).
+ * Ombre : Qliphoth des deux Sephiroth reliées, selon la source kabbalistique de la Réparation.
+ */
+const PathDetail = ({ path, onBack, selectedDirection = 'descending' }) => {
+  const [direction, setDirection] = useState(selectedDirection === 'ascending' ? 'ascending' : 'descending');
+  if (!path) return null;
+
+  const from = path.connections?.from;
+  const to = path.connections?.to;
+  const fromId = path.connections?.from_number;
+  const toId = path.connections?.to_number;
+  const [start, end] = direction === 'descending' ? [from, to] : [to, from];
+  const pick = (value) => {
+    if (!value) return '';
+    if (typeof value === 'string') return stripCitations(value);
+    return stripCitations(value[direction] || pickDirectionalOnce(value).main);
   };
+  const dirData = path.directions?.[direction] || {};
+  const astro = [path.astrology?.sign, path.astrology?.planet, path.astrology?.element].filter(Boolean).join(' · ');
+  const signGenies = path.astrology?.sign ? geniesOfSign(path.astrology.sign) : [];
+  const shadows = [fromId, toId].map((id) => ({ id, q: qliphahOf(id), name: SEPHIRAH_BY_ID[id]?.name })).filter((x) => x.q);
+  const pw = path.pathworking || {};
 
   return (
-    <div className="path-detail">
-      <div className="path-detail-toolbar path-detail-print-hide">
-        <button className="back-btn back-btn-close" onClick={onBack} aria-label="Fermer la fiche">
-          ×
-        </button>
-        <button type="button" className="path-print-btn" onClick={handlePrintCurrentPage}>
-          Telecharger cette fiche (PDF)
-        </button>
-      </div>
+    <article className="sheet">
+      <SheetToolbar onClose={onBack} />
 
-      <div className="path-detail-header">
-        <div className="path-main-symbol">
-          <span className="big-hebrew">{path?.letter?.hebrew}</span>
-          <span className="big-name">{path?.letter?.transliteration}</span>
-          <span className="big-meaning">({path?.letter?.meaning})</span>
+      <header className="sheet-head">
+        <span className="sheet-letter hebrew">{path.letter?.hebrew}</span>
+        <div>
+          <span className="eyebrow">
+            Sentier {path.id} · {path.letter?.type}
+          </span>
+          <h2 className="h2">
+            {path.letter?.transliteration} <span className="sheet-head-meaning">· {path.letter?.meaning}</span>
+          </h2>
+          <p className="sheet-route">
+            {from} — {to}
+          </p>
         </div>
+      </header>
 
-        <p className="path-intro-paragraph">
-          Le sentier <strong>{path?.letter?.transliteration}</strong> relie{' '}
-          <strong>
-            {path?.connections?.from} -&gt; {path?.connections?.to}
-          </strong>
-          , sur le pilier <strong>{path?.pillar}</strong> (valeur <strong>{path?.letter?.value}</strong>). Il
-          correspond au tarot <strong>{path?.tarot?.major_arcana}</strong> (cle {path?.tarot?.key}) et est place
-          sous l'influence de l'ange regent <strong>{path?.angel?.name}</strong>,{' '}
-          {path?.angel?.function || 'dont la fonction est spirituelle.'}
-        </p>
-      </div>
+      <dl className="sheet-facts">
+        <Fact label="Valeur" value={path.letter?.value} />
+        <Fact label="Sefer Yetzirah" value={astro} />
+        <Fact label="Pilier" value={path.pillar} />
+      </dl>
 
-      <div className="path-detail-content">
-        <article className="section" id="path-overview">
-          <h2>Apercu du sentier</h2>
-          <h3>Intelligence Yetzirathique</h3>
-          <p>{path?.kabbalistic_title}</p>
-
-          <h3>Attributions</h3>
-          <div className="attributes-grid">
-            <div>
-              <strong>Pilier</strong> {path?.pillar}
-            </div>
-            <div>
-              <strong>Valeur</strong> {path?.letter?.value}
-            </div>
-            {path?.astrology?.element && (
-              <div>
-                <strong>Element</strong> {path.astrology.element}
-              </div>
-            )}
-            {path?.astrology?.planet && (
-              <div>
-                <strong>Planete</strong> {path.astrology.planet}
-              </div>
-            )}
-            {path?.astrology?.sign && (
-              <div>
-                <strong>Signe</strong> {path.astrology.sign}
-              </div>
-            )}
-          </div>
-
-          <h3>Couleurs</h3>
-          <div className="colors-demo">
-            <div className="color-swatch" style={{ background: path?.colors?.golden_dawn }} />
-            <span>Golden Dawn : {path?.colors?.golden_dawn}</span>
-            <div className="color-swatch" style={{ background: path?.colors?.queen_scale }} />
-            <span>Queen Scale : {path?.colors?.queen_scale}</span>
-          </div>
-
-          <h3>Mots-cles</h3>
-          <div className="keywords-list">
-            {(path?.keywords || []).map((kw) => (
-              <span key={kw} className="keyword-badge">
-                #{kw}
+      <section className="sheet-section">
+        <p className="sheet-kicker">{path.kabbalistic_title}</p>
+        {path.sefer_yetzirah_description && (
+          <blockquote className="sheet-quote">{stripCitations(path.sefer_yetzirah_description)}</blockquote>
+        )}
+        {path.keywords?.length > 0 && (
+          <div className="sheet-keywords">
+            {path.keywords.map((k) => (
+              <span key={k} className="chip plain">
+                {k}
               </span>
             ))}
           </div>
+        )}
+      </section>
 
-          <h3>Invocation</h3>
-          <blockquote className="invocation">{path?.pathworking?.angel_invocation}</blockquote>
-        </article>
+      <section className="sheet-section">
+        <h3 className="h3">Les génies du sentier</h3>
+        {signGenies.length > 0 ? (
+          <>
+            <p className="sheet-muted">
+              Selon le Sefer Yetzirah, la lettre {path.letter?.transliteration} gouverne le signe {path.astrology.sign}.
+              Ses 30° sont régis par six génies du Shem ha-Mephorash.
+            </p>
+            <ol className="choir-grid">
+              {signGenies.map((g) => (
+                <li key={g.number}>
+                  <span className="choir-n">{g.number}</span>
+                  <span className="choir-name">
+                    {g.name} <span className="choir-hebrew hebrew">{g.hebrew}</span>
+                  </span>
+                  <span className="choir-range">{g.range}</span>
+                </li>
+              ))}
+            </ol>
+          </>
+        ) : (
+          <p className="sheet-muted">
+            {path.letter?.type === 'Lettre Mère' ? 'Lettre mère' : 'Lettre double'} : elle ne porte pas de signe, donc
+            pas de génies propres. Son travail angélique passe par les chœurs des deux Sephiroth qu’elle relie.
+          </p>
+        )}
+        <dl className="sheet-steps path-choirs">
+          <Fact label={from} value={choirLabel(fromId)} />
+          <Fact label={to} value={choirLabel(toId)} />
+        </dl>
+      </section>
 
-        <article className="section">
-          <h2>I - Aller, de {fromNode} vers {toNode}</h2>
-          <p className="direction-reading-subtitle">Descendant - Emanation</p>
-          <h3>Perspective aller</h3>
-          <p>{path?.directions?.descending?.perspective || 'Perspective non renseignee.'}</p>
-          <h3>Meditation aller</h3>
-          <p>{pickDirectional(path?.meditation, 'descending') || 'Meditation non renseignee pour cette direction.'}</p>
-          <h3>Integration aller</h3>
-          <p>{pickDirectional(path?.integration, 'descending') || 'Integration non renseignee pour cette direction.'}</p>
-          <h3>Experience aller</h3>
-          <p>
-            {pickDirectional(path?.pathworking?.expected_experience, 'descending') ||
-              "Experience non renseignee pour cette direction."}
-          </p>
-          <h3>Preparation rituelle aller</h3>
-          <p>
-            Activation: {path?.pathworking?.activation}. Visualisation: {path?.pathworking?.visualization}.
-            Preparation: {path?.pathworking?.preparation}.
-          </p>
-          <h3>Acte rituel aller</h3>
-          <p>
-            {pickDirectional(path?.qliphoth_work?.ritual_action, 'descending') ||
-              'Acte rituel non renseigne pour cette direction.'}
-          </p>
-          <h3>Message de l'Ange aller</h3>
-          <p>{pickDirectional(path?.angel_message, 'descending') || "Message non renseigne pour cette direction."}</p>
-        </article>
+      <section className="sheet-section">
+        <div className="segmented path-detail-print-hide" role="tablist" aria-label="Sens de lecture">
+          {Object.entries(DIRECTIONS).map(([key, d]) => (
+            <button
+              key={key}
+              type="button"
+              role="tab"
+              aria-selected={direction === key}
+              className={direction === key ? 'is-active' : ''}
+              onClick={() => setDirection(key)}
+            >
+              {d.label}
+            </button>
+          ))}
+        </div>
+        <h3 className="h3 sheet-direction-title">
+          De {start} vers {end}
+          <span className="sheet-direction-sub"> · {DIRECTIONS[direction].sub}</span>
+        </h3>
+        {dirData.perspective && <p className="sheet-lead">{stripCitations(dirData.perspective)}</p>}
 
-        <article className="section">
-          <h2>II - Retour, de {toNode} vers {fromNode}</h2>
-          <p className="direction-reading-subtitle">Ascendant - Retour</p>
-          <h3>Perspective retour</h3>
-          <p>{path?.directions?.ascending?.perspective || 'Perspective non renseignee.'}</p>
-          <h3>Meditation retour</h3>
-          <p>{pickDirectional(path?.meditation, 'ascending') || 'Meditation non renseignee pour cette direction.'}</p>
-          <h3>Integration retour</h3>
-          <p>{pickDirectional(path?.integration, 'ascending') || 'Integration non renseignee pour cette direction.'}</p>
-          <h3>Experience retour</h3>
-          <p>
-            {pickDirectional(path?.pathworking?.expected_experience, 'ascending') ||
-              "Experience non renseignee pour cette direction."}
+        <div className="sheet-blocks">
+          {pick(path.angel_message) && (
+            <div className="sheet-block sheet-block-wide">
+              <p className="ui-label">Message du sentier</p>
+              <blockquote className="practice-quote">{pick(path.angel_message)}</blockquote>
+            </div>
+          )}
+          {pick(path.meditation) && (
+            <div className="sheet-block">
+              <p className="ui-label">Méditation</p>
+              <p>{pick(path.meditation)}</p>
+            </div>
+          )}
+          {pick(pw.expected_experience) && (
+            <div className="sheet-block">
+              <p className="ui-label">Ce que l’on peut ressentir</p>
+              <p>{pick(pw.expected_experience)}</p>
+            </div>
+          )}
+          {pick(path.integration) && (
+            <div className="sheet-block">
+              <p className="ui-label">Au quotidien</p>
+              <p>{pick(path.integration)}</p>
+            </div>
+          )}
+        </div>
+      </section>
+
+      {shadows.length > 0 && (
+        <section className="sheet-section sheet-shadow">
+          <p className="ui-label">Ombre du sentier</p>
+          <p className="sheet-muted">
+            Un sentier se ferme quand l’une des deux sphères qu’il relie est prise dans son écorce.
           </p>
-          <h3>Preparation rituelle retour</h3>
-          <p>
-            Activation: {path?.pathworking?.activation}. Visualisation: {path?.pathworking?.visualization}.
-            Preparation: {path?.pathworking?.preparation}.
-          </p>
-          <h3>Acte rituel retour</h3>
-          <p>
-            {pickDirectional(path?.qliphoth_work?.ritual_action, 'ascending') ||
-              'Acte rituel non renseigne pour cette direction.'}
-          </p>
-          <h3>Message de l'Ange retour</h3>
-          <p>{pickDirectional(path?.angel_message, 'ascending') || "Message non renseigne pour cette direction."}</p>
-        </article>
-      </div>
-    </div>
+          {shadows.map(({ id, q, name }) => (
+            <div key={id} className="path-shadow">
+              <p className="sheet-shadow-name">
+                {name} · {q.name}
+                {q.translation ? <span className="muted"> ({q.translation})</span> : null}
+              </p>
+              {q.mechanism && <p>{q.mechanism}</p>}
+              {q.source && <p className="path-shadow-source">{q.source}</p>}
+            </div>
+          ))}
+        </section>
+      )}
+    </article>
   );
 };
 

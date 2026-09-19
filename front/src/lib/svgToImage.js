@@ -52,9 +52,9 @@ export function prepareTreeSvgString(svg) {
   grad.setAttribute('x2', '0');
   grad.setAttribute('y2', '1');
   [
-    { offset: '0%', color: '#fff7ed' },
-    { offset: '50%', color: '#fed7aa' },
-    { offset: '100%', color: '#fdba74' },
+    { offset: '0%', color: '#f8f5f9' },
+    { offset: '60%', color: '#f8f5f9' },
+    { offset: '100%', color: '#f8f5f9' },
   ].forEach(({ offset, color }) => {
     const stop = document.createElementNS(SVG_NS, 'stop');
     stop.setAttribute('offset', offset);
@@ -151,8 +151,8 @@ export async function svgToPngDataUrl(input, options = {}) {
   });
 }
 
-export async function captureTreeOfLifePng(options = {}) {
-  const svg = document.querySelector('.tree-svg');
+export async function captureTreeOfLifePng({ svg: svgEl, ...options } = {}) {
+  const svg = svgEl || document.querySelector('.tree-svg');
   if (!svg) return null;
   const prepared = prepareTreeSvgString(svg);
   if (!prepared) return null;

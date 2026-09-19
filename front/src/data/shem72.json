@@ -1,0 +1,2173 @@
+{
+  "titre": "Les 72 génies du Shem ha-Mephorash",
+  "version": "1.0",
+  "methode": {
+    "noms_divins": "Chaque nom de trois lettres est tiré d'Exode 14:19-21 (72 lettres par verset) : n-ième lettre du verset 19, n-ième lettre du verset 20 lue à rebours, n-ième lettre du verset 21. Le nom du génie ajoute le suffixe divin El (אל) ou Yah (יה).",
+    "texte_source": "Texte massorétique consonantique (Sefaria, « Tanach with Text Only »), Exode 14:19-21 ; les 72 triplets ont été recalculés et vérifiés un à un contre la liste traditionnelle.",
+    "zodiaque": "Chaque génie régit 5° du zodiaque à partir de 0° Bélier (génie n : de (n-1)×5° à n×5°).",
+    "choeurs": "De Kether à Yesod, chaque Sephirah gouverne un chœur de huit génies (Séraphins 1-8 … Anges 65-72). Malkuth n'a pas de chœur propre. Archanges : ceux de sephirothData.json."
+  },
+  "a_completer": "Les champs « tradition » (psaume, attributs, génie contraire) restent vides tant qu'ils n'ont pas été relevés dans une édition vérifiable (Kabaleb, Georges Lahy ou Lenain 1823). Aucune valeur n'y est inventée.",
+  "genies": [
+    {
+      "numero": 1,
+      "nom": "Vehuiah",
+      "nom_divin": "והו",
+      "nom_hebreu": "והויה",
+      "suffixe": "Yah (יה)",
+      "lettres_exode_14": {
+        "v19": 1,
+        "v20": 72,
+        "v21": 1
+      },
+      "sephirah": "Keter",
+      "sephirah_id": 1,
+      "choeur": "Séraphins",
+      "archange": "Metatron",
+      "zodiaque": {
+        "signe": "Bélier",
+        "de": 0,
+        "a": 5,
+        "degre_absolu": [
+          0,
+          5
+        ]
+      },
+      "tradition": {
+        "psaume": null,
+        "attributs": null,
+        "genie_contraire": null
+      }
+    },
+    {
+      "numero": 2,
+      "nom": "Yeliel",
+      "nom_divin": "ילי",
+      "nom_hebreu": "יליאל",
+      "suffixe": "El (אל)",
+      "lettres_exode_14": {
+        "v19": 2,
+        "v20": 71,
+        "v21": 2
+      },
+      "sephirah": "Keter",
+      "sephirah_id": 1,
+      "choeur": "Séraphins",
+      "archange": "Metatron",
+      "zodiaque": {
+        "signe": "Bélier",
+        "de": 5,
+        "a": 10,
+        "degre_absolu": [
+          5,
+          10
+        ]
+      },
+      "tradition": {
+        "psaume": null,
+        "attributs": null,
+        "genie_contraire": null
+      }
+    },
+    {
+      "numero": 3,
+      "nom": "Sitael",
+      "nom_divin": "סיט",
+      "nom_hebreu": "סיטאל",
+      "suffixe": "El (אל)",
+      "lettres_exode_14": {
+        "v19": 3,
+        "v20": 70,
+        "v21": 3
+      },
+      "sephirah": "Keter",
+      "sephirah_id": 1,
+      "choeur": "Séraphins",
+      "archange": "Metatron",
+      "zodiaque": {
+        "signe": "Bélier",
+        "de": 10,
+        "a": 15,
+        "degre_absolu": [
+          10,
+          15
+        ]
+      },
+      "tradition": {
+        "psaume": null,
+        "attributs": null,
+        "genie_contraire": null
+      }
+    },
+    {
+      "numero": 4,
+      "nom": "Elemiah",
+      "nom_divin": "עלם",
+      "nom_hebreu": "עלמיה",
+      "suffixe": "Yah (יה)",
+      "lettres_exode_14": {
+        "v19": 4,
+        "v20": 69,
+        "v21": 4
+      },
+      "sephirah": "Keter",
+      "sephirah_id": 1,
+      "choeur": "Séraphins",
+      "archange": "Metatron",
+      "zodiaque": {
+        "signe": "Bélier",
+        "de": 15,
+        "a": 20,
+        "degre_absolu": [
+          15,
+          20
+        ]
+      },
+      "tradition": {
+        "psaume": null,
+        "attributs": null,
+        "genie_contraire": null
+      }
+    },
+    {
+      "numero": 5,
+      "nom": "Mahasiah",
+      "nom_divin": "מהש",
+      "nom_hebreu": "מהשיה",
+      "suffixe": "Yah (יה)",
+      "lettres_exode_14": {
+        "v19": 5,
+        "v20": 68,
+        "v21": 5
+      },
+      "sephirah": "Keter",
+      "sephirah_id": 1,
+      "choeur": "Séraphins",
+      "archange": "Metatron",
+      "zodiaque": {
+        "signe": "Bélier",
+        "de": 20,
+        "a": 25,
+        "degre_absolu": [
+          20,
+          25
+        ]
+      },
+      "tradition": {
+        "psaume": null,
+        "attributs": null,
+        "genie_contraire": null
+      }
+    },
+    {
+      "numero": 6,
+      "nom": "Lelahel",
+      "nom_divin": "ללה",
+      "nom_hebreu": "ללהאל",
+      "suffixe": "El (אל)",
+      "lettres_exode_14": {
+        "v19": 6,
+        "v20": 67,
+        "v21": 6
+      },
+      "sephirah": "Keter",
+      "sephirah_id": 1,
+      "choeur": "Séraphins",
+      "archange": "Metatron",
+      "zodiaque": {
+        "signe": "Bélier",
+        "de": 25,
+        "a": 30,
+        "degre_absolu": [
+          25,
+          30
+        ]
+      },
+      "tradition": {
+        "psaume": null,
+        "attributs": null,
+        "genie_contraire": null
+      }
+    },
+    {
+      "numero": 7,
+      "nom": "Achaiah",
+      "nom_divin": "אכא",
+      "nom_hebreu": "אכאיה",
+      "suffixe": "Yah (יה)",
+      "lettres_exode_14": {
+        "v19": 7,
+        "v20": 66,
+        "v21": 7
+      },
+      "sephirah": "Keter",
+      "sephirah_id": 1,
+      "choeur": "Séraphins",
+      "archange": "Metatron",
+      "zodiaque": {
+        "signe": "Taureau",
+        "de": 0,
+        "a": 5,
+        "degre_absolu": [
+          30,
+          35
+        ]
+      },
+      "tradition": {
+        "psaume": null,
+        "attributs": null,
+        "genie_contraire": null
+      }
+    },
+    {
+      "numero": 8,
+      "nom": "Cahethel",
+      "nom_divin": "כהת",
+      "nom_hebreu": "כהתאל",
+      "suffixe": "El (אל)",
+      "lettres_exode_14": {
+        "v19": 8,
+        "v20": 65,
+        "v21": 8
+      },
+      "sephirah": "Keter",
+      "sephirah_id": 1,
+      "choeur": "Séraphins",
+      "archange": "Metatron",
+      "zodiaque": {
+        "signe": "Taureau",
+        "de": 5,
+        "a": 10,
+        "degre_absolu": [
+          35,
+          40
+        ]
+      },
+      "tradition": {
+        "psaume": null,
+        "attributs": null,
+        "genie_contraire": null
+      }
+    },
+    {
+      "numero": 9,
+      "nom": "Haziel",
+      "nom_divin": "הזי",
+      "nom_hebreu": "הזיאל",
+      "suffixe": "El (אל)",
+      "lettres_exode_14": {
+        "v19": 9,
+        "v20": 64,
+        "v21": 9
+      },
+      "sephirah": "Chokmah",
+      "sephirah_id": 2,
+      "choeur": "Chérubins",
+      "archange": "Raziel",
+      "zodiaque": {
+        "signe": "Taureau",
+        "de": 10,
+        "a": 15,
+        "degre_absolu": [
+          40,
+          45
+        ]
+      },
+      "tradition": {
+        "psaume": null,
+        "attributs": null,
+        "genie_contraire": null
+      }
+    },
+    {
+      "numero": 10,
+      "nom": "Aladiah",
+      "nom_divin": "אלד",
+      "nom_hebreu": "אלדיה",
+      "suffixe": "Yah (יה)",
+      "lettres_exode_14": {
+        "v19": 10,
+        "v20": 63,
+        "v21": 10
+      },
+      "sephirah": "Chokmah",
+      "sephirah_id": 2,
+      "choeur": "Chérubins",
+      "archange": "Raziel",
+      "zodiaque": {
+        "signe": "Taureau",
+        "de": 15,
+        "a": 20,
+        "degre_absolu": [
+          45,
+          50
+        ]
+      },
+      "tradition": {
+        "psaume": null,
+        "attributs": null,
+        "genie_contraire": null
+      }
+    },
+    {
+      "numero": 11,
+      "nom": "Lauviah",
+      "nom_divin": "לאו",
+      "nom_hebreu": "לאויה",
+      "suffixe": "Yah (יה)",
+      "lettres_exode_14": {
+        "v19": 11,
+        "v20": 62,
+        "v21": 11
+      },
+      "sephirah": "Chokmah",
+      "sephirah_id": 2,
+      "choeur": "Chérubins",
+      "archange": "Raziel",
+      "zodiaque": {
+        "signe": "Taureau",
+        "de": 20,
+        "a": 25,
+        "degre_absolu": [
+          50,
+          55
+        ]
+      },
+      "tradition": {
+        "psaume": null,
+        "attributs": null,
+        "genie_contraire": null
+      }
+    },
+    {
+      "numero": 12,
+      "nom": "Hahaiah",
+      "nom_divin": "ההע",
+      "nom_hebreu": "ההעיה",
+      "suffixe": "Yah (יה)",
+      "lettres_exode_14": {
+        "v19": 12,
+        "v20": 61,
+        "v21": 12
+      },
+      "sephirah": "Chokmah",
+      "sephirah_id": 2,
+      "choeur": "Chérubins",
+      "archange": "Raziel",
+      "zodiaque": {
+        "signe": "Taureau",
+        "de": 25,
+        "a": 30,
+        "degre_absolu": [
+          55,
+          60
+        ]
+      },
+      "tradition": {
+        "psaume": null,
+        "attributs": null,
+        "genie_contraire": null
+      }
+    },
+    {
+      "numero": 13,
+      "nom": "Yezalel",
+      "nom_divin": "יזל",
+      "nom_hebreu": "יזלאל",
+      "suffixe": "El (אל)",
+      "lettres_exode_14": {
+        "v19": 13,
+        "v20": 60,
+        "v21": 13
+      },
+      "sephirah": "Chokmah",
+      "sephirah_id": 2,
+      "choeur": "Chérubins",
+      "archange": "Raziel",
+      "zodiaque": {
+        "signe": "Gémeaux",
+        "de": 0,
+        "a": 5,
+        "degre_absolu": [
+          60,
+          65
+        ]
+      },
+      "tradition": {
+        "psaume": null,
+        "attributs": null,
+        "genie_contraire": null
+      }
+    },
+    {
+      "numero": 14,
+      "nom": "Mebahel",
+      "nom_divin": "מבה",
+      "nom_hebreu": "מבהאל",
+      "suffixe": "El (אל)",
+      "lettres_exode_14": {
+        "v19": 14,
+        "v20": 59,
+        "v21": 14
+      },
+      "sephirah": "Chokmah",
+      "sephirah_id": 2,
+      "choeur": "Chérubins",
+      "archange": "Raziel",
+      "zodiaque": {
+        "signe": "Gémeaux",
+        "de": 5,
+        "a": 10,
+        "degre_absolu": [
+          65,
+          70
+        ]
+      },
+      "tradition": {
+        "psaume": null,
+        "attributs": null,
+        "genie_contraire": null
+      }
+    },
+    {
+      "numero": 15,
+      "nom": "Hariel",
+      "nom_divin": "הרי",
+      "nom_hebreu": "הריאל",
+      "suffixe": "El (אל)",
+      "lettres_exode_14": {
+        "v19": 15,
+        "v20": 58,
+        "v21": 15
+      },
+      "sephirah": "Chokmah",
+      "sephirah_id": 2,
+      "choeur": "Chérubins",
+      "archange": "Raziel",
+      "zodiaque": {
+        "signe": "Gémeaux",
+        "de": 10,
+        "a": 15,
+        "degre_absolu": [
+          70,
+          75
+        ]
+      },
+      "tradition": {
+        "psaume": null,
+        "attributs": null,
+        "genie_contraire": null
+      }
+    },
+    {
+      "numero": 16,
+      "nom": "Hakamiah",
+      "nom_divin": "הקם",
+      "nom_hebreu": "הקמיה",
+      "suffixe": "Yah (יה)",
+      "lettres_exode_14": {
+        "v19": 16,
+        "v20": 57,
+        "v21": 16
+      },
+      "sephirah": "Chokmah",
+      "sephirah_id": 2,
+      "choeur": "Chérubins",
+      "archange": "Raziel",
+      "zodiaque": {
+        "signe": "Gémeaux",
+        "de": 15,
+        "a": 20,
+        "degre_absolu": [
+          75,
+          80
+        ]
+      },
+      "tradition": {
+        "psaume": null,
+        "attributs": null,
+        "genie_contraire": null
+      }
+    },
+    {
+      "numero": 17,
+      "nom": "Lauviah II",
+      "nom_divin": "לאו",
+      "nom_hebreu": "לאויה",
+      "suffixe": "Yah (יה)",
+      "lettres_exode_14": {
+        "v19": 17,
+        "v20": 56,
+        "v21": 17
+      },
+      "sephirah": "Binah",
+      "sephirah_id": 3,
+      "choeur": "Trônes",
+      "archange": "Tzaphkiel",
+      "zodiaque": {
+        "signe": "Gémeaux",
+        "de": 20,
+        "a": 25,
+        "degre_absolu": [
+          80,
+          85
+        ]
+      },
+      "tradition": {
+        "psaume": null,
+        "attributs": null,
+        "genie_contraire": null
+      }
+    },
+    {
+      "numero": 18,
+      "nom": "Caliel",
+      "nom_divin": "כלי",
+      "nom_hebreu": "כליאל",
+      "suffixe": "El (אל)",
+      "lettres_exode_14": {
+        "v19": 18,
+        "v20": 55,
+        "v21": 18
+      },
+      "sephirah": "Binah",
+      "sephirah_id": 3,
+      "choeur": "Trônes",
+      "archange": "Tzaphkiel",
+      "zodiaque": {
+        "signe": "Gémeaux",
+        "de": 25,
+        "a": 30,
+        "degre_absolu": [
+          85,
+          90
+        ]
+      },
+      "tradition": {
+        "psaume": null,
+        "attributs": null,
+        "genie_contraire": null
+      }
+    },
+    {
+      "numero": 19,
+      "nom": "Leuviah",
+      "nom_divin": "לוו",
+      "nom_hebreu": "לוויה",
+      "suffixe": "Yah (יה)",
+      "lettres_exode_14": {
+        "v19": 19,
+        "v20": 54,
+        "v21": 19
+      },
+      "sephirah": "Binah",
+      "sephirah_id": 3,
+      "choeur": "Trônes",
+      "archange": "Tzaphkiel",
+      "zodiaque": {
+        "signe": "Cancer",
+        "de": 0,
+        "a": 5,
+        "degre_absolu": [
+          90,
+          95
+        ]
+      },
+      "tradition": {
+        "psaume": null,
+        "attributs": null,
+        "genie_contraire": null
+      }
+    },
+    {
+      "numero": 20,
+      "nom": "Pahaliah",
+      "nom_divin": "פהל",
+      "nom_hebreu": "פהליה",
+      "suffixe": "Yah (יה)",
+      "lettres_exode_14": {
+        "v19": 20,
+        "v20": 53,
+        "v21": 20
+      },
+      "sephirah": "Binah",
+      "sephirah_id": 3,
+      "choeur": "Trônes",
+      "archange": "Tzaphkiel",
+      "zodiaque": {
+        "signe": "Cancer",
+        "de": 5,
+        "a": 10,
+        "degre_absolu": [
+          95,
+          100
+        ]
+      },
+      "tradition": {
+        "psaume": null,
+        "attributs": null,
+        "genie_contraire": null
+      }
+    },
+    {
+      "numero": 21,
+      "nom": "Nelchael",
+      "nom_divin": "נלך",
+      "nom_hebreu": "נלכאל",
+      "suffixe": "El (אל)",
+      "lettres_exode_14": {
+        "v19": 21,
+        "v20": 52,
+        "v21": 21
+      },
+      "sephirah": "Binah",
+      "sephirah_id": 3,
+      "choeur": "Trônes",
+      "archange": "Tzaphkiel",
+      "zodiaque": {
+        "signe": "Cancer",
+        "de": 10,
+        "a": 15,
+        "degre_absolu": [
+          100,
+          105
+        ]
+      },
+      "tradition": {
+        "psaume": null,
+        "attributs": null,
+        "genie_contraire": null
+      }
+    },
+    {
+      "numero": 22,
+      "nom": "Yeiayel",
+      "nom_divin": "ייי",
+      "nom_hebreu": "יייאל",
+      "suffixe": "El (אל)",
+      "lettres_exode_14": {
+        "v19": 22,
+        "v20": 51,
+        "v21": 22
+      },
+      "sephirah": "Binah",
+      "sephirah_id": 3,
+      "choeur": "Trônes",
+      "archange": "Tzaphkiel",
+      "zodiaque": {
+        "signe": "Cancer",
+        "de": 15,
+        "a": 20,
+        "degre_absolu": [
+          105,
+          110
+        ]
+      },
+      "tradition": {
+        "psaume": null,
+        "attributs": null,
+        "genie_contraire": null
+      }
+    },
+    {
+      "numero": 23,
+      "nom": "Melahel",
+      "nom_divin": "מלה",
+      "nom_hebreu": "מלהאל",
+      "suffixe": "El (אל)",
+      "lettres_exode_14": {
+        "v19": 23,
+        "v20": 50,
+        "v21": 23
+      },
+      "sephirah": "Binah",
+      "sephirah_id": 3,
+      "choeur": "Trônes",
+      "archange": "Tzaphkiel",
+      "zodiaque": {
+        "signe": "Cancer",
+        "de": 20,
+        "a": 25,
+        "degre_absolu": [
+          110,
+          115
+        ]
+      },
+      "tradition": {
+        "psaume": null,
+        "attributs": null,
+        "genie_contraire": null
+      }
+    },
+    {
+      "numero": 24,
+      "nom": "Haheuiah",
+      "nom_divin": "חהו",
+      "nom_hebreu": "חהויה",
+      "suffixe": "Yah (יה)",
+      "lettres_exode_14": {
+        "v19": 24,
+        "v20": 49,
+        "v21": 24
+      },
+      "sephirah": "Binah",
+      "sephirah_id": 3,
+      "choeur": "Trônes",
+      "archange": "Tzaphkiel",
+      "zodiaque": {
+        "signe": "Cancer",
+        "de": 25,
+        "a": 30,
+        "degre_absolu": [
+          115,
+          120
+        ]
+      },
+      "tradition": {
+        "psaume": null,
+        "attributs": null,
+        "genie_contraire": null
+      }
+    },
+    {
+      "numero": 25,
+      "nom": "Nith-Haiah",
+      "nom_divin": "נתה",
+      "nom_hebreu": "נתהיה",
+      "suffixe": "Yah (יה)",
+      "lettres_exode_14": {
+        "v19": 25,
+        "v20": 48,
+        "v21": 25
+      },
+      "sephirah": "Chesed",
+      "sephirah_id": 4,
+      "choeur": "Dominations",
+      "archange": "Tzadkiel",
+      "zodiaque": {
+        "signe": "Lion",
+        "de": 0,
+        "a": 5,
+        "degre_absolu": [
+          120,
+          125
+        ]
+      },
+      "tradition": {
+        "psaume": null,
+        "attributs": null,
+        "genie_contraire": null
+      }
+    },
+    {
+      "numero": 26,
+      "nom": "Haaiah",
+      "nom_divin": "האא",
+      "nom_hebreu": "האאיה",
+      "suffixe": "Yah (יה)",
+      "lettres_exode_14": {
+        "v19": 26,
+        "v20": 47,
+        "v21": 26
+      },
+      "sephirah": "Chesed",
+      "sephirah_id": 4,
+      "choeur": "Dominations",
+      "archange": "Tzadkiel",
+      "zodiaque": {
+        "signe": "Lion",
+        "de": 5,
+        "a": 10,
+        "degre_absolu": [
+          125,
+          130
+        ]
+      },
+      "tradition": {
+        "psaume": null,
+        "attributs": null,
+        "genie_contraire": null
+      }
+    },
+    {
+      "numero": 27,
+      "nom": "Yerathel",
+      "nom_divin": "ירת",
+      "nom_hebreu": "ירתאל",
+      "suffixe": "El (אל)",
+      "lettres_exode_14": {
+        "v19": 27,
+        "v20": 46,
+        "v21": 27
+      },
+      "sephirah": "Chesed",
+      "sephirah_id": 4,
+      "choeur": "Dominations",
+      "archange": "Tzadkiel",
+      "zodiaque": {
+        "signe": "Lion",
+        "de": 10,
+        "a": 15,
+        "degre_absolu": [
+          130,
+          135
+        ]
+      },
+      "tradition": {
+        "psaume": null,
+        "attributs": null,
+        "genie_contraire": null
+      }
+    },
+    {
+      "numero": 28,
+      "nom": "Seheiah",
+      "nom_divin": "שאה",
+      "nom_hebreu": "שאהיה",
+      "suffixe": "Yah (יה)",
+      "lettres_exode_14": {
+        "v19": 28,
+        "v20": 45,
+        "v21": 28
+      },
+      "sephirah": "Chesed",
+      "sephirah_id": 4,
+      "choeur": "Dominations",
+      "archange": "Tzadkiel",
+      "zodiaque": {
+        "signe": "Lion",
+        "de": 15,
+        "a": 20,
+        "degre_absolu": [
+          135,
+          140
+        ]
+      },
+      "tradition": {
+        "psaume": null,
+        "attributs": null,
+        "genie_contraire": null
+      }
+    },
+    {
+      "numero": 29,
+      "nom": "Reiyel",
+      "nom_divin": "ריי",
+      "nom_hebreu": "רייאל",
+      "suffixe": "El (אל)",
+      "lettres_exode_14": {
+        "v19": 29,
+        "v20": 44,
+        "v21": 29
+      },
+      "sephirah": "Chesed",
+      "sephirah_id": 4,
+      "choeur": "Dominations",
+      "archange": "Tzadkiel",
+      "zodiaque": {
+        "signe": "Lion",
+        "de": 20,
+        "a": 25,
+        "degre_absolu": [
+          140,
+          145
+        ]
+      },
+      "tradition": {
+        "psaume": null,
+        "attributs": null,
+        "genie_contraire": null
+      }
+    },
+    {
+      "numero": 30,
+      "nom": "Omael",
+      "nom_divin": "אום",
+      "nom_hebreu": "אומאל",
+      "suffixe": "El (אל)",
+      "lettres_exode_14": {
+        "v19": 30,
+        "v20": 43,
+        "v21": 30
+      },
+      "sephirah": "Chesed",
+      "sephirah_id": 4,
+      "choeur": "Dominations",
+      "archange": "Tzadkiel",
+      "zodiaque": {
+        "signe": "Lion",
+        "de": 25,
+        "a": 30,
+        "degre_absolu": [
+          145,
+          150
+        ]
+      },
+      "tradition": {
+        "psaume": null,
+        "attributs": null,
+        "genie_contraire": null
+      }
+    },
+    {
+      "numero": 31,
+      "nom": "Lecabel",
+      "nom_divin": "לכב",
+      "nom_hebreu": "לכבאל",
+      "suffixe": "El (אל)",
+      "lettres_exode_14": {
+        "v19": 31,
+        "v20": 42,
+        "v21": 31
+      },
+      "sephirah": "Chesed",
+      "sephirah_id": 4,
+      "choeur": "Dominations",
+      "archange": "Tzadkiel",
+      "zodiaque": {
+        "signe": "Vierge",
+        "de": 0,
+        "a": 5,
+        "degre_absolu": [
+          150,
+          155
+        ]
+      },
+      "tradition": {
+        "psaume": null,
+        "attributs": null,
+        "genie_contraire": null
+      }
+    },
+    {
+      "numero": 32,
+      "nom": "Vasariah",
+      "nom_divin": "ושר",
+      "nom_hebreu": "ושריה",
+      "suffixe": "Yah (יה)",
+      "lettres_exode_14": {
+        "v19": 32,
+        "v20": 41,
+        "v21": 32
+      },
+      "sephirah": "Chesed",
+      "sephirah_id": 4,
+      "choeur": "Dominations",
+      "archange": "Tzadkiel",
+      "zodiaque": {
+        "signe": "Vierge",
+        "de": 5,
+        "a": 10,
+        "degre_absolu": [
+          155,
+          160
+        ]
+      },
+      "tradition": {
+        "psaume": null,
+        "attributs": null,
+        "genie_contraire": null
+      }
+    },
+    {
+      "numero": 33,
+      "nom": "Yehuiah",
+      "nom_divin": "יחו",
+      "nom_hebreu": "יחויה",
+      "suffixe": "Yah (יה)",
+      "lettres_exode_14": {
+        "v19": 33,
+        "v20": 40,
+        "v21": 33
+      },
+      "sephirah": "Geburah",
+      "sephirah_id": 5,
+      "choeur": "Puissances",
+      "archange": "Kamael",
+      "zodiaque": {
+        "signe": "Vierge",
+        "de": 10,
+        "a": 15,
+        "degre_absolu": [
+          160,
+          165
+        ]
+      },
+      "tradition": {
+        "psaume": null,
+        "attributs": null,
+        "genie_contraire": null
+      }
+    },
+    {
+      "numero": 34,
+      "nom": "Lehahiah",
+      "nom_divin": "להח",
+      "nom_hebreu": "להחיה",
+      "suffixe": "Yah (יה)",
+      "lettres_exode_14": {
+        "v19": 34,
+        "v20": 39,
+        "v21": 34
+      },
+      "sephirah": "Geburah",
+      "sephirah_id": 5,
+      "choeur": "Puissances",
+      "archange": "Kamael",
+      "zodiaque": {
+        "signe": "Vierge",
+        "de": 15,
+        "a": 20,
+        "degre_absolu": [
+          165,
+          170
+        ]
+      },
+      "tradition": {
+        "psaume": null,
+        "attributs": null,
+        "genie_contraire": null
+      }
+    },
+    {
+      "numero": 35,
+      "nom": "Chavakhiah",
+      "nom_divin": "כוק",
+      "nom_hebreu": "כוקיה",
+      "suffixe": "Yah (יה)",
+      "lettres_exode_14": {
+        "v19": 35,
+        "v20": 38,
+        "v21": 35
+      },
+      "sephirah": "Geburah",
+      "sephirah_id": 5,
+      "choeur": "Puissances",
+      "archange": "Kamael",
+      "zodiaque": {
+        "signe": "Vierge",
+        "de": 20,
+        "a": 25,
+        "degre_absolu": [
+          170,
+          175
+        ]
+      },
+      "tradition": {
+        "psaume": null,
+        "attributs": null,
+        "genie_contraire": null
+      }
+    },
+    {
+      "numero": 36,
+      "nom": "Menadel",
+      "nom_divin": "מנד",
+      "nom_hebreu": "מנדאל",
+      "suffixe": "El (אל)",
+      "lettres_exode_14": {
+        "v19": 36,
+        "v20": 37,
+        "v21": 36
+      },
+      "sephirah": "Geburah",
+      "sephirah_id": 5,
+      "choeur": "Puissances",
+      "archange": "Kamael",
+      "zodiaque": {
+        "signe": "Vierge",
+        "de": 25,
+        "a": 30,
+        "degre_absolu": [
+          175,
+          180
+        ]
+      },
+      "tradition": {
+        "psaume": null,
+        "attributs": null,
+        "genie_contraire": null
+      }
+    },
+    {
+      "numero": 37,
+      "nom": "Aniel",
+      "nom_divin": "אני",
+      "nom_hebreu": "אניאל",
+      "suffixe": "El (אל)",
+      "lettres_exode_14": {
+        "v19": 37,
+        "v20": 36,
+        "v21": 37
+      },
+      "sephirah": "Geburah",
+      "sephirah_id": 5,
+      "choeur": "Puissances",
+      "archange": "Kamael",
+      "zodiaque": {
+        "signe": "Balance",
+        "de": 0,
+        "a": 5,
+        "degre_absolu": [
+          180,
+          185
+        ]
+      },
+      "tradition": {
+        "psaume": null,
+        "attributs": null,
+        "genie_contraire": null
+      }
+    },
+    {
+      "numero": 38,
+      "nom": "Haamiah",
+      "nom_divin": "חעם",
+      "nom_hebreu": "חעמיה",
+      "suffixe": "Yah (יה)",
+      "lettres_exode_14": {
+        "v19": 38,
+        "v20": 35,
+        "v21": 38
+      },
+      "sephirah": "Geburah",
+      "sephirah_id": 5,
+      "choeur": "Puissances",
+      "archange": "Kamael",
+      "zodiaque": {
+        "signe": "Balance",
+        "de": 5,
+        "a": 10,
+        "degre_absolu": [
+          185,
+          190
+        ]
+      },
+      "tradition": {
+        "psaume": null,
+        "attributs": null,
+        "genie_contraire": null
+      }
+    },
+    {
+      "numero": 39,
+      "nom": "Rehael",
+      "nom_divin": "רהע",
+      "nom_hebreu": "רהעאל",
+      "suffixe": "El (אל)",
+      "lettres_exode_14": {
+        "v19": 39,
+        "v20": 34,
+        "v21": 39
+      },
+      "sephirah": "Geburah",
+      "sephirah_id": 5,
+      "choeur": "Puissances",
+      "archange": "Kamael",
+      "zodiaque": {
+        "signe": "Balance",
+        "de": 10,
+        "a": 15,
+        "degre_absolu": [
+          190,
+          195
+        ]
+      },
+      "tradition": {
+        "psaume": null,
+        "attributs": null,
+        "genie_contraire": null
+      }
+    },
+    {
+      "numero": 40,
+      "nom": "Ieiazel",
+      "nom_divin": "ייז",
+      "nom_hebreu": "ייזאל",
+      "suffixe": "El (אל)",
+      "lettres_exode_14": {
+        "v19": 40,
+        "v20": 33,
+        "v21": 40
+      },
+      "sephirah": "Geburah",
+      "sephirah_id": 5,
+      "choeur": "Puissances",
+      "archange": "Kamael",
+      "zodiaque": {
+        "signe": "Balance",
+        "de": 15,
+        "a": 20,
+        "degre_absolu": [
+          195,
+          200
+        ]
+      },
+      "tradition": {
+        "psaume": null,
+        "attributs": null,
+        "genie_contraire": null
+      }
+    },
+    {
+      "numero": 41,
+      "nom": "Hahahel",
+      "nom_divin": "ההה",
+      "nom_hebreu": "הההאל",
+      "suffixe": "El (אל)",
+      "lettres_exode_14": {
+        "v19": 41,
+        "v20": 32,
+        "v21": 41
+      },
+      "sephirah": "Tiferet",
+      "sephirah_id": 6,
+      "choeur": "Vertus",
+      "archange": "Michael",
+      "zodiaque": {
+        "signe": "Balance",
+        "de": 20,
+        "a": 25,
+        "degre_absolu": [
+          200,
+          205
+        ]
+      },
+      "tradition": {
+        "psaume": null,
+        "attributs": null,
+        "genie_contraire": null
+      }
+    },
+    {
+      "numero": 42,
+      "nom": "Mikael",
+      "nom_divin": "מיך",
+      "nom_hebreu": "מיכאל",
+      "suffixe": "El (אל)",
+      "lettres_exode_14": {
+        "v19": 42,
+        "v20": 31,
+        "v21": 42
+      },
+      "sephirah": "Tiferet",
+      "sephirah_id": 6,
+      "choeur": "Vertus",
+      "archange": "Michael",
+      "zodiaque": {
+        "signe": "Balance",
+        "de": 25,
+        "a": 30,
+        "degre_absolu": [
+          205,
+          210
+        ]
+      },
+      "tradition": {
+        "psaume": null,
+        "attributs": null,
+        "genie_contraire": null
+      }
+    },
+    {
+      "numero": 43,
+      "nom": "Veuliah",
+      "nom_divin": "וול",
+      "nom_hebreu": "ווליה",
+      "suffixe": "Yah (יה)",
+      "lettres_exode_14": {
+        "v19": 43,
+        "v20": 30,
+        "v21": 43
+      },
+      "sephirah": "Tiferet",
+      "sephirah_id": 6,
+      "choeur": "Vertus",
+      "archange": "Michael",
+      "zodiaque": {
+        "signe": "Scorpion",
+        "de": 0,
+        "a": 5,
+        "degre_absolu": [
+          210,
+          215
+        ]
+      },
+      "tradition": {
+        "psaume": null,
+        "attributs": null,
+        "genie_contraire": null
+      }
+    },
+    {
+      "numero": 44,
+      "nom": "Yelahiah",
+      "nom_divin": "ילה",
+      "nom_hebreu": "ילהיה",
+      "suffixe": "Yah (יה)",
+      "lettres_exode_14": {
+        "v19": 44,
+        "v20": 29,
+        "v21": 44
+      },
+      "sephirah": "Tiferet",
+      "sephirah_id": 6,
+      "choeur": "Vertus",
+      "archange": "Michael",
+      "zodiaque": {
+        "signe": "Scorpion",
+        "de": 5,
+        "a": 10,
+        "degre_absolu": [
+          215,
+          220
+        ]
+      },
+      "tradition": {
+        "psaume": null,
+        "attributs": null,
+        "genie_contraire": null
+      }
+    },
+    {
+      "numero": 45,
+      "nom": "Sealiah",
+      "nom_divin": "סאל",
+      "nom_hebreu": "סאליה",
+      "suffixe": "Yah (יה)",
+      "lettres_exode_14": {
+        "v19": 45,
+        "v20": 28,
+        "v21": 45
+      },
+      "sephirah": "Tiferet",
+      "sephirah_id": 6,
+      "choeur": "Vertus",
+      "archange": "Michael",
+      "zodiaque": {
+        "signe": "Scorpion",
+        "de": 10,
+        "a": 15,
+        "degre_absolu": [
+          220,
+          225
+        ]
+      },
+      "tradition": {
+        "psaume": null,
+        "attributs": null,
+        "genie_contraire": null
+      }
+    },
+    {
+      "numero": 46,
+      "nom": "Ariel",
+      "nom_divin": "ערי",
+      "nom_hebreu": "עריאל",
+      "suffixe": "El (אל)",
+      "lettres_exode_14": {
+        "v19": 46,
+        "v20": 27,
+        "v21": 46
+      },
+      "sephirah": "Tiferet",
+      "sephirah_id": 6,
+      "choeur": "Vertus",
+      "archange": "Michael",
+      "zodiaque": {
+        "signe": "Scorpion",
+        "de": 15,
+        "a": 20,
+        "degre_absolu": [
+          225,
+          230
+        ]
+      },
+      "tradition": {
+        "psaume": null,
+        "attributs": null,
+        "genie_contraire": null
+      }
+    },
+    {
+      "numero": 47,
+      "nom": "Asaliah",
+      "nom_divin": "עשל",
+      "nom_hebreu": "עשליה",
+      "suffixe": "Yah (יה)",
+      "lettres_exode_14": {
+        "v19": 47,
+        "v20": 26,
+        "v21": 47
+      },
+      "sephirah": "Tiferet",
+      "sephirah_id": 6,
+      "choeur": "Vertus",
+      "archange": "Michael",
+      "zodiaque": {
+        "signe": "Scorpion",
+        "de": 20,
+        "a": 25,
+        "degre_absolu": [
+          230,
+          235
+        ]
+      },
+      "tradition": {
+        "psaume": null,
+        "attributs": null,
+        "genie_contraire": null
+      }
+    },
+    {
+      "numero": 48,
+      "nom": "Mihael",
+      "nom_divin": "מיה",
+      "nom_hebreu": "מיהאל",
+      "suffixe": "El (אל)",
+      "lettres_exode_14": {
+        "v19": 48,
+        "v20": 25,
+        "v21": 48
+      },
+      "sephirah": "Tiferet",
+      "sephirah_id": 6,
+      "choeur": "Vertus",
+      "archange": "Michael",
+      "zodiaque": {
+        "signe": "Scorpion",
+        "de": 25,
+        "a": 30,
+        "degre_absolu": [
+          235,
+          240
+        ]
+      },
+      "tradition": {
+        "psaume": null,
+        "attributs": null,
+        "genie_contraire": null
+      }
+    },
+    {
+      "numero": 49,
+      "nom": "Vehuel",
+      "nom_divin": "והו",
+      "nom_hebreu": "והואל",
+      "suffixe": "El (אל)",
+      "lettres_exode_14": {
+        "v19": 49,
+        "v20": 24,
+        "v21": 49
+      },
+      "sephirah": "Netzach",
+      "sephirah_id": 7,
+      "choeur": "Principautés",
+      "archange": "Haniel",
+      "zodiaque": {
+        "signe": "Sagittaire",
+        "de": 0,
+        "a": 5,
+        "degre_absolu": [
+          240,
+          245
+        ]
+      },
+      "tradition": {
+        "psaume": null,
+        "attributs": null,
+        "genie_contraire": null
+      }
+    },
+    {
+      "numero": 50,
+      "nom": "Daniel",
+      "nom_divin": "דני",
+      "nom_hebreu": "דניאל",
+      "suffixe": "El (אל)",
+      "lettres_exode_14": {
+        "v19": 50,
+        "v20": 23,
+        "v21": 50
+      },
+      "sephirah": "Netzach",
+      "sephirah_id": 7,
+      "choeur": "Principautés",
+      "archange": "Haniel",
+      "zodiaque": {
+        "signe": "Sagittaire",
+        "de": 5,
+        "a": 10,
+        "degre_absolu": [
+          245,
+          250
+        ]
+      },
+      "tradition": {
+        "psaume": null,
+        "attributs": null,
+        "genie_contraire": null
+      }
+    },
+    {
+      "numero": 51,
+      "nom": "Hahasiah",
+      "nom_divin": "החש",
+      "nom_hebreu": "החשיה",
+      "suffixe": "Yah (יה)",
+      "lettres_exode_14": {
+        "v19": 51,
+        "v20": 22,
+        "v21": 51
+      },
+      "sephirah": "Netzach",
+      "sephirah_id": 7,
+      "choeur": "Principautés",
+      "archange": "Haniel",
+      "zodiaque": {
+        "signe": "Sagittaire",
+        "de": 10,
+        "a": 15,
+        "degre_absolu": [
+          250,
+          255
+        ]
+      },
+      "tradition": {
+        "psaume": null,
+        "attributs": null,
+        "genie_contraire": null
+      }
+    },
+    {
+      "numero": 52,
+      "nom": "Imamiah",
+      "nom_divin": "עמם",
+      "nom_hebreu": "עממיה",
+      "suffixe": "Yah (יה)",
+      "lettres_exode_14": {
+        "v19": 52,
+        "v20": 21,
+        "v21": 52
+      },
+      "sephirah": "Netzach",
+      "sephirah_id": 7,
+      "choeur": "Principautés",
+      "archange": "Haniel",
+      "zodiaque": {
+        "signe": "Sagittaire",
+        "de": 15,
+        "a": 20,
+        "degre_absolu": [
+          255,
+          260
+        ]
+      },
+      "tradition": {
+        "psaume": null,
+        "attributs": null,
+        "genie_contraire": null
+      }
+    },
+    {
+      "numero": 53,
+      "nom": "Nanael",
+      "nom_divin": "ננא",
+      "nom_hebreu": "ננאאל",
+      "suffixe": "El (אל)",
+      "lettres_exode_14": {
+        "v19": 53,
+        "v20": 20,
+        "v21": 53
+      },
+      "sephirah": "Netzach",
+      "sephirah_id": 7,
+      "choeur": "Principautés",
+      "archange": "Haniel",
+      "zodiaque": {
+        "signe": "Sagittaire",
+        "de": 20,
+        "a": 25,
+        "degre_absolu": [
+          260,
+          265
+        ]
+      },
+      "tradition": {
+        "psaume": null,
+        "attributs": null,
+        "genie_contraire": null
+      }
+    },
+    {
+      "numero": 54,
+      "nom": "Nithael",
+      "nom_divin": "נית",
+      "nom_hebreu": "ניתאל",
+      "suffixe": "El (אל)",
+      "lettres_exode_14": {
+        "v19": 54,
+        "v20": 19,
+        "v21": 54
+      },
+      "sephirah": "Netzach",
+      "sephirah_id": 7,
+      "choeur": "Principautés",
+      "archange": "Haniel",
+      "zodiaque": {
+        "signe": "Sagittaire",
+        "de": 25,
+        "a": 30,
+        "degre_absolu": [
+          265,
+          270
+        ]
+      },
+      "tradition": {
+        "psaume": null,
+        "attributs": null,
+        "genie_contraire": null
+      }
+    },
+    {
+      "numero": 55,
+      "nom": "Mebahiah",
+      "nom_divin": "מבה",
+      "nom_hebreu": "מבהיה",
+      "suffixe": "Yah (יה)",
+      "lettres_exode_14": {
+        "v19": 55,
+        "v20": 18,
+        "v21": 55
+      },
+      "sephirah": "Netzach",
+      "sephirah_id": 7,
+      "choeur": "Principautés",
+      "archange": "Haniel",
+      "zodiaque": {
+        "signe": "Capricorne",
+        "de": 0,
+        "a": 5,
+        "degre_absolu": [
+          270,
+          275
+        ]
+      },
+      "tradition": {
+        "psaume": null,
+        "attributs": null,
+        "genie_contraire": null
+      }
+    },
+    {
+      "numero": 56,
+      "nom": "Poyel",
+      "nom_divin": "פוי",
+      "nom_hebreu": "פויאל",
+      "suffixe": "El (אל)",
+      "lettres_exode_14": {
+        "v19": 56,
+        "v20": 17,
+        "v21": 56
+      },
+      "sephirah": "Netzach",
+      "sephirah_id": 7,
+      "choeur": "Principautés",
+      "archange": "Haniel",
+      "zodiaque": {
+        "signe": "Capricorne",
+        "de": 5,
+        "a": 10,
+        "degre_absolu": [
+          275,
+          280
+        ]
+      },
+      "tradition": {
+        "psaume": null,
+        "attributs": null,
+        "genie_contraire": null
+      }
+    },
+    {
+      "numero": 57,
+      "nom": "Nemamiah",
+      "nom_divin": "נמם",
+      "nom_hebreu": "נממיה",
+      "suffixe": "Yah (יה)",
+      "lettres_exode_14": {
+        "v19": 57,
+        "v20": 16,
+        "v21": 57
+      },
+      "sephirah": "Hod",
+      "sephirah_id": 8,
+      "choeur": "Archanges",
+      "archange": "Raphael",
+      "zodiaque": {
+        "signe": "Capricorne",
+        "de": 10,
+        "a": 15,
+        "degre_absolu": [
+          280,
+          285
+        ]
+      },
+      "tradition": {
+        "psaume": null,
+        "attributs": null,
+        "genie_contraire": null
+      }
+    },
+    {
+      "numero": 58,
+      "nom": "Yeialel",
+      "nom_divin": "ייל",
+      "nom_hebreu": "יילאל",
+      "suffixe": "El (אל)",
+      "lettres_exode_14": {
+        "v19": 58,
+        "v20": 15,
+        "v21": 58
+      },
+      "sephirah": "Hod",
+      "sephirah_id": 8,
+      "choeur": "Archanges",
+      "archange": "Raphael",
+      "zodiaque": {
+        "signe": "Capricorne",
+        "de": 15,
+        "a": 20,
+        "degre_absolu": [
+          285,
+          290
+        ]
+      },
+      "tradition": {
+        "psaume": null,
+        "attributs": null,
+        "genie_contraire": null
+      }
+    },
+    {
+      "numero": 59,
+      "nom": "Harahel",
+      "nom_divin": "הרח",
+      "nom_hebreu": "הרחאל",
+      "suffixe": "El (אל)",
+      "lettres_exode_14": {
+        "v19": 59,
+        "v20": 14,
+        "v21": 59
+      },
+      "sephirah": "Hod",
+      "sephirah_id": 8,
+      "choeur": "Archanges",
+      "archange": "Raphael",
+      "zodiaque": {
+        "signe": "Capricorne",
+        "de": 20,
+        "a": 25,
+        "degre_absolu": [
+          290,
+          295
+        ]
+      },
+      "tradition": {
+        "psaume": null,
+        "attributs": null,
+        "genie_contraire": null
+      }
+    },
+    {
+      "numero": 60,
+      "nom": "Mitzrael",
+      "nom_divin": "מצר",
+      "nom_hebreu": "מצראל",
+      "suffixe": "El (אל)",
+      "lettres_exode_14": {
+        "v19": 60,
+        "v20": 13,
+        "v21": 60
+      },
+      "sephirah": "Hod",
+      "sephirah_id": 8,
+      "choeur": "Archanges",
+      "archange": "Raphael",
+      "zodiaque": {
+        "signe": "Capricorne",
+        "de": 25,
+        "a": 30,
+        "degre_absolu": [
+          295,
+          300
+        ]
+      },
+      "tradition": {
+        "psaume": null,
+        "attributs": null,
+        "genie_contraire": null
+      }
+    },
+    {
+      "numero": 61,
+      "nom": "Umabel",
+      "nom_divin": "ומב",
+      "nom_hebreu": "ומבאל",
+      "suffixe": "El (אל)",
+      "lettres_exode_14": {
+        "v19": 61,
+        "v20": 12,
+        "v21": 61
+      },
+      "sephirah": "Hod",
+      "sephirah_id": 8,
+      "choeur": "Archanges",
+      "archange": "Raphael",
+      "zodiaque": {
+        "signe": "Verseau",
+        "de": 0,
+        "a": 5,
+        "degre_absolu": [
+          300,
+          305
+        ]
+      },
+      "tradition": {
+        "psaume": null,
+        "attributs": null,
+        "genie_contraire": null
+      }
+    },
+    {
+      "numero": 62,
+      "nom": "Iah-Hel",
+      "nom_divin": "יהה",
+      "nom_hebreu": "יההאל",
+      "suffixe": "El (אל)",
+      "lettres_exode_14": {
+        "v19": 62,
+        "v20": 11,
+        "v21": 62
+      },
+      "sephirah": "Hod",
+      "sephirah_id": 8,
+      "choeur": "Archanges",
+      "archange": "Raphael",
+      "zodiaque": {
+        "signe": "Verseau",
+        "de": 5,
+        "a": 10,
+        "degre_absolu": [
+          305,
+          310
+        ]
+      },
+      "tradition": {
+        "psaume": null,
+        "attributs": null,
+        "genie_contraire": null
+      }
+    },
+    {
+      "numero": 63,
+      "nom": "Anauel",
+      "nom_divin": "ענו",
+      "nom_hebreu": "ענואל",
+      "suffixe": "El (אל)",
+      "lettres_exode_14": {
+        "v19": 63,
+        "v20": 10,
+        "v21": 63
+      },
+      "sephirah": "Hod",
+      "sephirah_id": 8,
+      "choeur": "Archanges",
+      "archange": "Raphael",
+      "zodiaque": {
+        "signe": "Verseau",
+        "de": 10,
+        "a": 15,
+        "degre_absolu": [
+          310,
+          315
+        ]
+      },
+      "tradition": {
+        "psaume": null,
+        "attributs": null,
+        "genie_contraire": null
+      }
+    },
+    {
+      "numero": 64,
+      "nom": "Mehiel",
+      "nom_divin": "מחי",
+      "nom_hebreu": "מחיאל",
+      "suffixe": "El (אל)",
+      "lettres_exode_14": {
+        "v19": 64,
+        "v20": 9,
+        "v21": 64
+      },
+      "sephirah": "Hod",
+      "sephirah_id": 8,
+      "choeur": "Archanges",
+      "archange": "Raphael",
+      "zodiaque": {
+        "signe": "Verseau",
+        "de": 15,
+        "a": 20,
+        "degre_absolu": [
+          315,
+          320
+        ]
+      },
+      "tradition": {
+        "psaume": null,
+        "attributs": null,
+        "genie_contraire": null
+      }
+    },
+    {
+      "numero": 65,
+      "nom": "Damabiah",
+      "nom_divin": "דמב",
+      "nom_hebreu": "דמביה",
+      "suffixe": "Yah (יה)",
+      "lettres_exode_14": {
+        "v19": 65,
+        "v20": 8,
+        "v21": 65
+      },
+      "sephirah": "Yesod",
+      "sephirah_id": 9,
+      "choeur": "Anges",
+      "archange": "Gabriel",
+      "zodiaque": {
+        "signe": "Verseau",
+        "de": 20,
+        "a": 25,
+        "degre_absolu": [
+          320,
+          325
+        ]
+      },
+      "tradition": {
+        "psaume": null,
+        "attributs": null,
+        "genie_contraire": null
+      }
+    },
+    {
+      "numero": 66,
+      "nom": "Manakel",
+      "nom_divin": "מנק",
+      "nom_hebreu": "מנקאל",
+      "suffixe": "El (אל)",
+      "lettres_exode_14": {
+        "v19": 66,
+        "v20": 7,
+        "v21": 66
+      },
+      "sephirah": "Yesod",
+      "sephirah_id": 9,
+      "choeur": "Anges",
+      "archange": "Gabriel",
+      "zodiaque": {
+        "signe": "Verseau",
+        "de": 25,
+        "a": 30,
+        "degre_absolu": [
+          325,
+          330
+        ]
+      },
+      "tradition": {
+        "psaume": null,
+        "attributs": null,
+        "genie_contraire": null
+      }
+    },
+    {
+      "numero": 67,
+      "nom": "Eyael",
+      "nom_divin": "איע",
+      "nom_hebreu": "איעאל",
+      "suffixe": "El (אל)",
+      "lettres_exode_14": {
+        "v19": 67,
+        "v20": 6,
+        "v21": 67
+      },
+      "sephirah": "Yesod",
+      "sephirah_id": 9,
+      "choeur": "Anges",
+      "archange": "Gabriel",
+      "zodiaque": {
+        "signe": "Poissons",
+        "de": 0,
+        "a": 5,
+        "degre_absolu": [
+          330,
+          335
+        ]
+      },
+      "tradition": {
+        "psaume": null,
+        "attributs": null,
+        "genie_contraire": null
+      }
+    },
+    {
+      "numero": 68,
+      "nom": "Habuhiah",
+      "nom_divin": "חבו",
+      "nom_hebreu": "חבויה",
+      "suffixe": "Yah (יה)",
+      "lettres_exode_14": {
+        "v19": 68,
+        "v20": 5,
+        "v21": 68
+      },
+      "sephirah": "Yesod",
+      "sephirah_id": 9,
+      "choeur": "Anges",
+      "archange": "Gabriel",
+      "zodiaque": {
+        "signe": "Poissons",
+        "de": 5,
+        "a": 10,
+        "degre_absolu": [
+          335,
+          340
+        ]
+      },
+      "tradition": {
+        "psaume": null,
+        "attributs": null,
+        "genie_contraire": null
+      }
+    },
+    {
+      "numero": 69,
+      "nom": "Rochel",
+      "nom_divin": "ראה",
+      "nom_hebreu": "ראהאל",
+      "suffixe": "El (אל)",
+      "lettres_exode_14": {
+        "v19": 69,
+        "v20": 4,
+        "v21": 69
+      },
+      "sephirah": "Yesod",
+      "sephirah_id": 9,
+      "choeur": "Anges",
+      "archange": "Gabriel",
+      "zodiaque": {
+        "signe": "Poissons",
+        "de": 10,
+        "a": 15,
+        "degre_absolu": [
+          340,
+          345
+        ]
+      },
+      "tradition": {
+        "psaume": null,
+        "attributs": null,
+        "genie_contraire": null
+      }
+    },
+    {
+      "numero": 70,
+      "nom": "Jabamiah",
+      "nom_divin": "יבם",
+      "nom_hebreu": "יבמיה",
+      "suffixe": "Yah (יה)",
+      "lettres_exode_14": {
+        "v19": 70,
+        "v20": 3,
+        "v21": 70
+      },
+      "sephirah": "Yesod",
+      "sephirah_id": 9,
+      "choeur": "Anges",
+      "archange": "Gabriel",
+      "zodiaque": {
+        "signe": "Poissons",
+        "de": 15,
+        "a": 20,
+        "degre_absolu": [
+          345,
+          350
+        ]
+      },
+      "tradition": {
+        "psaume": null,
+        "attributs": null,
+        "genie_contraire": null
+      }
+    },
+    {
+      "numero": 71,
+      "nom": "Haiyael",
+      "nom_divin": "היי",
+      "nom_hebreu": "הייאל",
+      "suffixe": "El (אל)",
+      "lettres_exode_14": {
+        "v19": 71,
+        "v20": 2,
+        "v21": 71
+      },
+      "sephirah": "Yesod",
+      "sephirah_id": 9,
+      "choeur": "Anges",
+      "archange": "Gabriel",
+      "zodiaque": {
+        "signe": "Poissons",
+        "de": 20,
+        "a": 25,
+        "degre_absolu": [
+          350,
+          355
+        ]
+      },
+      "tradition": {
+        "psaume": null,
+        "attributs": null,
+        "genie_contraire": null
+      }
+    },
+    {
+      "numero": 72,
+      "nom": "Mumiah",
+      "nom_divin": "מום",
+      "nom_hebreu": "מומיה",
+      "suffixe": "Yah (יה)",
+      "lettres_exode_14": {
+        "v19": 72,
+        "v20": 1,
+        "v21": 72
+      },
+      "sephirah": "Yesod",
+      "sephirah_id": 9,
+      "choeur": "Anges",
+      "archange": "Gabriel",
+      "zodiaque": {
+        "signe": "Poissons",
+        "de": 25,
+        "a": 30,
+        "degre_absolu": [
+          355,
+          360
+        ]
+      },
+      "tradition": {
+        "psaume": null,
+        "attributs": null,
+        "genie_contraire": null
+      }
+    }
+  ]
+}

@@ -1,6 +1,6 @@
 {
   "version": "2.0",
-  "description": "Interpretations astro-kabalistiques pour Sephirah bloquees par aspects difficiles",
+  "description": "Interprétations astro-kabbalistiques pour Sephirah bloquées par aspects difficiles",
   "aspects": {
     "opposition": { "code": "☍", "severity": 3, "nature": "polarisation_consciente_inconsciente" },
     "square": { "code": "□", "severity": 3, "nature": "tension_action_blocage" },
@@ -30,16 +30,16 @@
     "Vertex": "rendez_vous_destin"
   },
   "sephirah_blocked_interpretation": {
-    "Kether": "Perte de sens global, impression d'etre deconnecte de son etoile",
+    "Kether": "Perte de sens global, impression d'être déconnecté de son étoile",
     "Chokmah": "Blocage de l'inspiration soudaine, peur de l'innovation",
-    "Binah": "Comprehension tronquee, melancolie cyclique impossible a nommer",
+    "Binah": "Compréhension tronquée, mélancolie cyclique impossible à nommer",
     "Chesed": "Impossible de recevoir, don contraint ou tyrannique",
-    "Geburah": "Colere retournee contre soi, jugement sans discernement",
-    "Tiphareth": "Vide interieur, beau dehors mais plus de coeur",
-    "Netzach": "Desir etouffe, plaisir coupable ou inaccessible",
-    "Hod": "Mental en boucle, rituel vide, pensee sans ancrage",
-    "Yesod": "Angoisse flottante, intuition brouillee, cauchemars",
-    "Malkuth": "Rien ne se concretise, fatigue chronique, eparpillement"
+    "Geburah": "Colère retournée contre soi, jugement sans discernement",
+    "Tiphareth": "Vide intérieur, beau dehors mais plus de cœur",
+    "Netzach": "Désir étouffé, plaisir coupable ou inaccessible",
+    "Hod": "Mental en boucle, rituel vide, pensée sans ancrage",
+    "Yesod": "Angoisse flottante, intuition brouillée, cauchemars",
+    "Malkuth": "Rien ne se concrétise, fatigue chronique, éparpillement"
   },
   "dynamic_mapping_logic": {
     "Soleil": "Tiphareth",
@@ -66,193 +66,193 @@
   },
   "sephiroth": {
     "Kether": {
-      "signification": "Kether = **Couronne**, le point de contact entre l'infini divin et la creation. C'est le siege de l'**unite pure**, de la **volonte originelle**, du **but supreme de l'ame** et du **lien avec le divin impersonnel**.\n\nQuand Kether est bloque :\n- Perte de sens global, impression de deconnexion de son etoile\n- Sentiment que rien n'a de raison d'etre\n- Incapacite a voir le tableau d'ensemble\n- Depression spirituelle ou nihilisme",
+      "signification": "Kether = **Couronne**, le point de contact entre l'infini divin et la création. C'est le siège de l'**unité pure**, de la **volonté originelle**, du **but suprême de l'âme** et du **lien avec le divin impersonnel**.\n\nQuand Kether est bloqué :\n- Perte de sens global, impression de déconnexion de son étoile\n- Sentiment que rien n'a de raison d'être\n- Incapacité à voir le tableau d'ensemble\n- Dépression spirituelle ou nihilisme",
       "aspects": {
         "opposition": {
           "Saturne": {
             "titre": "Opposition Kether - Saturne (☍)",
             "probleme": "L'infini (Kether) **contre** le temps, la limite, la mort (Saturne).",
-            "resultat_kabalistique": "La conscience de l'absolu est coupee de l'incarnation concrete -> sentiment que l'eternite n'existe pas, que tout est futile.",
-            "symptomes": "Angoisse du temps qui passe sans accomplissement sacre, cynisme spirituel, rejet de toute transcendance.",
-            "pathologie": "Depression existentielle, perte de la capacite d'emerveillement."
+            "resultat_kabalistique": "La conscience de l'absolu est coupée de l'incarnation concrète -> sentiment que l'éternité n'existe pas, que tout est futile.",
+            "symptomes": "Angoisse du temps qui passe sans accomplissement sacré, cynisme spirituel, rejet de toute transcendance.",
+            "pathologie": "Dépression existentielle, perte de la capacité d'émerveillement."
           }
         },
         "square": {
           "Neptune": {
-            "titre": "Carre Kether - Neptune (□)",
-            "probleme": "L'unite absolue (Kether) **en conflit** avec la dissolution des frontieres (Neptune).",
-            "resultat_kabalistique": "On ne sait plus ou finit le divin et ou commence l'illusion -> perte du discernement spirituel.",
-            "symptomes": "Fausses illuminations, gourous interieurs, confusion entre intuition et fantasme.",
-            "pathologie": "Psychose mystique, derealisation."
+            "titre": "Carré Kether - Neptune (□)",
+            "probleme": "L'unité absolue (Kether) **en conflit** avec la dissolution des frontières (Neptune).",
+            "resultat_kabalistique": "On ne sait plus où finit le divin et où commence l'illusion -> perte du discernement spirituel.",
+            "symptomes": "Fausses illuminations, gourous intérieurs, confusion entre intuition et fantasme.",
+            "pathologie": "Psychose mystique, déréalisation."
           }
         }
       }
     },
     "Chokmah": {
-      "signification": "Chokmah = **Sagesse**, l'etincelle creatrice masculine, le jaillissement pur, l'inspiration soudaine. C'est le siege de l'**innovation**, de la **force vitale expansive** et du **principe actif**.\n\nQuand Chokmah est bloque :\n- Blocage de l'inspiration, peur de l'innovation\n- Impression que toutes les bonnes idees sont deja prises\n- Creativite entravee par l'autocritique\n- Impossibilite de commencer quoi que ce soit de neuf",
+      "signification": "Chokmah = **Sagesse**, l'étincelle créatrice masculine, le jaillissement pur, l'inspiration soudaine. C'est le siège de l'**innovation**, de la **force vitale expansive** et du **principe actif**.\n\nQuand Chokmah est bloqué :\n- Blocage de l'inspiration, peur de l'innovation\n- Impression que toutes les bonnes idées sont déjà prises\n- Créativité entravée par l'autocritique\n- Impossibilité de commencer quoi que ce soit de neuf",
       "aspects": {
         "square": {
           "Saturne": {
-            "titre": "Carre Chokmah - Saturne (□)",
-            "probleme": "L'etincelle creatrice (Chokmah) **bloquee** par la peur de l'echec (Saturne).",
-            "resultat_kabalistique": "L'inspiration meurt avant de naitre -> auto-censure systematique.",
-            "symptomes": "Attendre la 'bonne idee parfaite', ne jamais se lancer.",
-            "pathologie": "Inhibition creative chronique."
+            "titre": "Carré Chokmah - Saturne (□)",
+            "probleme": "L'étincelle créatrice (Chokmah) **bloquée** par la peur de l'échec (Saturne).",
+            "resultat_kabalistique": "L'inspiration meurt avant de naître -> auto-censure systématique.",
+            "symptomes": "Attendre la 'bonne idée parfaite', ne jamais se lancer.",
+            "pathologie": "Inhibition créative chronique."
           }
         }
       }
     },
     "Binah": {
-      "signification": "Binah = **Comprehension**, le receptacle feminin, la forme, la limite, la matrice. C'est le siege de la **structure**, de la **memoire profonde**, de la **capacite a donner du sens**.\n\nQuand Binah est bloque :\n- Comprehension tronquee, melancolie cyclique inexpliquee\n- Tendance a tout intellectualiser sans jamais 'sentir' le sens\n- Rituels vides, forme sans fond\n- Peur des formes figees ou au contraire peur de tout cadre",
+      "signification": "Binah = **Compréhension**, le réceptacle féminin, la forme, la limite, la matrice. C'est le siège de la **structure**, de la **mémoire profonde**, de la **capacité à donner du sens**.\n\nQuand Binah est bloqué :\n- Compréhension tronquée, mélancolie cyclique inexpliquée\n- Tendance à tout intellectualiser sans jamais 'sentir' le sens\n- Rituels vides, forme sans fond\n- Peur des formes figées ou au contraire peur de tout cadre",
       "aspects": {
         "inconjunct": {
           "Uranus": {
             "titre": "Quinconce Binah - Uranus (⚻)",
-            "probleme": "La forme (Binah) **desajustee** a la rupture (Uranus).",
-            "resultat_kabalistique": "Les cadres interieurs ne tiennent plus face a l'imprevu -> angoisse de la surprise.",
-            "symptomes": "Panique quand un rituel est interrompu, besoin maladif de previsibilite.",
-            "pathologie": "Trouble anxieux generalise avec intolerance a l'incertitude."
+            "probleme": "La forme (Binah) **désajustée** à la rupture (Uranus).",
+            "resultat_kabalistique": "Les cadres intérieurs ne tiennent plus face à l'imprévu -> angoisse de la surprise.",
+            "symptomes": "Panique quand un rituel est interrompu, besoin maladif de prévisibilité.",
+            "pathologie": "Trouble anxieux généralisé avec intolérance à l'incertitude."
           }
         }
       }
     },
     "Chesed": {
-      "signification": "Chesed = **Misericorde**, l'expansion sans limite, la generosite, l'abondance. C'est le siege de la **capacite a recevoir et a donner librement**.\n\nQuand Chesed est bloque :\n- Incapacite a recevoir (cadeaux, amour, aide)\n- Don contraint ou tyrannique ('je donne mais j'attends en retour')\n- Peur de l'abondance, sentiment secret de ne pas meriter",
+      "signification": "Chesed = **Miséricorde**, l'expansion sans limite, la générosité, l'abondance. C'est le siège de la **capacité à recevoir et à donner librement**.\n\nQuand Chesed est bloqué :\n- Incapacité à recevoir (cadeaux, amour, aide)\n- Don contraint ou tyrannique ('je donne mais j'attends en retour')\n- Peur de l'abondance, sentiment secret de ne pas mériter",
       "aspects": {
         "opposition": {
           "Mars": {
             "titre": "Opposition Chesed - Mars (☍)",
             "probleme": "L'expansion bienveillante (Chesed) **contre** l'action agressive (Mars).",
-            "resultat_kabalistique": "On donne par devoir agressif, ou on detruit ce qu'on donne -> generosite toxique.",
-            "symptomes": "Sentiment de s'epuiser pour les autres, puis colere rentree.",
-            "pathologie": "Epuisement du 'sauveur', burnout altruiste."
+            "resultat_kabalistique": "On donne par devoir agressif, ou on détruit ce qu'on donne -> générosité toxique.",
+            "symptomes": "Sentiment de s'épuiser pour les autres, puis colère rentrée.",
+            "pathologie": "Épuisement du 'sauveur', burnout altruiste."
           }
         }
       }
     },
     "Geburah": {
-      "signification": "Geburah = **Rigueur**, le jugement, la force, la coupure necessaire. C'est le siege de la **colere juste**, de la **discipline**, de la **limitation salutaire**.\n\nQuand Geburah est bloque :\n- Colere retournee contre soi\n- Jugement sans discernement\n- Incapacite a dire non correctement\n- Violence passive ou explosive",
+      "signification": "Geburah = **Rigueur**, le jugement, la force, la coupure nécessaire. C'est le siège de la **colère juste**, de la **discipline**, de la **limitation salutaire**.\n\nQuand Geburah est bloqué :\n- Colère retournée contre soi\n- Jugement sans discernement\n- Incapacité à dire non correctement\n- Violence passive ou explosive",
       "aspects": {
         "square": {
           "Venus": {
-            "titre": "Carre Geburah - Venus (□)",
+            "titre": "Carré Geburah - Venus (□)",
             "probleme": "L'action brutale (Geburah) **en conflit** avec l'harmonie douce (Venus).",
             "resultat_kabalistique": "Toute affirmation de soi semble agressive -> auto-sabotage relationnel.",
-            "symptomes": "Plutot se taire que risquer un conflit, puis explosion differee.",
-            "pathologie": "Passivite agressive, migraine chronique."
+            "symptomes": "Plutôt se taire que risquer un conflit, puis explosion differee.",
+            "pathologie": "Passivité agressive, migraine chronique."
           }
         }
       }
     },
     "Tiphareth": {
-      "signification": "Tiphareth = **Beaute**, le coeur, l'equilibre, le Soi superieur. C'est le siege de l'**authenticite**, de la **compassion**, du **centre integrateur**.\n\nQuand Tiphareth est bloque :\n- Vide interieur, beau dehors mais plus de coeur\n- Sentiment d'etre 'un acteur' meme dans ses propres emotions\n- Incapacite a ressentir de la joie profonde\n- Detachement froid ou sentimentalisme mou",
+      "signification": "Tiphareth = **Beauté**, le cœur, l'équilibre, le Soi supérieur. C'est le siège de l'**authenticité**, de la **compassion**, du **centre intégrateur**.\n\nQuand Tiphareth est bloqué :\n- Vide intérieur, beau dehors mais plus de cœur\n- Sentiment d'être 'un acteur' même dans ses propres émotions\n- Incapacité à ressentir de la joie profonde\n- Détachement froid ou sentimentalisme mou",
       "aspects": {
         "opposition": {
           "Saturne": {
             "titre": "Opposition Tiphareth - Saturne (☍)",
-            "probleme": "Le coeur (Tiphareth) **contre** la durete du monde (Saturne).",
-            "resultat_kabalistique": "On cesse de croire en la beaute de l'existence -> cynisme defensif.",
-            "symptomes": "Moquerie de toute sincerite, impossibilite d'etre vulnerable.",
-            "pathologie": "Depression masquee par l'humour noir."
+            "probleme": "Le cœur (Tiphareth) **contre** la dureté du monde (Saturne).",
+            "resultat_kabalistique": "On cesse de croire en la beauté de l'existence -> cynisme défensif.",
+            "symptomes": "Moquerie de toute sincérité, impossibilité d'être vulnérable.",
+            "pathologie": "Dépression masquée par l'humour noir."
           }
         }
       }
     },
     "Netzach": {
-      "signification": "Netzach = **Victoire**, le desir, l'elan, l'art, l'emotion durable. C'est le siege de la **passion**, de la **perseverance emotionnelle**, du **plaisir**.\n\nQuand Netzach est bloque :\n- Desir etouffe, plaisir coupable ou inaccessible\n- Tendance a tout intellectualiser (fuite de Netzach vers Hod)\n- Relations sans saveur, ennui chronique\n- Culpabilite a vouloir ce qu'on veut",
+      "signification": "Netzach = **Victoire**, le désir, l'élan, l'art, l'émotion durable. C'est le siège de la **passion**, de la **persévérance émotionnelle**, du **plaisir**.\n\nQuand Netzach est bloqué :\n- Désir étouffé, plaisir coupable ou inaccessible\n- Tendance à tout intellectualiser (fuite de Netzach vers Hod)\n- Relations sans saveur, ennui chronique\n- Culpabilité à vouloir ce qu'on veut",
       "aspects": {
         "opposition": {
           "Saturne": {
             "titre": "Opposition Netzach - Saturne (☍)",
-            "probleme": "Le desir (Netzach) **contre** la restriction (Saturne).",
-            "resultat_kabalistique": "Plaisir toujours differe, jamais autorise maintenant.",
-            "symptomes": "Se faire plaisir 'apres avoir tout fini' -> jamais.",
-            "pathologie": "Anhedonie, syndrome de l'eternel report."
+            "probleme": "Le désir (Netzach) **contre** la restriction (Saturne).",
+            "resultat_kabalistique": "Plaisir toujours différé, jamais autorisé maintenant.",
+            "symptomes": "Se faire plaisir 'après avoir tout fini' -> jamais.",
+            "pathologie": "Anhedonie, syndrome de l'éternel report."
           }
         }
       }
     },
     "Hod": {
-      "signification": "Hod = **Splendeur**, le mental, l'analyse, la communication, les rituels precis. C'est le siege de la **raison**, de la **logique**, de la **capacite a nommer**.\n\nQuand Hod est bloque :\n- Mental en boucle, rituel vide\n- Pensee sans ancrage corporel\n- Parler pour ne rien dire ou intellectualiser les emotions\n- TOC de pensee, rumination",
+      "signification": "Hod = **Splendeur**, le mental, l'analyse, la communication, les rituels précis. C'est le siège de la **raison**, de la **logique**, de la **capacité à nommer**.\n\nQuand Hod est bloqué :\n- Mental en boucle, rituel vide\n- Pensée sans ancrage corporel\n- Parler pour ne rien dire ou intellectualiser les émotions\n- TOC de pensée, rumination",
       "aspects": {
         "square": {
           "Lune": {
-            "titre": "Carre Hod - Lune (□)",
-            "probleme": "Le mental (Hod) **en conflit** avec l'emotion fluide (Lune -> Yesod).",
-            "resultat_kabalistique": "Analyse sans resolution -> tourner en rond.",
-            "symptomes": "Se raconter la meme histoire emotionnelle sans jamais la traverser.",
+            "titre": "Carré Hod - Lune (□)",
+            "probleme": "Le mental (Hod) **en conflit** avec l'émotion fluide (Lune -> Yesod).",
+            "resultat_kabalistique": "Analyse sans résolution -> tourner en rond.",
+            "symptomes": "Se raconter la même histoire émotionnelle sans jamais la traverser.",
             "pathologie": "Rumination anxieuse, insomnie mentale."
           }
         }
       }
     },
     "Yesod": {
-      "signification": "Yesod = **Fondation**, le filtre entre l'inconscient collectif (Nephesh) et le monde manifeste. C'est le siege des **emotions brutes**, des **reves**, de **l'instinct**, de la **memoire corporelle** et du **lien avec le collectif inconscient**.\n\nQuand Yesod est bloque :\n- Difficulte a ressentir son intuition de facon fiable\n- Peurs irrationnelles, angoisses flottantes\n- Problemes de confiance dans l'autre ou dans la vie\n- Cauchemars ou trop de projection mentale sur les emotions",
+      "signification": "Yesod = **Fondation**, le filtre entre l'inconscient collectif (Nephesh) et le monde manifeste. C'est le siège des **émotions brutes**, des **rêves**, de **l'instinct**, de la **mémoire corporelle** et du **lien avec le collectif inconscient**.\n\nQuand Yesod est bloqué :\n- Difficulté à ressentir son intuition de façon fiable\n- Peurs irrationnelles, angoisses flottantes\n- Problèmes de confiance dans l'autre ou dans la vie\n- Cauchemars ou trop de projection mentale sur les émotions",
       "aspects": {
         "opposition": {
           "Mercure": {
             "titre": "Opposition Yesod - Mercure (☍)",
-            "probleme": "Mental (Mercure) **contre** emotions/instinct (Yesod).",
-            "resultat_kabalistique": "La pensee coupee du ressenti corporel -> decisions basees sur des raisonnements secs, puis regrets emotionnels.",
+            "probleme": "Mental (Mercure) **contre** émotions/instinct (Yesod).",
+            "resultat_kabalistique": "La pensée coupée du ressenti corporel -> décisions basées sur des raisonnements secs, puis regrets émotionnels.",
             "symptomes": "Parler trop vite ce qu'on ressent mal, ou intellectualiser ses peurs au lieu de les traverser.",
-            "pathologie": "Insomnie par boucle mentale, anxiete generalisee sans objet."
+            "pathologie": "Insomnie par boucle mentale, anxiété généralisée sans objet."
           },
           "Ascendant": {
             "titre": "Opposition Yesod - Ascendant (☍)",
-            "probleme": "Le moi public (Asc) **contre** le fond emotionnel reel (Yesod).",
-            "resultat_kabalistique": "Le masque social exige une chose, l'inconscient emotionnel exige le contraire.",
-            "symptomes": "Impression d'etre un acteur qui ne ressent rien, ou de ressentir trop sans pouvoir l'exprimer socialement.",
-            "pathologie": "Epuisement par le masque social, burn-out emotionnel."
+            "probleme": "Le moi public (Asc) **contre** le fond émotionnel réel (Yesod).",
+            "resultat_kabalistique": "Le masque social exige une chose, l'inconscient émotionnel exige le contraire.",
+            "symptomes": "Impression d'être un acteur qui ne ressent rien, ou de ressentir trop sans pouvoir l'exprimer socialement.",
+            "pathologie": "Épuisement par le masque social, burn-out émotionnel."
           }
         },
         "square": {
           "True_North_Lunar_Node": {
-            "titre": "Carre Yesod - Noeud Nord (□)",
-            "probleme": "Direction evolutive (Noeud Nord) **en conflit** avec securite emotionnelle (Yesod).",
-            "resultat_kabalistique": "Tu pressens la direction juste mais Yesod panique et te ramene a des habitudes regressives.",
-            "symptomes": "Tu sais ce qu'il faudrait faire mais tu repetes les memes peurs.",
-            "pathologie": "Blocage evolutif, repetition karmique."
+            "titre": "Carré Yesod - Nœud Nord (□)",
+            "probleme": "Direction évolutive (Nœud Nord) **en conflit** avec sécurité émotionnelle (Yesod).",
+            "resultat_kabalistique": "Tu pressens la direction juste mais Yesod panique et te ramene à des habitudes régressives.",
+            "symptomes": "Tu sais ce qu'il faudrait faire mais tu répètes les mêmes peurs.",
+            "pathologie": "Blocage évolutif, répétition karmique."
           },
           "Medium_Coeli": {
-            "titre": "Carre Yesod - Medium Coeli (□ MC)",
-            "probleme": "Destinee visible (MC) **en conflit** avec l'inconscient emotionnel (Yesod).",
-            "resultat_kabalistique": "Ce que tu construis dans le monde ne nourrit pas Yesod, ou Yesod sabote la carriere.",
-            "symptomes": "Reussite exterieure mais vide interieur, ou peur de reussir.",
-            "pathologie": "Saboteur interieur, syndrome de l'imposteur masquant un vide emotionnel."
+            "titre": "Carré Yesod - Medium Coeli (□ MC)",
+            "probleme": "Destinée visible (MC) **en conflit** avec l'inconscient émotionnel (Yesod).",
+            "resultat_kabalistique": "Ce que tu construis dans le monde ne nourrit pas Yesod, ou Yesod sabote la carrière.",
+            "symptomes": "Réussite extérieure mais vide intérieur, ou peur de réussir.",
+            "pathologie": "Saboteur intérieur, syndrome de l'imposteur masquant un vide émotionnel."
           },
           "Imum_Coeli": {
-            "titre": "Carre Yesod - Imum Coeli (□ IC)",
-            "probleme": "Racines, enfance (IC) **cristallisent** le blocage emotionnel (Yesod).",
-            "resultat_kabalistique": "Impossible de 'laisser couler' une emotion -> elle revient en boucle.",
-            "symptomes": "Tout evenement mineur reactive un pattern tres ancien.",
-            "pathologie": "Trouble de stress post-traumatique complexe, reactivite emotionnelle archaique."
+            "titre": "Carré Yesod - Imum Coeli (□ IC)",
+            "probleme": "Racines, enfance (IC) **cristallisent** le blocage émotionnel (Yesod).",
+            "resultat_kabalistique": "Impossible de 'laisser couler' une émotion -> elle revient en boucle.",
+            "symptomes": "Tout événement mineur réactive un pattern très ancien.",
+            "pathologie": "Trouble de stress post-traumatique complexe, réactivité émotionnelle archaïque."
           },
           "True_South_Lunar_Node": {
-            "titre": "Carre Yesod - Noeud Sud (□)",
-            "probleme": "Karma acquis (Noeud Sud) **bloque activement** Yesod.",
-            "resultat_kabalistique": "Tu sais que tu repetes des peurs passees, mais tu ne peux pas t'arreter.",
-            "symptomes": "Sentiment que ces vieilles peurs protegent encore.",
-            "pathologie": "Addiction aux patterns familiers meme douloureux."
+            "titre": "Carré Yesod - Nœud Sud (□)",
+            "probleme": "Karma acquis (Nœud Sud) **bloqué activement** Yesod.",
+            "resultat_kabalistique": "Tu sais que tu répètes des peurs passées, mais tu ne peux pas t'arrêter.",
+            "symptomes": "Sentiment que ces vieilles peurs protègent encore.",
+            "pathologie": "Addiction aux patterns familiers même douloureux."
           }
         }
       }
     },
     "Malkuth": {
-      "signification": "Malkuth = **Royaume**, le monde physique, le corps, la concretisation. C'est le siege de l'**incarnation**, de la **matiere**, du **resultat final**.\n\nQuand Malkuth est bloque :\n- Rien ne se concretise\n- Fatigue chronique, eparpillement\n- Projets qui echouent toujours au dernier moment\n- Sentiment de ne 'pas avoir de place' dans le monde",
+      "signification": "Malkuth = **Royaume**, le monde physique, le corps, la concrétisation. C'est le siège de l'**incarnation**, de la **matière**, du **résultat final**.\n\nQuand Malkuth est bloqué :\n- Rien ne se concrétise\n- Fatigue chronique, éparpillement\n- Projets qui échouent toujours au dernier moment\n- Sentiment de ne 'pas avoir de place' dans le monde",
       "aspects": {
         "square": {
           "Pluton": {
-            "titre": "Carre Malkuth - Pluton (□)",
+            "titre": "Carré Malkuth - Pluton (□)",
             "probleme": "La manifestation (Malkuth) **en conflit** avec la destruction/transformation (Pluton).",
-            "resultat_kabalistique": "Tout ce que tu construis est detruit avant de naitre, ou tu detruis toi-meme pour ne pas subir.",
-            "symptomes": "Peur du changement reel, auto-sabotage final.",
-            "pathologie": "Impuissance apprise, syndrome de l'eternel recommencement sans fin."
+            "resultat_kabalistique": "Tout ce que tu construis est détruit avant de naître, ou tu détruis toi-même pour ne pas subir.",
+            "symptomes": "Peur du changement réel, auto-sabotage final.",
+            "pathologie": "Impuissance apprise, syndrome de l'éternel recommencement sans fin."
           }
         }
       }
     }
   },
-  "synthese_template": "**Synthese pour {sephirah} bloque(e) avec ces aspects**\n\n> {sephirah} recoit : {liste_des_conflits}\n\n**Image kabalistique** : {image_kabalistique}\n\n**Consequence sur l'Arbre** : {consequence_arbre}",
-  "remediation_template": "## Remediation astro-kabalistique\n\n1. **Travailler d'abord {aspect_prioritaire}** :\n   - {remediation1}\n   - Rituel : {rituel1}\n\n2. **Pour {aspect_secondaire}** :\n   - {remediation2}\n   - Kabbalistiquement : {kabbalistique2}\n\n3. **Pour les aspects restants ({aspects_restants})** :\n   - {remediation3}",
+  "synthese_template": "**Synthèse pour {sephirah} bloqué(e) avec ces aspects**\n\n> {sephirah} reçoit : {liste_des_conflits}\n\n**Image kabbalistique** : {image_kabalistique}\n\n**Conséquence sur l'Arbre** : {consequence_arbre}",
+  "remediation_template": "## Remédiation astro-kabbalistique\n\n1. **Travailler d'abord {aspect_prioritaire}** :\n   - {remédiation1}\n   - Rituel : {rituel1}\n\n2. **Pour {aspect_secondaire}** :\n   - {remédiation2}\n   - Kabbalistiquement : {kabbalistique2}\n\n3. **Pour les aspects restants ({aspects_restants})** :\n   - {remédiation3}",
   "conclusion_template": "**Conclusion pratique immediate** :\nAvec un tel blocage sur {sephirah}, {conclusion_personnalisee}"
 }

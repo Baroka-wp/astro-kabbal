@@ -235,7 +235,7 @@ export default function BiorythmeTable({
             </span>
           </div>
           <div><strong>Ronde</strong><span>{computed.todayRow.ronde}</span></div>
-          <div><strong>Signe actuel</strong><span>{computed.todayRow.sign.glyph} {computed.todayRow.sign.name} {computed.todayRow.degInSign}°</span></div>
+          <div><strong>Signe actuel</strong><span><span className="glyph">{computed.todayRow.sign.glyph}</span> {computed.todayRow.sign.name} {computed.todayRow.degInSign}°</span></div>
           <div><strong>Aspect en cours</strong><span className="bio-aspect">{computed.phase.symbol} {computed.phase.label}</span></div>
         </div>
       </div>
@@ -274,7 +274,7 @@ export default function BiorythmeTable({
                   <td className="mono">{row.rowDateLabel}</td>
                   <td>{row.ronde}</td>
                   <td className="font-serif">{row.cosmicIdx + 1}. {row.cosmicAngel}</td>
-                  <td>{row.sign.glyph} {row.sign.name}</td>
+                  <td><span className="glyph">{row.sign.glyph}</span> {row.sign.name}</td>
                   <td className="mono">{row.degInSign}</td>
                   <td>{row.sephirah || '—'}</td>
                   <td className={row.aspectSymbol ? 'bio-aspect' : ''}>

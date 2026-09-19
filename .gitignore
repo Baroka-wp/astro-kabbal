@@ -29,3 +29,7 @@ backend/.env.*
 front/.env
 front/.env.*
 !front/.env.example
+
+# Caches d’outils locaux
+.ai/
+.ccidb/

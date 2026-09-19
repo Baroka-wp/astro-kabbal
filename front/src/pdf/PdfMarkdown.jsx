@@ -37,8 +37,8 @@ const PdfMarkdown = ({ source, style }) => {
                 paddingLeft: 2,
               }}
             >
-              <Text style={{ width: 12, minWidth: 12, marginRight: 4, lineHeight: 1.62 }}>•</Text>
-              <Text style={[styles.paragraph, { marginBottom: 0, flex: 1, minWidth: 0 }]}>
+              <Text style={styles.bulletMark}>–</Text>
+              <Text style={[styles.p, { marginBottom: 0, flex: 1, minWidth: 0 }]}>
                 {renderInline(item, `li-${idx}`)}
               </Text>
             </View>
@@ -62,7 +62,7 @@ const PdfMarkdown = ({ source, style }) => {
     }
     pushList();
     blocks.push(
-      <Text key={`md-p-${blockKey++}-${idx}`} style={[styles.paragraph, style]}>
+      <Text key={`md-p-${blockKey++}-${idx}`} style={[styles.p, style]}>
         {renderInline(line, `p-${idx}`)}
       </Text>
     );

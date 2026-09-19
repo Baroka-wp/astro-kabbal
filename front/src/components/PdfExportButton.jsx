@@ -1,83 +1,54 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { pdf } from '@react-pdf/renderer';
 import { saveAs } from 'file-saver';
 import './PdfExportButton.css';
 import PdfReport from '../pdf/PdfReport';
-import sephirothData from '../data/sephirothData.json';
+import TreeOfLife from './TreeOfLife';
 import pathsData from '../data/pathsData.json';
+import { buildReading } from '../lib/readingModel';
+import { buildNatalDescription } from '../lib/natalDescription';
 import { captureTreeOfLifePng, captureNatalChartPng } from '../lib/svgToImage';
-
-function buildAspectFlows(analysis) {
-  if (!analysis) return [];
-  const planets = analysis?.planets || [];
-  const sephirothScores = analysis?.sephiroth_scores || [];
-  const sephirahByPlanet = Object.fromEntries(
-    sephirothScores.map((s) => [s.primary_planet, s.sephirah_id])
-  );
-  const sephirahNameById = Object.fromEntries(
-    sephirothScores.map((s) => [s.sephirah_id, s.sephirah_name])
-  );
-
-  const seen = new Set();
-  const flows = [];
-  planets.forEach((planet) => {
-    const fromSephirahId = sephirahByPlanet[planet.name];
-    if (!fromSephirahId) return;
-    (planet.hard_aspect_links || []).forEach((link) => {
-      const toSephirahId = sephirahByPlanet[link.target_planet];
-      if (!toSephirahId || toSephirahId === fromSephirahId) return;
-      const idPair = [fromSephirahId, toSephirahId].sort((a, b) => a - b).join('-');
-      const key = `${idPair}-${link.aspect}`;
-      if (seen.has(key)) return;
-      seen.add(key);
-      flows.push({
-        key,
-        fromId: fromSephirahId,
-        toId: toSephirahId,
-        aspect: link.aspect,
-        fromPlanet: planet.name,
-        toPlanet: link.target_planet,
-        fromSephirahName: sephirahNameById[fromSephirahId] || '',
-        toSephirahName: sephirahNameById[toSephirahId] || '',
-      });
-    });
-  });
-  return flows;
-}
 
 function buildFilename(profile) {
   const date = profile?.birth_date || 'lecture';
   const city = (profile?.city || 'astro').replace(/[^a-z0-9]/gi, '-').toLowerCase();
-  return `lecture-astro-kabbale-${city}-${date}.pdf`;
+  return `shem-lecture-${city}-${date}.pdf`;
 }
 
-const PdfExportButton = ({ analysis }) => {
-  const [status, setStatus] = useState('idle'); // idle | capturing | generating | done | error
-  const [error, setError] = useState('');
+const LABELS = {
+  idle: 'Télécharger ma lecture (PDF)',
+  capturing: 'Préparation des figures…',
+  generating: 'Mise en page du PDF…',
+  done: 'PDF téléchargé',
+  error: 'Réessayer le téléchargement',
+};
 
-  const disabled = !analysis || status === 'capturing' || status === 'generating';
+const PdfExportButton = ({ analysis, className = 'btn btn-primary' }) => {
+  const [status, setStatus] = useState('idle');
+  const [error, setError] = useState('');
+  const treeHostRef = useRef(null);
+
+  const busy = status === 'capturing' || status === 'generating';
 
   const handleExport = async () => {
     if (!analysis) return;
     setError('');
     try {
       setStatus('capturing');
+      const svg = treeHostRef.current?.querySelector('.tree-svg') || null;
       const [treeImage, chartImage] = await Promise.all([
-        captureTreeOfLifePng().catch(() => null),
+        captureTreeOfLifePng({ svg }).catch(() => null),
         captureNatalChartPng(analysis?.chart_svg).catch(() => null),
       ]);
 
-      const aspectFlows = buildAspectFlows(analysis);
-
       setStatus('generating');
+      const reading = buildReading(analysis);
       const blob = await pdf(
         <PdfReport
-          analysis={analysis}
-          sephirothData={sephirothData}
-          pathsData={pathsData}
+          reading={reading}
+          description={buildNatalDescription(analysis, reading)}
           chartImage={chartImage}
           treeImage={treeImage}
-          aspectFlows={aspectFlows}
           generatedAt={new Date()}
         />
       ).toBlob();
@@ -92,33 +63,25 @@ const PdfExportButton = ({ analysis }) => {
     }
   };
 
-  const labelByStatus = {
-    idle: 'Télécharger mon dossier astral',
-    capturing: 'Capture des visuels…',
-    generating: 'Génération du PDF…',
-    done: 'PDF téléchargé ✓',
-    error: 'Réessayer le téléchargement',
-  };
-
   return (
     <div className="pdf-export">
-      <button
-        type="button"
-        className={`pdf-export-btn ${status}`}
-        onClick={handleExport}
-        disabled={disabled}
-      >
-        <span className="pdf-export-icon" aria-hidden>
-          ⤓
-        </span>
-        <span>{labelByStatus[status]}</span>
+      <button type="button" className={`${className} pdf-export-btn`} onClick={handleExport} disabled={!analysis || busy}>
+        <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+          <path d="M8 2v8m0 0L4.8 6.8M8 10l3.2-3.2M3 13h10" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" />
+        </svg>
+        <span>{LABELS[status]}</span>
       </button>
-      {!analysis && (
-        <p className="pdf-export-hint">
-          Générez d'abord votre carte natale pour activer le téléchargement.
-        </p>
-      )}
       {error && <p className="pdf-export-error">{error}</p>}
+      <div ref={treeHostRef} className="pdf-export-tree-host" aria-hidden="true">
+        <TreeOfLife
+          paths={pathsData?.paths || []}
+          onSelectPath={() => {}}
+          onSelectSephirah={() => {}}
+          astroEnabled
+          astroSephirothScores={analysis?.sephiroth_scores || []}
+          astroPlanets={analysis?.planets || []}
+        />
+      </div>
     </div>
   );
 };

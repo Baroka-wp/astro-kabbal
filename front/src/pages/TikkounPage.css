@@ -1,145 +1,221 @@
-.tikkoun-page {
-  gap: 16px;
-}
-
-.tikkoun-page-links {
-  margin-top: 2px;
-  display: flex;
-  justify-content: flex-start;
-  gap: 8px;
-}
-
-.tikkoun-link {
-  display: inline-flex;
-  align-items: center;
-  min-height: 40px;
-  text-decoration: none;
-  border: 1px solid #cbd5e1;
-  background: #f8fafc;
-  color: #0f172a;
-  border-radius: 12px;
-  padding: 8px 14px;
-  font-size: 0.88rem;
-  font-weight: 700;
-}
-
-.tikkoun-tree-panel {
-  position: relative;
-  z-index: 1;
-  background: #ffffff;
-  border: 1px solid #e7edf4;
-  border-radius: 20px;
-  padding: 16px 18px;
-  box-shadow: 0 20px 60px rgba(15, 23, 42, 0.08);
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
+.tikkoun-tree-card {
+  padding: 28px 20px;
 }
 
 .tikkoun-tree-svg {
   display: block;
   width: 100%;
-  height: 100%;
-  border-radius: 20px;
-  background:
-    radial-gradient(circle at 50% 12%, rgba(224, 242, 254, 0.95), transparent 45%),
-    radial-gradient(circle at 50% 55%, rgba(186, 230, 253, 0.6), transparent 62%),
-    linear-gradient(180deg, #f0f9ff 0%, #dbeafe 52%, #bae6fd 100%);
-  box-shadow: inset 0 0 80px rgba(14, 116, 144, 0.12);
+  max-width: 440px;
+  height: auto;
+  margin: 0 auto;
 }
 
 .tikkoun-tree-hebrew {
-  font-size: 13px;
-  font-weight: 700;
-  font-family: serif;
+  font-family: var(--font-hebrew);
+  font-size: 14px;
 }
 
 .tikkoun-tree-name {
-  font-size: 9px;
-  font-weight: 600;
+  font-family: var(--font-ui);
+  font-weight: 400;
+  font-size: 9.5px;
+  letter-spacing: 0.06em;
 }
 
-.tikkoun-tree-header {
-  display: block !important;
-}
-
-.tikkoun-tree-header h2 {
-  margin: 0 0 4px;
-  font-size: 1.15rem;
-  font-weight: 800;
-  color: #0f172a;
-}
-
-.tikkoun-tree-header p {
-  margin: 0 0 14px;
-  color: #64748b;
-  font-size: 0.9rem;
-  line-height: 1.45;
-}
-
-.tikkoun-info-panel {
-  gap: 14px;
-}
-
-.tikkoun-help-tags {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.tikkoun-help-tags button {
-  border: 1px solid #cbd5e1;
-  background: #f8fafc;
-  color: #0f172a;
-  border-radius: 999px;
-  padding: 7px 12px;
-  cursor: pointer;
-  font-weight: 700;
-  min-height: 38px;
-}
-
-.tikkoun-help-tags button:hover {
-  background: #eff6ff;
-  border-color: #93c5fd;
-}
-
-.tikkoun-selection-hint {
-  border-top: 1px solid #e2e8f0;
-  padding-top: 10px;
-}
-
-.tikkoun-selection-hint h3 {
-  margin: 0 0 4px;
-  font-size: 1rem;
-  color: #0f172a;
-}
-
-.tikkoun-selection-hint p {
-  margin: 0;
-  font-size: 0.9rem;
-  color: #64748b;
-}
-
-.tikkoun-detail .section h2 {
-  color: #0f172a;
-}
-
-.tikkoun-practice-block + .tikkoun-practice-block {
-  margin-top: 14px;
+.tikkoun-principle {
+  font-size: 15px;
+  color: var(--ink-2);
 }
 
 .tikkoun-source {
-  color: #92400e !important;
-  font-style: italic;
+  margin-top: 8px;
+  font-family: var(--font-ui);
+  font-weight: 400;
+  font-size: 12.5px;
+  letter-spacing: 0.02em;
+  color: var(--ink-3);
 }
 
-@media (max-width: 920px) {
-  .tikkoun-tree-panel {
-    padding: 14px;
-  }
+.tikkoun-warning {
+  padding: 14px 16px;
+  border-radius: var(--radius);
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  font-size: 13px;
+  color: var(--ink-2);
+}
 
-  .tikkoun-tree-svg {
-    min-height: 520px;
+.tikkoun-essence {
+  margin-top: 18px;
+  color: var(--ink-2);
+}
+
+.tikkoun-state {
+  margin-top: 8px;
+}
+
+.tikkoun-qliphah {
+  margin-bottom: 6px;
+  font-size: 15px;
+  color: var(--ink);
+}
+
+.tikkoun-qliphah strong {
+  font-weight: 600;
+}
+
+.tikkoun-signs {
+  margin-top: 12px;
+}
+
+/* ---------- Génies réparateurs ---------- */
+
+.remedy-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.remedy-genie {
+  padding: 12px 14px;
+  border-radius: var(--radius);
+  background: var(--halo-soft);
+}
+
+.remedy-genie-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.remedy-genie-name {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--accent-strong);
+}
+
+.remedy-genie-context {
+  font-size: 12px;
+  color: var(--ink-3);
+}
+
+.remedy-genie-meta {
+  font-size: 12.5px;
+  color: var(--ink-2);
+}
+
+.remedy-genie-ritual {
+  margin-top: 6px;
+  font-size: 13.5px;
+  color: var(--ink-2);
+}
+
+/* ---------- Chœur des huit génies ---------- */
+
+.choir-grid {
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.choir-grid li {
+  display: grid;
+  grid-template-columns: 28px 1fr;
+  grid-template-rows: auto auto;
+  column-gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+
+.choir-grid li.is-active {
+  border-color: var(--tone-mid);
+  background: var(--halo-soft);
+}
+
+.choir-n {
+  grid-row: span 2;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--ink-3);
+  padding-top: 2px;
+}
+
+.choir-name {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.choir-range {
+  font-size: 12px;
+  color: var(--ink-3);
+}
+
+.choir-planets {
+  grid-column: 2;
+  margin-top: 4px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--accent);
+}
+
+/* ---------- Votre Tikkoun ---------- */
+
+.personal-tikkoun {
+  list-style: none;
+  margin-top: 12px;
+  border-top: 1px solid var(--line);
+}
+
+.personal-tikkoun li {
+  border-bottom: 1px solid var(--line);
+}
+
+.personal-tikkoun button {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 100%;
+  padding: 10px 4px;
+  border: none;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+}
+
+.personal-tikkoun button:hover {
+  background: var(--surface-2);
+}
+
+.personal-tikkoun-name {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.personal-tikkoun-genies {
+  font-size: 13px;
+  color: var(--accent);
+}
+
+@media (max-width: 560px) {
+  .choir-grid {
+    grid-template-columns: 1fr;
   }
 }
 
+.choir-hebrew,
+.angel-remedy-hebrew {
+  font-weight: 400;
+  color: var(--ink-3);
+}

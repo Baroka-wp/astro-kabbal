@@ -1,239 +1,83 @@
 import React from 'react';
 import './AspectFlowModal.css';
-import SimpleMarkdown from './SimpleMarkdown';
-import {
-  getAspectInterpretation,
-  getAspectPretty,
-  getAspectSeverity,
-  getAspectNature,
-  getPlanetMeaning,
-  getSephirahBlockedMeaning,
-  getRichAspectInterpretation,
-} from '../lib/kabbalisticInterpreter';
-import { getAngelRemedeEntry } from '../lib/angelRemedes';
-import AngelRemedeBlock from './AngelRemedeBlock';
-
-const ASPECT_VISUAL = {
-  square: { symbol: '□', color: '#ef4444' },
-  opposition: { symbol: '☍', color: '#f97316' },
-  quincunx: { symbol: '⚻', color: '#a855f7' },
-  inconjunct: { symbol: '⚻', color: '#a855f7' },
-};
+import Modal from './Modal';
+import { AspectReading } from './reading/SephirahChapter';
+import { buildAspectReading } from '../lib/readingModel';
+import { useAstroSession } from '../lib/AstroSessionContext';
+import { aspectOf, planetLabel, ASPECT_NATURES, PLANET_THEMES } from '../lib/astroFormat';
 
 const ASPECT_WORK = {
   square:
-    "Identifier le pattern de blocage repete, accueillir la friction comme une invitation a transformer une habitude. Le carre exige un acte concret et un cadre neuf.",
+    'Repérer le schéma qui se répète et accueillir la friction comme une invitation à changer d’habitude. Le carré demande un acte concret et un cadre neuf.',
   opposition:
-    "Reconnaitre les deux besoins comme legitimes, creer un troisieme espace ou la polarite devient complementarite. C'est l'apprentissage de l'equilibre relationnel.",
+    'Reconnaître les deux besoins comme légitimes, puis ouvrir un troisième espace où la polarité devient complémentarité. C’est l’apprentissage de l’équilibre.',
   quincunx:
-    "Pas de solution frontale : un travail patient d'ajustement, d'acceptation et de petites corrections successives. C'est l'aspect du discernement et du tatonnement conscient.",
-  inconjunct:
-    "Pas de solution frontale : un travail patient d'ajustement, d'acceptation et de petites corrections successives. C'est l'aspect du discernement et du tatonnement conscient.",
+    'Pas de solution frontale : un travail patient d’ajustements, d’acceptation et de petites corrections successives. C’est l’aspect du discernement.',
 };
+ASPECT_WORK.inconjunct = ASPECT_WORK.quincunx;
 
-const RichInterpretationCard = ({ rich, fallback, sephirahName, otherPlanet }) => {
-  if (rich) {
-    return (
-      <div className="rich-interpretation-card">
-        <h4 className="rich-titre">{rich.titre}</h4>
-        <div className="rich-block">
-          <span className="rich-label">Probleme</span>
-          <SimpleMarkdown source={rich.probleme} className="rich-content" />
-        </div>
-        <div className="rich-block">
-          <span className="rich-label">Resultat kabbalistique</span>
-          <SimpleMarkdown source={rich.resultat_kabalistique} className="rich-content" />
-        </div>
-        <div className="rich-block">
-          <span className="rich-label">Symptomes</span>
-          <SimpleMarkdown source={rich.symptomes} className="rich-content" />
-        </div>
-        <div className="rich-block rich-block-pathology">
-          <span className="rich-label">Pathologie</span>
-          <SimpleMarkdown source={rich.pathologie} className="rich-content" />
-        </div>
-      </div>
-    );
-  }
-  return (
-    <div className={`interpretation-card ${fallback.source}`}>
-      <span className="interpretation-tag">
-        {sephirahName} bloquee par {otherPlanet}
-        {fallback.source === 'generic' && <em> · formule generique</em>}
-      </span>
-      <p>{fallback.text}</p>
-    </div>
-  );
-};
+const Pole = ({ planet, sephirahName }) => (
+  <div className="flow-pole">
+    <p className="flow-pole-planet">{planetLabel(planet)}</p>
+    <p className="flow-pole-sephirah">{sephirahName}</p>
+    {PLANET_THEMES[planet] && <p className="flow-pole-meaning">{PLANET_THEMES[planet]}</p>}
+  </div>
+);
 
 const AspectFlowModal = ({ flow, onClose }) => {
+  const { analysis } = useAstroSession();
   if (!flow) return null;
-  const visual = ASPECT_VISUAL[flow.aspect] || { symbol: '·', color: '#475569' };
-  const prettyName = getAspectPretty(flow.aspect);
-  const nature = getAspectNature(flow.aspect);
-  const severity = getAspectSeverity(flow.aspect);
-
-  const richFrom = getRichAspectInterpretation({
-    sephirahName: flow.fromSephirahName,
-    aspect: flow.aspect,
-    otherPlanet: flow.toPlanet,
-  });
-  const richTo = getRichAspectInterpretation({
-    sephirahName: flow.toSephirahName,
-    aspect: flow.aspect,
-    otherPlanet: flow.fromPlanet,
-  });
-  const fallbackFrom = getAspectInterpretation({
-    sephirahName: flow.fromSephirahName,
-    aspect: flow.aspect,
-    otherPlanet: flow.toPlanet,
-  });
-  const fallbackTo = getAspectInterpretation({
-    sephirahName: flow.toSephirahName,
-    aspect: flow.aspect,
-    otherPlanet: flow.fromPlanet,
-  });
-
-  const fromBlockedMeaning = getSephirahBlockedMeaning(flow.fromSephirahName);
-  const toBlockedMeaning = getSephirahBlockedMeaning(flow.toSephirahName);
-  const fromPlanetMeaning = getPlanetMeaning(flow.fromPlanet);
-  const toPlanetMeaning = getPlanetMeaning(flow.toPlanet);
-  const work = ASPECT_WORK[flow.aspect] || '';
-
-  const angelFrom = getAngelRemedeEntry({
-    sephirahName: flow.fromSephirahName,
-    aspect: flow.aspect,
-    otherPlanet: flow.toPlanet,
-  });
-  const angelTo = getAngelRemedeEntry({
-    sephirahName: flow.toSephirahName,
-    aspect: flow.aspect,
-    otherPlanet: flow.fromPlanet,
-  });
+  const planets = analysis?.planets || [];
+  const asp = aspectOf(flow.aspect);
+  const nature = ASPECT_NATURES[flow.aspect];
+  const fromSide = buildAspectReading(flow.fromSephirahName, { aspect: flow.aspect, target_planet: flow.toPlanet }, planets);
+  const toSide =
+    flow.fromSephirahName !== flow.toSephirahName
+      ? buildAspectReading(flow.toSephirahName, { aspect: flow.aspect, target_planet: flow.fromPlanet }, planets)
+      : null;
 
   return (
-    <div className="modal-overlay" role="presentation" onClick={onClose}>
-      <div
-        className="modal-content aspect-flow-modal"
-        role="dialog"
-        aria-modal="true"
-        onClick={(event) => event.stopPropagation()}
-      >
-        <button className="back-btn" onClick={onClose}>
-          ← Fermer
-        </button>
+    <Modal onClose={onClose} className={`flow-modal tone-${asp.tone}`} label={`${asp.label} ${flow.fromPlanet} ${flow.toPlanet}`}>
+      <button type="button" className="modal-close" onClick={onClose} aria-label="Fermer">
+        ×
+      </button>
 
-        <header className="aspect-flow-header" style={{ borderColor: visual.color }}>
-          <div className="aspect-flow-symbol-large" style={{ color: visual.color }}>
-            {visual.symbol}
-          </div>
-          <div>
-            <h2 style={{ color: visual.color }}>{prettyName}</h2>
-            <p className="aspect-flow-nature">
-              {nature || '—'}
-              {severity ? <span className="aspect-flow-severity"> · severite {severity}/3</span> : null}
-            </p>
-          </div>
-        </header>
+      <header className="flow-modal-head">
+        <span className="eyebrow">
+          {asp.label} · {asp.angle}
+        </span>
+        <h2 className="h2">
+          {planetLabel(flow.fromPlanet)} <span className="flow-modal-glyph glyph">{asp.glyph}</span>{' '}
+          {planetLabel(flow.toPlanet)}
+        </h2>
+        {nature && <p className="muted flow-modal-nature">{nature}</p>}
+      </header>
 
-        <section className="aspect-flow-section">
-          <h3>Energies en jeu</h3>
-          <div className="aspect-flow-pair">
-            <div className="aspect-flow-pole">
-              <div className="aspect-flow-planet">{flow.fromPlanet || '—'}</div>
-              <div className="aspect-flow-sephirah">
-                {flow.fromSephirahName} (Sephirah {flow.fromId})
-              </div>
-              {fromPlanetMeaning && <div className="aspect-flow-meaning">{fromPlanetMeaning}</div>}
-            </div>
-            <div className="aspect-flow-divider" style={{ background: visual.color }}>
-              <span style={{ color: visual.color }}>{visual.symbol}</span>
-            </div>
-            <div className="aspect-flow-pole">
-              <div className="aspect-flow-planet">{flow.toPlanet || '—'}</div>
-              <div className="aspect-flow-sephirah">
-                {flow.toSephirahName} (Sephirah {flow.toId})
-              </div>
-              {toPlanetMeaning && <div className="aspect-flow-meaning">{toPlanetMeaning}</div>}
-            </div>
-          </div>
+      <div className="flow-poles">
+        <Pole planet={flow.fromPlanet} sephirahName={flow.fromSephirahName} />
+        <span className="flow-poles-link" aria-hidden />
+        <Pole planet={flow.toPlanet} sephirahName={flow.toSephirahName} />
+      </div>
+
+      <div className="flow-modal-body">
+        <section>
+          <p className="ui-label flow-side-label">Vu depuis {flow.fromSephirahName}</p>
+          <AspectReading item={fromSide} />
         </section>
-
-        <section className="aspect-flow-section">
-          <h3>Lecture kabbalistique</h3>
-          <div className="aspect-flow-interpretation">
-            <RichInterpretationCard
-              rich={richFrom}
-              fallback={fallbackFrom}
-              sephirahName={flow.fromSephirahName}
-              otherPlanet={flow.toPlanet}
-            />
-            {flow.fromSephirahName !== flow.toSephirahName && (
-              <RichInterpretationCard
-                rich={richTo}
-                fallback={fallbackTo}
-                sephirahName={flow.toSephirahName}
-                otherPlanet={flow.fromPlanet}
-              />
-            )}
-          </div>
-        </section>
-
-        {!richFrom && !richTo && (fromBlockedMeaning || toBlockedMeaning) && (
-          <section className="aspect-flow-section">
-            <h3>Symptomes generaux</h3>
-            <div className="aspect-flow-symptoms">
-              {fromBlockedMeaning && (
-                <div className="symptom-card">
-                  <strong>{flow.fromSephirahName} : </strong>
-                  {fromBlockedMeaning}
-                </div>
-              )}
-              {toBlockedMeaning && flow.fromSephirahName !== flow.toSephirahName && (
-                <div className="symptom-card">
-                  <strong>{flow.toSephirahName} : </strong>
-                  {toBlockedMeaning}
-                </div>
-              )}
-            </div>
+        {toSide && (
+          <section>
+            <p className="ui-label flow-side-label">Vu depuis {flow.toSephirahName}</p>
+            <AspectReading item={toSide} />
           </section>
         )}
-
-        {(angelFrom || angelTo) && (
-          <section className="aspect-flow-section">
-            <h3>Travail avec l&apos;Ange remède (72 Shem ha-Mephorash)</h3>
-            <p className="aspect-flow-angel-lead">
-              Selon le degré zodiacal du point en tension, on relie l&apos;aspect à l&apos;un des 72 anges
-              (tranche de 5°) et à son psaume / sentier. Correspondance indicative ci-dessous lorsque
-              la lecture est disponible pour cette paire Sephirah / corps céleste.
-            </p>
-            {angelFrom && (
-              <div className="aspect-flow-angel-sub">
-                <h4 className="aspect-flow-angel-h4">
-                  Côté {flow.fromSephirahName} — aspect {prettyName} avec {flow.toPlanet}
-                </h4>
-                <AngelRemedeBlock entry={angelFrom} />
-              </div>
-            )}
-            {angelTo && flow.fromSephirahName !== flow.toSephirahName && (
-              <div className="aspect-flow-angel-sub">
-                <h4 className="aspect-flow-angel-h4">
-                  Côté {flow.toSephirahName} — aspect {prettyName} avec {flow.fromPlanet}
-                </h4>
-                <AngelRemedeBlock entry={angelTo} />
-              </div>
-            )}
-          </section>
-        )}
-
-        {work && (
-          <section className="aspect-flow-section">
-            <h3>Travail conseille</h3>
-            <p>{work}</p>
+        {ASPECT_WORK[flow.aspect] && (
+          <section className="flow-work">
+            <p className="ui-label">Travail conseillé</p>
+            <p>{ASPECT_WORK[flow.aspect]}</p>
           </section>
         )}
       </div>
-    </div>
+    </Modal>
   );
 };
 

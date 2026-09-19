@@ -81,7 +81,7 @@ function parseTimeInputToHm(raw) {
   return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
 }
 
-const AstroInputForm = ({ onSubmit, loading, error, initialValues }) => {
+const AstroInputForm = ({ onSubmit, loading, error, initialValues, submitLabel = 'Calculer mon thème' }) => {
   const [formData, setFormData] = useState(() => buildInitialForm(initialValues));
   const [dateDisplay, setDateDisplay] = useState(() =>
     initialValues?.birth_date && /^\d{4}-\d{2}-\d{2}$/.test(initialValues.birth_date)
@@ -212,7 +212,7 @@ const AstroInputForm = ({ onSubmit, loading, error, initialValues }) => {
         setCitySuggestions(suggestions);
       } catch (fetchError) {
         if (fetchError.name !== 'AbortError') {
-          setGeoError("Impossible de recuperer les coordonnees de ville pour l'instant.");
+          setGeoError("Impossible de trouver cette ville pour l’instant. Réessayez dans un moment.");
         }
       } finally {
         setGeoLoading(false);
@@ -254,7 +254,7 @@ const AstroInputForm = ({ onSubmit, loading, error, initialValues }) => {
     const hmTime = parseTimeInputToHm(timeDisplay);
     if (!isoDate || !hmTime) {
       setDateTimeError(
-        'Verifiez la date (JJ/MM/AAAA ou AAAA-MM-JJ) et l\'heure (HH:MM, 24 h).'
+        'Vérifiez la date (JJ/MM/AAAA) et l’heure (HH:MM, format 24 h).'
       );
       return;
     }
@@ -265,65 +265,74 @@ const AstroInputForm = ({ onSubmit, loading, error, initialValues }) => {
     onSubmit?.(payload);
   };
 
+  const coordsLabel =
+    formData.latitude !== null && formData.longitude !== null
+      ? `${Math.abs(Number(formData.latitude)).toFixed(2)}°${Number(formData.latitude) >= 0 ? 'N' : 'S'} · ${Math.abs(
+          Number(formData.longitude)
+        ).toFixed(2)}°${Number(formData.longitude) >= 0 ? 'E' : 'O'}`
+      : '';
+
   return (
-    <form className="astro-form" onSubmit={handleSubmit}>
-      <h3>Astro-Kabbale</h3>
-      <p>Entrez vos details de naissance pour generer votre carte et voir les correspondances.</p>
+    <form className="astro-form" onSubmit={handleSubmit} noValidate>
+      <div className="astro-form-row">
+        <label htmlFor="astro-birth-date" className="astro-field">
+          <span className="astro-field-label">Date de naissance</span>
+          <input
+            id="astro-birth-date"
+            name="birth_date"
+            type="text"
+            inputMode="numeric"
+            autoComplete="off"
+            enterKeyHint="next"
+            placeholder="JJ/MM/AAAA"
+            aria-describedby="astro-birth-date-hint"
+            value={dateDisplay}
+            onChange={(e) => applyDateInput(e.target.value)}
+            onBlur={() => {
+              const iso = parseDateInputToIso(dateDisplay);
+              if (iso) setDateDisplay(isoToDateDisplay(iso));
+            }}
+          />
+          <span id="astro-birth-date-hint" className="astro-form-hint">
+            Ex. 15041992 devient 15/04/1992
+          </span>
+        </label>
 
-      <label htmlFor="astro-birth-date">
-        Date de naissance
-        <input
-          id="astro-birth-date"
-          name="birth_date"
-          type="text"
-          inputMode="numeric"
-          autoComplete="off"
-          enterKeyHint="next"
-          placeholder="JJ/MM/AAAA"
-          aria-describedby="astro-birth-date-hint"
-          value={dateDisplay}
-          onChange={(e) => applyDateInput(e.target.value)}
-          onBlur={() => {
-            const iso = parseDateInputToIso(dateDisplay);
-            if (iso) setDateDisplay(isoToDateDisplay(iso));
-          }}
-        />
-        <span id="astro-birth-date-hint" className="astro-form-hint">
-          Saisie au clavier : chiffres puis barres (ex. 15041992 → 15/04/1992), ou collez AAAA-MM-JJ.
-        </span>
-      </label>
-
-      <label htmlFor="astro-birth-time">
-        Heure de naissance
-        <input
-          id="astro-birth-time"
-          name="birth_time"
-          type="text"
-          inputMode="numeric"
-          autoComplete="off"
-          enterKeyHint="next"
-          placeholder="HH:MM"
-          aria-describedby="astro-birth-time-hint"
-          value={timeDisplay}
-          onChange={(e) => applyTimeInput(e.target.value)}
-          onBlur={() => {
-            const hm = parseTimeInputToHm(timeDisplay);
-            if (hm) setTimeDisplay(hm);
-          }}
-        />
-        <span id="astro-birth-time-hint" className="astro-form-hint">
-          24 h : 4 chiffres (0535 → 05:35) ou saisie avec deux-points (5:35).
-        </span>
-      </label>
+        <label htmlFor="astro-birth-time" className="astro-field">
+          <span className="astro-field-label">Heure de naissance</span>
+          <input
+            id="astro-birth-time"
+            name="birth_time"
+            type="text"
+            inputMode="numeric"
+            autoComplete="off"
+            enterKeyHint="next"
+            placeholder="HH:MM"
+            aria-describedby="astro-birth-time-hint"
+            value={timeDisplay}
+            onChange={(e) => applyTimeInput(e.target.value)}
+            onBlur={() => {
+              const hm = parseTimeInputToHm(timeDisplay);
+              if (hm) setTimeDisplay(hm);
+            }}
+          />
+          <span id="astro-birth-time-hint" className="astro-form-hint">
+            Format 24 h, ex. 0535 devient 05:35
+          </span>
+        </label>
+      </div>
 
       {dateTimeError && <div className="astro-form-error">{dateTimeError}</div>}
 
-      <label className="city-field-label">
-        Ville
+      <div className="astro-field city-field">
+        <label htmlFor="astro-city" className="astro-field-label">
+          Ville de naissance
+        </label>
         <input
+          id="astro-city"
           type="text"
           name="city"
-          placeholder="Paris"
+          placeholder="Commencez à taper, ex. Lyon"
           value={searchText}
           onChange={onChange}
           required
@@ -334,55 +343,51 @@ const AstroInputForm = ({ onSubmit, loading, error, initialValues }) => {
           aria-expanded={citySuggestions.length > 0}
           aria-controls="city-suggestion-list"
         />
-      </label>
-      {geoLoading && <div className="geo-hint">Recherche des coordonnees...</div>}
-      {geoError && <div className="astro-form-error">{geoError}</div>}
-      {citySuggestions.length > 0 && (
-        <ul className="city-suggestions" id="city-suggestion-list" role="listbox" aria-label="Villes proposées">
-          {citySuggestions.map((suggestion, idx) => (
-            <li key={`sug-${suggestion.id ?? 'x'}-${idx}`} className="city-suggestion-li" role="option">
-              <button
-                type="button"
-                className="city-suggestion"
-                onMouseDown={(e) => {
-                  e.preventDefault();
-                  applySuggestion(suggestion);
-                }}
-              >
-                <span className="city-suggestion-name">{suggestion.name}</span>
-                <span className="city-suggestion-meta">
-                  {suggestion.country}
-                  {suggestion.admin1 ? `, ${suggestion.admin1}` : ''}
-                </span>
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
-
-      <label>
-        Pays
-        <input
-          type="text"
-          name="country"
-          placeholder="France"
-          value={formData.country}
-          readOnly
-        />
-      </label>
-      <div className="geo-coords">
-        <span>Lat: {formData.latitude ?? '-'}</span>
-        <span>Lon: {formData.longitude ?? '-'}</span>
+        {citySuggestions.length > 0 && (
+          <ul className="city-suggestions" id="city-suggestion-list" role="listbox" aria-label="Villes proposées">
+            {citySuggestions.map((suggestion, idx) => (
+              <li key={`sug-${suggestion.id ?? 'x'}-${idx}`} className="city-suggestion-li" role="option">
+                <button
+                  type="button"
+                  className="city-suggestion"
+                  onMouseDown={(e) => {
+                    e.preventDefault();
+                    applySuggestion(suggestion);
+                  }}
+                >
+                  <span className="city-suggestion-name">{suggestion.name}</span>
+                  <span className="city-suggestion-meta">
+                    {suggestion.country}
+                    {suggestion.admin1 ? `, ${suggestion.admin1}` : ''}
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+        {geoLoading && <span className="astro-form-hint">Recherche de la ville…</span>}
+        {!geoLoading && selectedGeoReady && (
+          <span className="astro-form-resolved">
+            {formData.city}, {formData.country}
+            {coordsLabel ? <span className="astro-form-coords"> · {coordsLabel}</span> : null}
+          </span>
+        )}
+        {!geoLoading && !selectedGeoReady && searchText.trim().length >= 3 && citySuggestions.length === 0 && !geoError && (
+          <span className="astro-form-hint">Choisissez une ville dans la liste proposée.</span>
+        )}
       </div>
+
+      {geoError && <div className="astro-form-error">{geoError}</div>}
 
       <button
         type="submit"
+        className="btn btn-primary astro-form-submit"
         disabled={loading || !selectedGeoReady || !formData.birth_date || !formData.birth_time}
       >
-        {loading ? 'Calcul en cours...' : 'Generer ma carte'}
+        {loading ? 'Calcul du ciel en cours…' : submitLabel}
       </button>
-
       {error && <div className="astro-form-error">{error}</div>}
+      <p className="astro-form-privacy">Vos données restent dans votre navigateur.</p>
     </form>
   );
 };

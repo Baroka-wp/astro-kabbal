@@ -108,9 +108,9 @@ const TreeOfLife = ({
   };
 
   const ASPECT_LABELS = {
-    square: 'Carre 90°',
-    opposition: 'Opposition 180°',
-    quincunx: 'Quinconce 150°',
+    square: 'Carré',
+    opposition: 'Opposition',
+    quincunx: 'Quinconce',
   };
 
   const getAstroNodeClass = (scoreObj) => {
@@ -223,7 +223,6 @@ const TreeOfLife = ({
     <div className="tree-of-life-container">
       <div className="tree-copy">
         <div className="tree-copy-head">
-          <h3>Arbre de Vie</h3>
           <button
             type="button"
             className="tree-paths-menu-trigger"
@@ -237,13 +236,9 @@ const TreeOfLife = ({
               <span />
               <span />
             </span>
-            <span className="tree-paths-menu-label">Sentiers</span>
+            <span className="tree-paths-menu-label">Les 22 sentiers</span>
           </button>
         </div>
-        <p>
-          Cliquez sur un sentier ou utilisez le bouton Sentiers pour choisir parmi les 22 chemins. Le sens
-          aller/retour se choisit ensuite dans la fiche detail.
-        </p>
       </div>
 
       {pathsMenuOpen && (
@@ -474,36 +469,36 @@ const TreeOfLife = ({
         </span>
         <span className="legend-item">
           <span className="legend-dot" />
-          Sentier selectionne
+          Sentier choisi
         </span>
         {astroEnabled && (
           <>
             <span className="legend-item">
               <span className="legend-level low" />
-              Blocage faible
+              Fluide
             </span>
             <span className="legend-item">
               <span className="legend-level medium" />
-              Blocage modere
+              En tension
             </span>
             <span className="legend-item">
               <span className="legend-level high" />
-              Blocage eleve
+              Nœud marqué
             </span>
             <span className="legend-item">
               <span className="legend-flow square" />
               <span className="legend-symbol legend-symbol-square">□</span>
-              Carre 90°
+              Carré
             </span>
             <span className="legend-item">
               <span className="legend-flow opposition" />
               <span className="legend-symbol legend-symbol-opposition">☍</span>
-              Opposition 180°
+              Opposition
             </span>
             <span className="legend-item">
               <span className="legend-flow quincunx" />
               <span className="legend-symbol legend-symbol-quincunx">⚻</span>
-              Quinconce 150°
+              Quinconce
             </span>
           </>
         )}

@@ -1,1136 +1,913 @@
 import './registerFonts';
 import React from 'react';
-import { Document, Page, Text, View, Image } from '@react-pdf/renderer';
-import { styles, COLORS } from './pdfStyles';
+import { Document, Page, Text, View, Image, Link } from '@react-pdf/renderer';
+import { styles, COLORS, TONE } from './pdfStyles';
 import PdfMarkdown from './PdfMarkdown';
+import { buildSynthesis } from '../lib/readingModel';
+import { CHOIRS, genie } from '../lib/shemHaMephorash';
+import { getRegleGeneraleAngeRemede } from '../lib/angelRemedes';
 import {
-  getSephirahBlockedMeaning,
-  getRichSephirahData,
-  getRichAspectInterpretation,
-  getAspectInterpretation,
-  getPlanetMeaning,
-  getAspectPretty,
-  getAspectSeverity,
-  getAspectNature,
-} from '../lib/kabbalisticInterpreter';
-import {
-  getAngelRemedeEntry,
-  getRegleGeneraleAngeRemede,
-  getSephirahAngelBlocage,
-} from '../lib/angelRemedes';
+  aspectOf,
+  formatBirthDate,
+  formatBirthPlace,
+  formatDegree as formatDegreeUi,
+  planetLabel,
+  signOf,
+  DIGNITY_LABELS,
+  ANGELS_72,
+  SIGN_ORDER,
+  SIGNS,
+} from '../lib/astroFormat';
 
-const SIGN_LABELS = {
-  Ari: 'Bélier',
-  Tau: 'Taureau',
-  Gem: 'Gémeaux',
-  Can: 'Cancer',
-  Leo: 'Lion',
-  Vir: 'Vierge',
-  Lib: 'Balance',
-  Sco: 'Scorpion',
-  Sag: 'Sagittaire',
-  Cap: 'Capricorne',
-  Aqu: 'Verseau',
-  Pis: 'Poissons',
-};
+/* ==========================================================================
+   Biorythme : seules les dates clés (jours marqués d'une Sephirah) vont au PDF.
+   Le tableau complet des 365 jours reste consultable dans l'application.
+   ========================================================================== */
 
-const DIGNITY_LABELS = {
-  rulership: 'Domicile',
-  exaltation: 'Exaltation',
-  detriment: 'Exil',
-  fall: 'Chute',
-  neutral: 'Neutre',
-};
-
-const ASPECT_GLYPHS = {
-  square: 'Carre',
-  opposition: 'Opposition',
-  quincunx: 'Quinconce',
-  inconjunct: 'Quinconce',
-};
-
-const LEVEL_LABELS = {
-  faible: 'Faible',
-  modere: 'Modere',
-  eleve: 'Eleve',
-};
-
-const SIGN_BASE = {
-  Ari: 0,
-  Tau: 30,
-  Gem: 60,
-  Can: 90,
-  Leo: 120,
-  Vir: 150,
-  Lib: 180,
-  Sco: 210,
-  Sag: 240,
-  Cap: 270,
-  Aqu: 300,
-  Pis: 330,
-};
-
-const ANGELS = [
-  'Vehuiah', 'Yeliel', 'Sitael', 'Elemiah', 'Mahasiah', 'Lelahel', 'Achaiah', 'Cahethel', 'Haziel',
-  'Aladiah', 'Lauviah', 'Hahaiah', 'Yezalel', 'Mebahel', 'Hariel', 'Hakamiah', 'Lauviah (2)', 'Caliel',
-  'Leuviah', 'Pahaliah', 'Nelchael', 'Yeiayel', 'Melahel', 'Haheuiah', 'Nith-Haiah', 'Haaiah', 'Yerathel',
-  'Seheiah', 'Reiyel', 'Omael', 'Lecabel', 'Vasariah', 'Yehuiah', 'Lehahiah', 'Chavakhiah', 'Menadel',
-  'Aniel', 'Haamiah', 'Rehael', 'Ieiazel', 'Hahahel', 'Mikael', 'Veuliah', 'Yelahiah', 'Sealiah', 'Ariel',
-  'Asaliah', 'Mihael', 'Vehuel', 'Daniel', 'Hahasiah', 'Imamiah', 'Nanael', 'Nithael', 'Mebahiah', 'Poyel',
-  'Nemamiah', 'Yeialel', 'Harahel', 'Mitzrael', 'Umabel', 'Iah-Hel', 'Anauel', 'Mehiel', 'Damabiah',
-  'Manakel', 'Eyael', 'Habuhiah', 'Rochel', 'Jabamiah', 'Haiyael', 'Mumiah',
-];
-
-const toFiniteNumber = (value) => {
-  const n = typeof value === 'number' ? value : Number(value);
-  return Number.isFinite(n) ? n : null;
-};
-
-const getAbsoluteDegree = (planet) => {
-  const absFromApi = toFiniteNumber(planet?.absolute_degree);
-  if (absFromApi !== null) return ((absFromApi % 360) + 360) % 360;
-  const signBase = SIGN_BASE[planet?.sign];
-  const inSign = toFiniteNumber(planet?.position);
-  if (signBase === undefined || inSign === null) return null;
-  return ((signBase + inSign) % 360 + 360) % 360;
-};
-
-const getAngel5 = (planet) => {
-  const abs = getAbsoluteDegree(planet);
-  if (abs === null) return null;
-  const angelNumber = Math.floor(abs / 5) + 1;
-  return { angelNumber, angelName: ANGELS[angelNumber - 1] || '—' };
-};
-
-const getAngelDay = (planet) => {
-  const abs = getAbsoluteDegree(planet);
-  if (abs === null) return null;
-  const angelNumber = Math.floor(abs % 72) + 1;
-  return { angelNumber, angelName: ANGELS[angelNumber - 1] || '—' };
-};
-
-const BIORYTHM_ANGELS = [
-  'Vehuiah', 'Yeliel', 'Sitael', 'Elemiah', 'Mahasiah', 'Lelahel', 'Achaiah', 'Cahetel',
-  'Haziel', 'Aladiah', 'Lauviah', 'Hahaiah', 'Iezalel', 'Mebahel', 'Hariel', 'Hakamiah',
-  'Lauviah II', 'Caliel', 'Leuviah', 'Pahaliah', 'Nelchael', 'Yeiayel', 'Melahel', 'Haheuiah',
-  'Nith-haiah', 'Haaiah', 'Yerathel', 'Seheiah', 'Reiyel', 'Omael', 'Lecabel', 'Vasariah',
-  'Yehuiah', 'Lehahiah', 'Chavakiah', 'Menadel', 'Aniel', 'Haamiah', 'Rehael', 'Ieiazel',
-  'Hahahel', 'Mikael', 'Veuliah', 'Yelahiah', 'Sehaliah', 'Ariel', 'Asaliah', 'Mihael',
-  'Vehuel', 'Daniel', 'Hahasiah', 'Imamiah', 'Nanael', 'Nithael', 'Mebahiah', 'Poyel',
-  'Nemamiah', 'Yeialel', 'Harahel', 'Mitzrael', 'Umabel', 'Iah-hel', 'Anauel', 'Mehiel',
-  'Damabiah', 'Manakel', 'Eyael', 'Habuhiah', 'Rochel', 'Jabamiah', 'Haiaiel', 'Mumiah',
-];
+/* Le prime (′) n'existe pas dans les polices embarquées : apostrophe droite dans le PDF. */
+const formatDegree = (v) => formatDegreeUi(v).replace('′', "'");
 
 const BIORYTHM_RONDES = ['Feu', 'Eau', 'Air', 'Terre', 'Quintes'];
-
-const BIORYTHM_SIGNS = [
-  { code: 'Ari', name: 'Bélier', base: 0 },
-  { code: 'Tau', name: 'Taureau', base: 30 },
-  { code: 'Gem', name: 'Gémeaux', base: 60 },
-  { code: 'Can', name: 'Cancer', base: 90 },
-  { code: 'Leo', name: 'Lion', base: 120 },
-  { code: 'Vir', name: 'Vierge', base: 150 },
-  { code: 'Lib', name: 'Balance', base: 180 },
-  { code: 'Sco', name: 'Scorpion', base: 210 },
-  { code: 'Sag', name: 'Sagittaire', base: 240 },
-  { code: 'Cap', name: 'Capricorne', base: 270 },
-  { code: 'Aqu', name: 'Verseau', base: 300 },
-  { code: 'Pis', name: 'Poissons', base: 330 },
-];
-
 const BIORYTHM_EXACT_BY_COL72 = {
-  0: { sephirah: 'Keter', aspect: 'Conjonction', symbol: '☌' },
-  6: { sephirah: 'Hochmah', aspect: 'Semi-Sextile', symbol: '⌄' },
-  9: { sephirah: 'Binah', aspect: 'Semi-Carré', symbol: '∠' },
-  12: { sephirah: 'Hesed', aspect: 'Sextile', symbol: '✶' },
-  18: { sephirah: 'Gueburah', aspect: 'Carré', symbol: '□' },
-  21: { sephirah: 'Tiphereth', aspect: 'Cuadri-Trigone', symbol: '△▽' },
-  24: { sephirah: 'Netzah', aspect: 'Trigone', symbol: '△' },
-  27: { sephirah: 'Hod', aspect: 'Sesqui-Carré', symbol: '□∠' },
-  30: { sephirah: 'Yesod', aspect: 'Quinconce', symbol: '⌶' },
-  35: { sephirah: 'Malkuth', aspect: 'Opposition', symbol: '☍' },
-  41: { sephirah: 'Yesod', aspect: 'Quinconce', symbol: '⌶' },
-  44: { sephirah: 'Hod', aspect: 'Sesqui-Carré', symbol: '□∠' },
-  47: { sephirah: 'Netzah', aspect: 'Trigone', symbol: '△' },
-  50: { sephirah: 'Tiphereth', aspect: 'Cuadri-Trigone', symbol: '△▽' },
-  53: { sephirah: 'Gueburah', aspect: 'Carré', symbol: '□' },
-  59: { sephirah: 'Hesed', aspect: 'Sextile', symbol: '✶' },
-  62: { sephirah: 'Binah', aspect: 'Semi-Carré', symbol: '∠' },
-  65: { sephirah: 'Hochmah', aspect: 'Semi-Sextile', symbol: '⌄' },
-  71: { sephirah: 'Keter', aspect: 'Conjonction', symbol: '☌' },
-};
-
-const BIORYTHM_ROWS_PER_PAGE = 42;
-const BIORYTHM_TOTAL_DAYS = 365;
-
-const chunk = (arr, size) => {
-  const out = [];
-  for (let i = 0; i < arr.length; i += size) out.push(arr.slice(i, i + size));
-  return out;
+  0: { sephirah: 'Keter', aspect: 'Conjonction' },
+  6: { sephirah: 'Hochmah', aspect: 'Semi-sextile' },
+  9: { sephirah: 'Binah', aspect: 'Semi-carré' },
+  12: { sephirah: 'Hesed', aspect: 'Sextile' },
+  18: { sephirah: 'Gueburah', aspect: 'Carré' },
+  21: { sephirah: 'Tiphereth', aspect: 'Quadri-trigone' },
+  24: { sephirah: 'Netzah', aspect: 'Trigone' },
+  27: { sephirah: 'Hod', aspect: 'Sesqui-carré' },
+  30: { sephirah: 'Yesod', aspect: 'Quinconce' },
+  35: { sephirah: 'Malkuth', aspect: 'Opposition' },
+  41: { sephirah: 'Yesod', aspect: 'Quinconce' },
+  44: { sephirah: 'Hod', aspect: 'Sesqui-carré' },
+  47: { sephirah: 'Netzah', aspect: 'Trigone' },
+  50: { sephirah: 'Tiphereth', aspect: 'Quadri-trigone' },
+  53: { sephirah: 'Gueburah', aspect: 'Carré' },
+  59: { sephirah: 'Hesed', aspect: 'Sextile' },
+  62: { sephirah: 'Binah', aspect: 'Semi-carré' },
+  65: { sephirah: 'Hochmah', aspect: 'Semi-sextile' },
+  71: { sephirah: 'Keter', aspect: 'Conjonction' },
 };
 
 const parseIsoDate = (iso) => {
   if (!iso || !/^\d{4}-\d{2}-\d{2}$/.test(iso)) return null;
-  const [y, m, d] = iso.split('-').map((v) => parseInt(v, 10));
-  const dt = new Date(y, m - 1, d);
-  if (dt.getFullYear() !== y || dt.getMonth() !== m - 1 || dt.getDate() !== d) return null;
-  return dt;
+  const [y, m, d] = iso.split('-').map(Number);
+  return new Date(y, m - 1, d);
 };
 
-const formatDateFr = (dateObj) => {
-  const dd = String(dateObj.getDate()).padStart(2, '0');
-  const mm = String(dateObj.getMonth() + 1).padStart(2, '0');
-  return `${dd}/${mm}`;
-};
-
-const buildBiorythmRows = (analysis) => {
-  const sun = (analysis?.planets || []).find((planet) => planet?.name === 'Soleil');
-  if (!sun) return [];
-  const signIdx = BIORYTHM_SIGNS.findIndex((s) => s.code === sun.sign);
-  if (signIdx < 0) return [];
-  const birthDate = parseIsoDate(analysis?.profile?.birth_date) || new Date();
-  const safeNatalDegree = Math.min(30, Math.max(1, Math.round(Number(sun.position) || 1)));
-  const natalAbsIdx = BIORYTHM_SIGNS[signIdx].base + (safeNatalDegree - 1);
-  return Array.from({ length: BIORYTHM_TOTAL_DAYS }, (_, i) => {
-    const rowDate = new Date(birthDate);
-    rowDate.setDate(birthDate.getDate() + i);
+const buildKeyDays = (reading) => {
+  const sun = reading.planets.find((p) => p?.name === 'Soleil');
+  const signIdx = SIGN_ORDER.indexOf(sun?.sign);
+  if (!sun || signIdx < 0) return [];
+  const birthDate = parseIsoDate(reading.profile?.birth_date) || new Date();
+  const natalDegree = Math.min(30, Math.max(1, Math.round(Number(sun.position) || 1)));
+  const natalAbsIdx = SIGNS[SIGN_ORDER[signIdx]].base + (natalDegree - 1);
+  const rows = [];
+  for (let i = 0; i < 365; i += 1) {
     const col72 = i % 72;
-    const absReal = (natalAbsIdx + i) % 360;
-    const rowSignIdx = Math.floor(absReal / 30);
-    const degInSign = (absReal % 30) + 1;
-    const rondeIdx = Math.floor(i / 72);
     const exact = BIORYTHM_EXACT_BY_COL72[col72];
-    const cosmicIdx = col72;
-    return {
-      dayIndex: i + 1,
-      dateLabel: formatDateFr(rowDate),
-      ronde: BIORYTHM_RONDES[rondeIdx],
-      angel: `${cosmicIdx + 1}. ${BIORYTHM_ANGELS[cosmicIdx]}`,
-      sign: BIORYTHM_SIGNS[rowSignIdx]?.name || '—',
-      degree: `${degInSign}°`,
-      sephirah: exact?.sephirah || '—',
-      aspect: exact?.aspect || '—',
-    };
-  });
-};
-
-const formatDate = (date = new Date()) => {
-  return date.toLocaleDateString('fr-FR', {
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-  });
-};
-
-const stripCitations = (text) => {
-  if (!text) return '';
-  return String(text).replace(/\[citation:[^\]]+\]/g, '').trim();
-};
-
-const pickDirectional = (value, direction) => {
-  if (!value) return '';
-  if (typeof value === 'string') return stripCitations(value);
-  if (typeof value === 'object') {
-    return stripCitations(value[direction] || value.descending || value.ascending || '');
+    if (!exact) continue;
+    const date = new Date(birthDate);
+    date.setDate(birthDate.getDate() + i);
+    const abs = (natalAbsIdx + i) % 360;
+    rows.push({
+      key: i,
+      date: date.toLocaleDateString('fr-FR', { day: '2-digit', month: 'long' }),
+      ronde: BIORYTHM_RONDES[Math.floor(i / 72)],
+      angel: `${col72 + 1}. ${ANGELS_72[col72]}`,
+      sign: `${SIGNS[SIGN_ORDER[Math.floor(abs / 30)]].name} ${(abs % 30) + 1}°`,
+      sephirah: exact.sephirah,
+      aspect: exact.aspect,
+    });
   }
-  return '';
+  return rows;
 };
 
-const AngelRemedePdf = ({ entry }) => {
-  const ar = entry?.ange_remede;
-  if (!ar) return null;
+/* ==========================================================================
+   Briques
+   ========================================================================== */
+
+const ReportPage = ({ profile, children, id }) => (
+  <Page size="A4" style={styles.page}>
+    <View style={styles.runningHead} fixed>
+      <Text>Shem · Lecture astro-kabbalistique</Text>
+      <Text>{formatBirthDate(profile?.birth_date)}</Text>
+    </View>
+    {id ? <View id={id} /> : null}
+    {children}
+    <Text style={styles.folio} render={({ pageNumber }) => `${pageNumber}`} fixed />
+  </Page>
+);
+
+const Label = ({ children, style }) => <Text style={[styles.label, style]}>{children}</Text>;
+
+const Chip = ({ tone = 'low', children }) => {
+  const t = TONE[tone] || TONE.low;
+  return <Text style={[styles.chip, { color: t.fg, backgroundColor: t.bg }]}>{children}</Text>;
+};
+
+const Bullets = ({ items }) => (
+  <View style={{ marginTop: 2, marginBottom: 4 }}>
+    {items.map((item) => (
+      <View key={item} style={styles.bulletRow} wrap={false}>
+        <Text style={styles.bulletMark}>–</Text>
+        <Text style={styles.bulletText}>{item}</Text>
+      </View>
+    ))}
+  </View>
+);
+
+const Directional = ({ value, quote }) => {
+  if (!value?.main) return null;
+  const style = quote ? styles.quote : styles.p;
   return (
-    <View style={styles.angelBlock}>
-      <Text style={styles.runInLabel}>Ange remède (72 noms / Shem ha-Mephorash)</Text>
-      {entry?.position_degre_associe ? (
-        <Text style={styles.smallMuted}>{entry.position_degre_associe}</Text>
+    <>
+      <Text style={style}>{value.main}</Text>
+      {value.alt ? (
+        <>
+          <Label style={{ marginTop: 4 }}>Au retour</Label>
+          <Text style={style}>{value.alt}</Text>
+        </>
       ) : null}
-      <Text style={styles.paragraph}>
-        <Text style={styles.bold}>Nom : </Text>
-        {ar.nom}
+    </>
+  );
+};
+
+const Bar = ({ pct, strong }) => (
+  <View style={{ flex: 1, height: 3, backgroundColor: COLORS.rule, borderRadius: 2, marginHorizontal: 8 }}>
+    <View
+      style={{
+        width: `${Math.max(pct, 1)}%`,
+        height: 3,
+        borderRadius: 2,
+        backgroundColor: strong ? COLORS.accent : '#e3b7d2',
+      }}
+    />
+  </View>
+);
+
+const AngelLine = ({ angel }) => {
+  if (!angel) return null;
+  const meta = [angel.degres, angel.psaume && `Psaume ${angel.psaume}`, angel.sentier && `Sentier ${angel.sentier}`]
+    .filter(Boolean)
+    .join('  ·  ');
+  return (
+    <View style={[styles.box, { backgroundColor: COLORS.accentSoft, marginTop: 8 }]} wrap={false}>
+      <Text>
+        <Text style={styles.label}>Génie réparateur   </Text>
+        <Text style={{ fontWeight: 600, fontSize: 11, color: COLORS.accent }}>
+          {angel.nom}
+        </Text>
       </Text>
-      <Text style={styles.paragraph}>
-        <Text style={styles.bold}>Degrés (tranche 5°) : </Text>
-        {ar.degres}
-      </Text>
-      <Text style={styles.paragraph}>
-        <Text style={styles.bold}>Sentier / porte : </Text>
-        {ar.sentier}
-      </Text>
-      <Text style={styles.paragraph}>
-        <Text style={styles.bold}>Psaume : </Text>
-        {ar.psaume}
-      </Text>
-      <Text style={styles.paragraph}>
-        <Text style={styles.bold}>Rituel : </Text>
-        {ar.rituel}
-      </Text>
+      {meta ? <Text style={[styles.small, { marginTop: 1 }]}>{meta}</Text> : null}
+      {angel.rituel ? <Text style={[styles.italic, { marginTop: 4 }]}>{angel.rituel}</Text> : null}
     </View>
   );
 };
 
-// =========================
-// COVER
-// =========================
-const CoverPage = ({ profile, generatedAt }) => (
-  <Page size="A4" style={styles.coverPage}>
-    <Text style={styles.coverTop}>22 Sentiers · Lecture Astro-Kabbalistique</Text>
+/* ==========================================================================
+   Pages
+   ========================================================================== */
+
+const Cover = ({ profile, generatedAt, bigThree }) => (
+  <Page size="A4" style={styles.cover}>
+    <Text style={styles.coverBrand}>Shem</Text>
 
     <View style={styles.coverCenter}>
-      <Text style={styles.coverTitle}>L'Arbre de Vie</Text>
-      <Text style={styles.coverSubtitle}>
-        Carte natale, Sephiroth et chemins de libération
-      </Text>
-      <View style={styles.coverDivider} />
-
-      <View style={styles.coverProfileBox}>
-        <View style={styles.coverProfileRow}>
-          <Text style={styles.coverProfileLabel}>Date de naissance</Text>
-          <Text>{profile?.birth_date || '—'}</Text>
+      <Text style={[styles.hebrew, { fontSize: 22, color: COLORS.accent }]}>עֵץ חַיִּים</Text>
+      <Text style={styles.coverEyebrow}>Lecture astro-kabbalistique</Text>
+      <Text style={styles.coverTitle}>Votre ciel natal{'\n'}sur l’Arbre de Vie</Text>
+      <View style={styles.coverRule} />
+      <View style={styles.coverFacts}>
+        <View style={styles.coverFact}>
+          <Text style={styles.coverFactLabel}>Naissance</Text>
+          <Text style={styles.coverFactValue}>{formatBirthDate(profile?.birth_date)}</Text>
         </View>
-        <View style={styles.coverProfileRow}>
-          <Text style={styles.coverProfileLabel}>Heure</Text>
-          <Text>{profile?.birth_time || '—'}</Text>
+        <View style={styles.coverFact}>
+          <Text style={styles.coverFactLabel}>Heure</Text>
+          <Text style={styles.coverFactValue}>{profile?.birth_time || '—'}</Text>
         </View>
-        <View style={styles.coverProfileRow}>
-          <Text style={styles.coverProfileLabel}>Lieu</Text>
-          <Text>
-            {profile?.city || '—'}
-            {profile?.country ? `, ${profile.country}` : ''}
-          </Text>
+        <View style={styles.coverFact}>
+          <Text style={styles.coverFactLabel}>Lieu</Text>
+          <Text style={styles.coverFactValue}>{formatBirthPlace(profile)}</Text>
         </View>
+      </View>
+      <View style={[styles.coverFacts, { marginTop: 22 }]}>
+        {bigThree.map(({ name, planet }) => (
+          <View key={name} style={styles.coverFact}>
+            <Text style={styles.coverFactLabel}>{name === 'Ascendant' ? 'Ascendant' : planetLabel(name)}</Text>
+            <Text style={[styles.coverFactValue, { fontSize: 13, color: COLORS.ink2 }]}>
+              {planet ? signOf(planet.sign).name : '—'}
+            </Text>
+          </View>
+        ))}
       </View>
     </View>
 
-    <Text style={styles.coverFooter}>Généré le {formatDate(generatedAt)}</Text>
-    <Text
-      style={styles.coverPageNumber}
-      render={({ pageNumber, totalPages }) => `${pageNumber} / ${totalPages}`}
-      fixed
-    />
+    <Text style={styles.coverFoot}>
+      Préparée le {generatedAt.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })}
+    </Text>
   </Page>
 );
 
-// =========================
-// REUSABLE PAGE WRAPPER
-// =========================
-const ReportPage = ({ children, profile }) => (
-  <Page size="A4" style={styles.page}>
-    <View style={styles.pageHeader} fixed>
-      <Text>22 SENTIERS</Text>
-      <Text>{profile?.birth_date || ''}</Text>
-    </View>
-    {children}
-    <Text
-      style={styles.pageNumber}
-      render={({ pageNumber, totalPages }) => `${pageNumber} / ${totalPages}`}
-      fixed
-    />
-  </Page>
-);
-
-const TocPage = ({ profile, entries }) => (
+const Contents = ({ profile, entries }) => (
   <ReportPage profile={profile}>
-    <Text style={styles.partLabel}>Table des matières</Text>
-    <Text style={styles.h1}>Sommaire</Text>
-    <View style={styles.tocList}>
-      {entries.map((entry) => (
-        <View key={entry.id} style={styles.tocRow}>
-          <Text style={styles.tocLabel}>{entry.label}</Text>
-          <Text style={styles.tocPage}>{entry.page}</Text>
-        </View>
+    <Text style={styles.part}>Sommaire</Text>
+    <Text style={styles.h1}>Ce que contient votre lecture</Text>
+    <View style={{ marginTop: 6 }}>
+      {entries.map((e, i) => (
+        <Link key={e.id} src={`#${e.id}`} style={styles.tocRow}>
+          <Text style={styles.tocNum}>{String(i + 1).padStart(2, '0')}</Text>
+          <View style={{ flex: 1 }}>
+            <Text style={styles.tocTitle}>{e.title}</Text>
+            <Text style={styles.tocDesc}>{e.desc}</Text>
+          </View>
+        </Link>
       ))}
     </View>
+
+    <View style={[styles.box, { marginTop: 26 }]}>
+      <Label>Comment lire ce document</Label>
+      <Bullets
+        items={[
+          'Commencez par l’essentiel : il résume votre ciel et désigne les sphères à travailler.',
+          'Chaque zone de travail se lit de façon autonome, dans l’ordre qui vous parle.',
+          'Les pratiques (message, méditation, geste quotidien) se vivent une à la fois, sur plusieurs jours.',
+          'L’état d’une sphère combine les aspects difficiles (50 %), une dignité affaiblie (30 %) et une maison difficile (20 %) de sa planète.',
+        ]}
+      />
+    </View>
+    <Text style={[styles.small, { marginTop: 18 }]}>
+      Une lecture symbolique, pour se connaître et méditer. Elle ne remplace ni un avis médical ni un
+      accompagnement psychologique.
+    </Text>
   </ReportPage>
 );
 
-// =========================
-// SYNTHESIS
-// =========================
-const SynthesisPage = ({ analysis, profile }) => {
-  const sephiroth = analysis?.sephiroth_scores || [];
-  const planets = analysis?.planets || [];
-  const blocked = sephiroth.filter(
-    (s) => s.has_hard_aspects || s.weak_dignity || ['modere', 'eleve'].includes(s.level)
-  );
-  const topPlanets = [...planets].sort((a, b) => (b.blocked_score || 0) - (a.blocked_score || 0)).slice(0, 3);
-
-  const nFaible = sephiroth.filter((s) => s.level === 'faible').length;
-  const nModere = sephiroth.filter((s) => s.level === 'modere').length;
-  const nEleve = sephiroth.filter((s) => s.level === 'eleve').length;
-
+const Essentials = ({ reading }) => {
+  const { dominants } = reading;
+  const ranked = [...reading.tense, ...reading.supports];
   return (
-    <ReportPage profile={profile}>
-      <Text style={styles.partLabel}>I · Ouverture et tensions</Text>
-      <Text style={styles.h1}>Aperçu Astro-Kabbalistique</Text>
-      <Text style={styles.intro}>
-        Cette synthèse projette votre carte natale sur les dix Sephiroth de l'Arbre de Vie. Chaque
-        sphère est associée à une planète, dont la position et les aspects révèlent les zones
-        d'ouverture, de tension ou de blocage à travailler.
-      </Text>
+    <ReportPage profile={reading.profile} id="essentiel">
+      <Text style={styles.part}>I · L’essentiel</Text>
+      <Text style={styles.h1}>Votre ciel en quelques mots</Text>
+      {buildSynthesis(reading).map((para) => (
+        <PdfMarkdown key={para} source={para} style={[styles.lead, { fontSize: 10, marginBottom: 5 }]} />
+      ))}
 
-      <Text style={styles.leadParagraph}>
-        Parmi les dix sphères, {nFaible} se présentent avec une charge relativement légère, {nModere} avec
-        une tension intermédiaire, et {nEleve} avec un degré de friction plus marqué — autant
-        d’indices pour orienter l’écoute et le travail intérieur, sans hiérarchie de valeur, mais
-        selon l’intensité du défi ressenti.
-      </Text>
-
-      <Text style={styles.h3}>Méthode des 72 anges (Shem ha-Mephorash)</Text>
-      <Text style={styles.paragraph}>{getRegleGeneraleAngeRemede()}</Text>
-
-      <Text style={styles.h2} minPresenceAhead={120}>
-        Synthèse Astro-Kabbale · Tableau des anges
-      </Text>
-      <View style={styles.table}>
-        <View style={[styles.tableRow, styles.tableHead]}>
-          <Text style={[styles.tableCell, { flex: 1.2, fontWeight: 600 }]}>Planète</Text>
-          <Text style={[styles.tableCell, { flex: 1.1, fontWeight: 600 }]}>Signe</Text>
-          <Text style={[styles.tableCell, { flex: 0.8, fontWeight: 600 }]}>Degré</Text>
-          <Text style={[styles.tableCell, { flex: 1.1, fontWeight: 600 }]}>Position absolue</Text>
-          <Text style={[styles.tableCell, { flex: 1.5, fontWeight: 600 }]}>Ange des 5.</Text>
-          <Text style={[styles.tableCell, { flex: 1.6, fontWeight: 600 }]}>Ange du jour (1°)</Text>
-        </View>
-        {(analysis?.planets || []).map((planet) => {
-          const degree = toFiniteNumber(planet?.position);
-          const abs = getAbsoluteDegree(planet);
-          const angel5 = getAngel5(planet);
-          const angelDay = getAngelDay(planet);
+      <View style={{ flexDirection: 'row', marginTop: 8 }} wrap={false}>
+        {reading.bigThree.map(({ name, planet, sephirah }, i) => {
+          const sign = signOf(planet?.sign);
           return (
-            <View key={`angel-${planet.name}`} style={styles.tableRow}>
-              <Text style={[styles.tableCell, { flex: 1.2 }]}>{planet.name || '—'}</Text>
-              <Text style={[styles.tableCell, { flex: 1.1 }]}>{SIGN_LABELS[planet.sign] || planet.sign || '—'}</Text>
-              <Text style={[styles.tableCell, { flex: 0.8 }]}>{degree !== null ? `${degree.toFixed(2)}°` : '—'}</Text>
-              <Text style={[styles.tableCell, { flex: 1.1 }]}>{abs !== null ? `${abs.toFixed(2)}°` : '—'}</Text>
-              <Text style={[styles.tableCell, { flex: 1.5 }]}>
-                {angel5 ? `${angel5.angelNumber} ${angel5.angelName}` : '—'}
+            <View
+              key={name}
+              style={[styles.box, { flex: 1, marginRight: i < 2 ? 8 : 0, marginVertical: 0, padding: 10 }]}
+            >
+              <Label>{name === 'Ascendant' ? 'Ascendant' : `${planetLabel(name)} en`}</Label>
+              <Text
+                style={{ fontWeight: 600, fontSize: 11, lineHeight: 1.3, color: COLORS.ink }}
+              >
+                {planet ? sign.name : '—'}
               </Text>
-              <Text style={[styles.tableCell, { flex: 1.6 }]}>
-                {angelDay ? `${angelDay.angelNumber} ${angelDay.angelName}` : '—'}
-              </Text>
+              {planet ? (
+                <Text style={styles.small}>
+                  {formatDegree(planet.position)}
+                  {planet.house ? ` · maison ${planet.house}` : ''}
+                </Text>
+              ) : null}
+              <Text style={[styles.muted, { marginTop: 4, fontSize: 8.5 }]}>{sign.keywords}</Text>
+              {sephirah ? <Text style={[styles.small, { marginTop: 4 }]}>Relié à {sephirah.name}</Text> : null}
             </View>
           );
         })}
       </View>
 
-      <Text style={styles.h2} minPresenceAhead={120}>
-        État des Sephiroth
+      <View style={{ flexDirection: 'row', marginTop: 10 }} wrap={false}>
+        {[
+          ['Éléments', dominants.elements, dominants.topElement],
+          ['Modes', dominants.modes, dominants.topMode],
+        ].map(([title, items, top], i) => (
+          <View key={title} style={{ flex: 1, marginRight: i === 0 ? 24 : 0 }}>
+            <Label>{title}</Label>
+            {items.map((it) => (
+              <View key={it.name} style={{ flexDirection: 'row', alignItems: 'center', marginTop: 2 }}>
+                <Text style={[styles.small, { width: 48, color: it.name === top ? COLORS.ink : COLORS.ink3 }]}>
+                  {it.name}
+                </Text>
+                <Bar pct={it.pct} strong={it.name === top} />
+                <Text style={[styles.small, { width: 26, textAlign: 'right' }]}>{it.pct} %</Text>
+              </View>
+            ))}
+          </View>
+        ))}
+      </View>
+
+      <Text style={[styles.h2, { marginTop: 12 }]} minPresenceAhead={120}>
+        Votre Arbre en un coup d’œil
       </Text>
       <View style={styles.table}>
-        <View style={[styles.tableRow, styles.tableHead]}>
-          <Text style={[styles.tableCell, { flex: 0.4, fontWeight: 600 }]}>#</Text>
-          <Text style={[styles.tableCell, { flex: 1.4, fontWeight: 600 }]}>Sephirah</Text>
-          <Text style={[styles.tableCell, { flex: 1.2, fontWeight: 600 }]}>Planète</Text>
-          <Text style={[styles.tableCell, { flex: 0.7, fontWeight: 600 }]}>Score</Text>
-          <Text style={[styles.tableCell, { flex: 1, fontWeight: 600 }]}>Niveau</Text>
+        <View style={styles.thRow}>
+          <Text style={[styles.th, { width: 22 }]}>#</Text>
+          <Text style={[styles.th, { flex: 1.3 }]}>Sephirah</Text>
+          <Text style={[styles.th, { flex: 1.5 }]}>Planète</Text>
+          <Text style={[styles.th, { flex: 0.9 }]}>Aspects</Text>
+          <Text style={[styles.th, { width: 86 }]}>État</Text>
         </View>
-        {sephiroth.map((s) => (
-          <View key={s.sephirah_id} style={styles.tableRow}>
-            <Text style={[styles.tableCell, { flex: 0.4 }]}>{s.sephirah_id}</Text>
-            <Text style={[styles.tableCell, { flex: 1.4 }]}>{s.sephirah_name}</Text>
-            <View style={{ flex: 1.2, minWidth: 0, paddingRight: 4 }}>
-              {s.planet_symbol ? (
-                <Text
-                  style={[styles.tableCell, { fontSize: 11, marginBottom: 1, lineHeight: 1.4 }]}
-                >
-                  <Text style={styles.symbolInline}>{s.planet_symbol}</Text>
-                </Text>
-              ) : null}
-              <Text style={[styles.tableCell, { lineHeight: 1.45 }]}>
-                {s.primary_planet}
-                {s.secondary_planet ? ` / ${s.secondary_planet}` : ''}
-              </Text>
+        {ranked.map((c) => (
+          <View key={c.id} style={[styles.tr, { paddingVertical: 2.5 }]} wrap={false}>
+            <Text style={[styles.td, styles.small, { width: 22 }]}>{c.id}</Text>
+            <Text style={[styles.td, { flex: 1.3 }]}>
+              {c.name} <Text style={styles.muted}>· {c.meaning}</Text>
+            </Text>
+            <Text style={[styles.td, { flex: 1.5 }]}>
+              {c.planetName ? planetLabel(c.planetName) : '—'}
+              {c.planet ? <Text style={styles.muted}> en {signOf(c.planet.sign).name}</Text> : null}
+            </Text>
+            <Text style={[styles.td, { flex: 0.9 }]}>{c.aspects.length || '—'}</Text>
+            <View style={{ width: 86 }}>
+              {c.score !== null ? <Chip tone={c.level.tone}>{c.level.label}</Chip> : null}
             </View>
-            <Text style={[styles.tableCell, { flex: 0.7 }]}>{s.score}</Text>
-            <Text style={[styles.tableCell, { flex: 1, fontWeight: 600 }]}>
-              {LEVEL_LABELS[s.level] || s.level}
+          </View>
+        ))}
+      </View>
+    </ReportPage>
+  );
+};
+
+const TONE_DOT = { soft: COLORS.low, hard: COLORS.high, neutral: COLORS.mid };
+
+const AstralPortrait = ({ reading, description }) => (
+  <ReportPage profile={reading.profile} id="portrait">
+    <Text style={styles.part}>II · Votre thème astral</Text>
+    <Text style={styles.h1}>Ce que dit votre ciel de naissance</Text>
+    <Text style={styles.lead}>
+      Avant de projeter votre thème sur l’Arbre de Vie, voici ce que l’astrologie y lit : vos luminaires, vos
+      planètes personnelles et les aspects qui vous marquent le plus.
+    </Text>
+    {description.portrait.map((item) => (
+      <View key={item.key} style={{ marginBottom: 8 }} wrap={false}>
+        <Text style={{ fontWeight: 600, fontSize: 10.5, color: COLORS.ink }}>{item.title}</Text>
+        <Text style={styles.p}>{item.text}</Text>
+      </View>
+    ))}
+
+    <Text style={styles.h2} minPresenceAhead={80}>
+      Vos aspects majeurs
+    </Text>
+    {description.hasAspectData ? (
+      <>
+        <Text style={styles.p}>
+          Un aspect est un angle précis entre deux planètes. Plus l’écart à l’angle exact (l’orbe) est faible, plus
+          l’aspect se fait sentir. Voici les plus marquants de votre thème.
+        </Text>
+        {description.aspects.map((a) => (
+          <View key={a.key} style={[styles.tr, { alignItems: 'flex-start', paddingVertical: 7 }]} wrap={false}>
+            <View
+              style={{ width: 5, height: 5, borderRadius: 3, marginTop: 5, marginRight: 10, backgroundColor: TONE_DOT[a.tone] }}
+            />
+            <View style={{ flex: 1 }}>
+              <Text style={{ fontWeight: 600, color: COLORS.ink }}>
+                {a.title}
+                <Text style={[styles.small, { fontWeight: 400 }]}>   orbe {a.orb.replace('′', "'")}</Text>
+              </Text>
+              <Text>{a.text}</Text>
+              <Text style={{ color: COLORS.ink }}>{a.advice}</Text>
+              {a.tree ? <Text style={[styles.small, { color: COLORS.accent }]}>{a.tree}</Text> : null}
+            </View>
+          </View>
+        ))}
+      </>
+    ) : (
+      <Text style={styles.small}>Recalculez votre thème dans l’application pour obtenir vos aspects majeurs.</Text>
+    )}
+  </ReportPage>
+);
+
+const MethodStep = ({ n, title }) => (
+  <Text style={[styles.h2, { marginTop: 14 }]} minPresenceAhead={90}>
+    {n}. {title}
+  </Text>
+);
+
+const Criterion = ({ letter, title, weight, children }) => (
+  <View style={[styles.box, { flex: 1, marginVertical: 0 }]}>
+    <Text style={{ fontWeight: 600, color: COLORS.accent, fontSize: 9 }}>
+      {letter} · {weight}
+    </Text>
+    <Text style={{ fontWeight: 600, color: COLORS.ink, marginBottom: 2 }}>{title}</Text>
+    <Text style={{ fontSize: 8.5 }}>{children}</Text>
+  </View>
+);
+
+const Method = ({ reading }) => {
+  const top = reading.tense[0];
+  const tp = top?.planet;
+  const f = tp?.factors || {};
+  const nbAspects = (tp?.hard_aspect_links || []).filter(
+    (l, i, arr) => arr.findIndex((x) => x.aspect === l.aspect && x.target_planet === l.target_planet) === i
+  ).length;
+  let example = null;
+  reading.tense.some((c) =>
+    c.aspects.some((a) => {
+      const other = reading.planets.find((p) => p.name === a.other);
+      if (a.angel?.number && other) {
+        example = { chapter: c, aspect: a, other, g: genie(a.angel.number) };
+        return true;
+      }
+      return false;
+    })
+  );
+  const exChoir = example ? Object.entries(CHOIRS).find(([, c]) => example.g.number >= c.first && example.g.number < c.first + 8) : null;
+  const exChoirSeph = exChoir ? reading.chapters.find((c) => c.id === Number(exChoir[0])) : null;
+
+  return (
+    <ReportPage profile={reading.profile} id="methode">
+      <Text style={styles.part}>III · Du thème à l’Arbre de Vie</Text>
+      <Text style={styles.h1}>Comment se construit votre lecture</Text>
+      <Text style={styles.lead}>
+        Votre lecture suit trois étapes : projeter vos planètes sur les dix Sephiroth, mesurer l’état de chaque
+        sphère, puis désigner les génies du Shem ha-Mephorash avec lesquels vous pouvez travailler.
+      </Text>
+
+      <MethodStep n="1" title="Du thème astral à l’Arbre de Vie" />
+      <Text style={styles.p}>
+        Votre thème est calculé pour la date, l’heure et le lieu exacts de votre naissance (zodiaque tropical,
+        maisons Placidus). En astrologie kabbalistique, chaque Sephirah correspond à une planète : la position de
+        cette planète dans votre thème, avec son signe, sa maison et ses aspects, devient l’état de la sphère.
+      </Text>
+      <View style={styles.table}>
+        <View style={styles.thRow}>
+          <Text style={[styles.th, { flex: 1.2 }]}>Sephirah</Text>
+          <Text style={[styles.th, { flex: 1 }]}>Planète</Text>
+          <Text style={[styles.th, { flex: 1.6 }]}>Dans votre thème</Text>
+        </View>
+        {reading.chapters.map((c) => (
+          <View key={c.id} style={[styles.tr, { paddingVertical: 2.5 }]} wrap={false}>
+            <Text style={[styles.td, { flex: 1.2 }]}>
+              {c.id}. {c.name} <Text style={styles.muted}>· {c.meaning}</Text>
+            </Text>
+            <Text style={[styles.td, { flex: 1 }]}>{c.planetName ? planetLabel(c.planetName) : '—'}</Text>
+            <Text style={[styles.td, { flex: 1.6 }]}>
+              {c.planet
+                ? `${signOf(c.planet.sign).name} ${formatDegree(c.planet.position)} · maison ${c.planet.house || '—'}`
+                : 'Pas de position propre : Malkuth reçoit'}
             </Text>
           </View>
         ))}
       </View>
 
-      {topPlanets.length > 0 && (
-        <>
-          <Text style={styles.h2} minPresenceAhead={90}>
-            Planètes les plus chargées
-          </Text>
-          {topPlanets.map((planet) => (
-            <View key={planet.name} style={styles.textBlock}>
-              <Text style={styles.paragraph}>
-                <Text style={styles.bold}>{planet.name}</Text>
-                <Text> — indice de charge {planet.blocked_score}.</Text>
-              </Text>
-              <Text style={styles.smallMuted}>
-                {SIGN_LABELS[planet.sign] || planet.sign || '—'} · Maison {planet.house || '—'} ·{' '}
-                {DIGNITY_LABELS[planet.dignity_status] || 'Neutre'}
-                {planet.hard_aspects?.length > 0
-                  ? ` · Aspects difficiles : ${planet.hard_aspects.join(', ')}`
-                  : ''}
-              </Text>
-            </View>
-          ))}
-        </>
-      )}
-
-      {blocked.length === 0 && (
-        <View style={styles.noteBlock}>
-          <Text style={styles.paragraph}>
-            <Text style={styles.bold}>Remarque.</Text> Aucune sphère ne ressort comme « dominée » par les
-            mêmes critères de tension que d’autres. Votre Arbre se lit plutôt comme un ensemble fluide :
-            usez de cette lecture pour ancrer ce qui est déjà ouvert, et peaufiner l’équilibre.
+      <MethodStep n="2" title="Comment les blocages sont déterminés" />
+      <Text style={styles.p}>
+        Pour chaque sphère, on examine sa planète selon trois critères. Leur somme donne un indice de charge de 0 à
+        100.
+      </Text>
+      <View style={{ flexDirection: 'row', marginVertical: 4 }} wrap={false}>
+        <Criterion letter="A" title="Aspects difficiles" weight="50 %">
+          Carré (orbe 5°), opposition (10°), quinconce (3°). Chaque aspect vaut un tiers, jusqu’à trois.
+        </Criterion>
+        <View style={{ width: 6 }} />
+        <Criterion letter="B" title="Dignité affaiblie" weight="30 %">
+          La planète est en exil ou en chute dans son signe : sa fonction s’exprime avec difficulté.
+        </Criterion>
+        <View style={{ width: 6 }} />
+        <Criterion letter="C" title="Maison difficile" weight="20 %">
+          La planète occupe la maison 6, 8 ou 12 : labeur, crises, épreuves cachées.
+        </Criterion>
+      </View>
+      <Text style={styles.p}>
+        De 0 à 24 la sphère est fluide, de 25 à 54 en tension, à partir de 55 elle forme un nœud marqué. Une sphère
+        qui porte un aspect difficile ou une dignité affaiblie est toujours comptée parmi vos zones de travail.
+      </Text>
+      {top && tp && (
+        <View style={styles.box} wrap={false}>
+          <Label>Exemple dans votre thème</Label>
+          <Text>
+            {top.name} reçoit {planetLabel(top.planetName)}, en {signOf(tp.sign).name}, maison {tp.house}.{' '}
+            A : {nbAspects} aspect{nbAspects > 1 ? 's' : ''} difficile{nbAspects > 1 ? 's' : ''}, soit{' '}
+            {Math.round(f.aspect_hard?.score || 0)} points. B :{' '}
+            {f.weak_dignity?.active ? `${DIGNITY_LABELS[tp.dignity_status] || tp.dignity_status}, soit 30 points` : 'dignité non affaiblie, 0 point'}. C :{' '}
+            {f.difficult_house?.active ? `maison ${tp.house}, soit 20 points` : `maison ${tp.house}, 0 point`}. Total :{' '}
+            <Text style={styles.bold}>{tp.blocked_score} / 100</Text>, d’où l’état « {top.level.label} ».
           </Text>
         </View>
       )}
+
+      <MethodStep n="3" title="Comment sont déterminés vos génies" />
+      <Text style={styles.p}>
+        Les 72 génies portent les 72 noms divins du Shem ha-Mephorash. Chaque nom de trois lettres est tiré de trois
+        versets de l’Exode (14:19-21), qui comptent chacun 72 lettres : la première lettre du verset 19, la dernière du
+        verset 20, la première du verset 21 forment le premier nom, et ainsi de suite. On y ajoute le suffixe divin El
+        ou Yah.
+      </Text>
+      <Text style={styles.p}>
+        Chaque génie régit 5° du zodiaque, à partir de 0° Bélier : Vehuiah de 0° à 5° Bélier, Yeliel de 5° à 10°, et
+        ainsi de suite jusqu’à Mumiah, de 25° à 30° Poissons. De Kether à Yesod, chaque Sephirah gouverne un chœur de
+        huit génies ; Malkuth n’a pas de chœur propre et reçoit les neuf autres.
+      </Text>
+      <View style={styles.table} wrap={false}>
+        <View style={styles.thRow}>
+          <Text style={[styles.th, { flex: 1 }]}>Sephirah</Text>
+          <Text style={[styles.th, { flex: 1 }]}>Chœur</Text>
+          <Text style={[styles.th, { flex: 1.6 }]}>Génies</Text>
+        </View>
+        {Object.entries(CHOIRS).map(([id, c]) => (
+          <View key={id} style={[styles.tr, { paddingVertical: 2 }]}>
+            <Text style={[styles.td, { flex: 1 }]}>{reading.chapters.find((x) => x.id === Number(id))?.name}</Text>
+            <Text style={[styles.td, { flex: 1 }]}>{c.choir}</Text>
+            <Text style={[styles.td, { flex: 1.6 }]}>
+              {c.first} à {c.first + 7} · {genie(c.first).name} … {genie(c.first + 7).name}
+            </Text>
+          </View>
+        ))}
+      </View>
+      <Text style={styles.p}>
+        <Text style={styles.bold}>Le génie réparateur</Text> d’un aspect difficile est celui qui régit le degré exact
+        de la planète en aspect. C’est lui que l’on invoque pour réparer la sphère touchée.
+      </Text>
+      {example && (
+        <View style={styles.box} wrap={false}>
+          <Label>Exemple dans votre thème</Label>
+          <Text>
+            {example.chapter.name} ({planetLabel(example.chapter.planetName)}) reçoit un{' '}
+            {aspectOf(example.aspect.aspect).label.toLowerCase()} de {planetLabel(example.other.name)}.{' '}
+            {planetLabel(example.other.name)} est à {formatDegree(example.other.position)}{' '}
+            {signOf(example.other.sign).name} : ce degré tombe dans la tranche {example.g.range}, régie par le génie n°{' '}
+            {example.g.number}, <Text style={styles.bold}>{example.g.name}</Text>{' '}
+            <Text style={styles.hebrew}>{example.g.hebrew}</Text>
+            {exChoirSeph ? `, du chœur des ${exChoir[1].choir} (${exChoirSeph.name})` : ''}.
+          </Text>
+        </View>
+      )}
+      <Text style={styles.p}>
+        Deux autres génies apparaissent dans votre lecture : le <Text style={styles.bold}>génie de chaque planète</Text>,
+        qui régit le degré où elle se trouve (partie « Vos génies »), et le{' '}
+        <Text style={styles.bold}>génie du jour</Text> du biorythme, qui avance d’un nom par jour à partir du degré de
+        votre Soleil natal.
+      </Text>
     </ReportPage>
   );
 };
 
-// =========================
-// IMAGE PAGES
-// =========================
-const ChartPage = ({ chartImage, profile }) => (
-  <ReportPage profile={profile}>
-    <Text style={styles.partLabel}>Figure</Text>
-    <Text style={styles.h1}>Thème astral natal</Text>
-    <Text style={styles.intro}>
-      Représentation des planètes, signes et maisons telles qu'elles étaient configurées au moment
-      et au lieu exacts de votre naissance.
-    </Text>
-    {chartImage ? (
-      <View style={styles.imageBox}>
-        <Image src={chartImage} style={{ width: '100%', maxHeight: 620, objectFit: 'contain' }} />
-        <Text style={styles.imageCaption}>Thème natal généré par Kerykeion</Text>
+const FigurePage = ({ profile, id, part, title, intro, image, caption }) => (
+  <ReportPage profile={profile} id={id}>
+    <Text style={styles.part}>{part}</Text>
+    <Text style={styles.h1}>{title}</Text>
+    <Text style={styles.lead}>{intro}</Text>
+    {image ? (
+      <View style={styles.figure}>
+        <Image src={image} style={{ width: '100%', maxHeight: 520, objectFit: 'contain' }} />
+        <Text style={styles.caption}>{caption}</Text>
       </View>
     ) : (
-      <Text style={[styles.smallMuted, { marginTop: 6 }]}>
-        Le thème astral n&apos;a pas pu être inclus dans le fichier (emplacement vide à compléter par une
-        capture ultérieure).
-      </Text>
+      <Text style={styles.small}>Figure indisponible pour cet export.</Text>
     )}
   </ReportPage>
 );
 
-const TreePage = ({ treeImage, profile }) => (
-  <ReportPage profile={profile}>
-    <Text style={styles.partLabel}>Schéma</Text>
-    <Text style={styles.h1}>Projection sur l&apos;Arbre de Vie</Text>
-    <Text style={styles.intro}>
-      Vos planètes natales placées sur les dix Sephiroth. Les flux dorés représentent les aspects
-      difficiles (carrés, oppositions, quinconces) qui révèlent les nœuds énergétiques à travailler.
-    </Text>
-    {treeImage ? (
-      <View style={styles.imageBox}>
-        <Image src={treeImage} style={{ width: '100%', maxHeight: 620, objectFit: 'contain' }} />
-        <Text style={styles.imageCaption}>
-          Sphères colorées selon leur niveau de blocage · Lignes courbes : aspects difficiles
+const RichAspect = ({ item }) => {
+  const asp = aspectOf(item.aspect);
+  const color = COLORS[asp.tone] || COLORS.square;
+  const rows = [
+    ['Le nœud', item.rich.probleme],
+    ['Effet sur l’Arbre', item.rich.resultat_kabalistique],
+    ['Signes', item.rich.symptomes],
+    ['Dérive extrême', item.rich.pathologie],
+  ].filter(([, v]) => v);
+  return (
+    <View style={{ borderLeftWidth: 1.2, borderLeftColor: color, paddingLeft: 12, marginTop: 10 }}>
+      <View wrap={false}>
+        <Text style={{ fontWeight: 600, fontSize: 11, color: COLORS.ink }}>
+          {asp.label} avec {item.otherLabel}
+        </Text>
+        <Text style={[styles.small, { marginBottom: 4 }]}>
+          {asp.angle}
+          {item.otherMeaning ? ` · ${item.otherMeaning}` : ''}
         </Text>
       </View>
-    ) : (
-      <Text style={[styles.smallMuted, { marginTop: 6 }]}>
-        L&apos;illustration de l&apos;Arbre de Vie n&apos;a pas pu être exportée ici.
+      {rows.map(([label, value]) => (
+        <View key={label} style={{ marginBottom: 3 }} wrap={false}>
+          <Label>{label}</Label>
+          <PdfMarkdown source={value} style={{ marginBottom: 0 }} />
+        </View>
+      ))}
+      <AngelLine angel={item.angel} />
+    </View>
+  );
+};
+
+const CompactAspects = ({ items, hasRich }) => (
+  <View style={{ marginTop: 10 }}>
+    <Text style={styles.p}>
+      {hasRich ? 'Les autres aspects' : 'Ces aspects'} réveillent les signes décrits plus haut, chacun avec la
+      couleur de sa planète :
+    </Text>
+    {items.map((item) => {
+      const asp = aspectOf(item.aspect);
+      return (
+        <View key={item.key} style={styles.tr} wrap={false}>
+          <View style={{ width: 4, height: 4, borderRadius: 2, backgroundColor: COLORS[asp.tone], marginRight: 10 }} />
+          <View style={{ flex: 1 }}>
+            <Text style={{ color: COLORS.ink }}>
+              {asp.label} avec {item.otherLabel}
+              {item.otherMeaning ? <Text style={[styles.italic, styles.muted]}> · {item.otherMeaning}</Text> : null}
+            </Text>
+            {item.angel ? (
+              <Text style={styles.small}>
+                Génie réparateur {item.angel.nom}
+                {item.angel.degres ? ` · ${item.angel.degres}` : ''}
+                {item.angel.psaume ? ` · Psaume ${item.angel.psaume}` : ''}
+                {item.angel.rituel ? ` · ${item.angel.rituel}` : ''}
+              </Text>
+            ) : null}
+          </View>
+        </View>
+      );
+    })}
+  </View>
+);
+
+const ChapterHead = ({ chapter, kicker }) => (
+  <View wrap={false}>
+    <Text style={styles.part}>{kicker}</Text>
+    <View style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between' }}>
+      <Text style={[styles.h1, { marginBottom: 2 }]}>
+        {chapter.name}
+        <Text style={{ fontWeight: 400, color: COLORS.ink3 }}> · {chapter.meaning}</Text>
       </Text>
-    )}
+      <Text style={[styles.hebrew, { fontSize: 15, color: COLORS.accent, marginBottom: 6 }]}>{chapter.hebrew}</Text>
+    </View>
+    <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 4, marginBottom: 10 }}>
+      {chapter.score !== null ? <Chip tone={chapter.level.tone}>{chapter.level.label}</Chip> : null}
+      <Text style={[styles.small, { marginLeft: 10 }]}>
+        {chapter.planetName ? planetLabel(chapter.planetName) : 'Aucune planète'}
+        {chapter.planet
+          ? ` en ${signOf(chapter.planet.sign).name} ${formatDegree(chapter.planet.position)} · maison ${
+              chapter.planet.house || '—'
+            }`
+          : ''}
+        {chapter.planet?.dignity_status && chapter.planet.dignity_status !== 'neutral'
+          ? ` · ${DIGNITY_LABELS[chapter.planet.dignity_status]}`
+          : ''}
+        {chapter.angel ? `   ·   Ange tutélaire ${chapter.angel.name}` : ''}
+      </Text>
+    </View>
+  </View>
+);
+
+const WorkChapter = ({ chapter, index, total, profile }) => {
+  const rich = chapter.aspects.filter((a) => a.rich);
+  const other = chapter.aspects.filter((a) => !a.rich);
+  const s = chapter.shadow;
+  return (
+    <ReportPage profile={profile} id={index === 0 ? 'zones' : undefined}>
+      <ChapterHead chapter={chapter} kicker={`IV · Zone de travail ${index + 1} sur ${total}`} />
+      <PdfMarkdown source={chapter.essence} style={{ fontSize: 10, color: COLORS.ink }} />
+
+      {(chapter.factors.length > 0 || chapter.blockedSigns.length > 0) && (
+        <View>
+          <Text style={styles.h2} minPresenceAhead={60}>
+            Ce qui se joue dans votre thème
+          </Text>
+          {chapter.factors.length > 0 && (
+            <Text style={styles.p}>
+              {planetLabel(chapter.planetName)} porte {chapter.factors.join(', ')}. Quand {chapter.name} est chargée,
+              elle peut se manifester ainsi :
+            </Text>
+          )}
+          <Bullets items={chapter.blockedSigns} />
+        </View>
+      )}
+
+      {chapter.aspects.length > 0 && (
+        <View>
+          <Text style={styles.h2} minPresenceAhead={80}>
+            Aspects en jeu
+          </Text>
+          {rich.map((item) => (
+            <RichAspect key={item.key} item={item} />
+          ))}
+          {other.length > 0 && <CompactAspects items={other} hasRich={rich.length > 0} />}
+        </View>
+      )}
+
+      <Text style={styles.h2} minPresenceAhead={80}>
+        Pratique
+      </Text>
+      {chapter.practice.message.main ? (
+        <View wrap={false}>
+          <Label>Message de {chapter.angel?.name || 'l’ange'}</Label>
+          <Directional value={chapter.practice.message} quote />
+        </View>
+      ) : null}
+      {chapter.practice.meditation.main ? (
+        <View>
+          <Label style={{ marginTop: 6 }}>Méditation</Label>
+          <Directional value={chapter.practice.meditation} />
+        </View>
+      ) : null}
+      {chapter.practice.integration.main ? (
+        <View wrap={false}>
+          <Label style={{ marginTop: 6 }}>Au quotidien</Label>
+          <Directional value={chapter.practice.integration} />
+        </View>
+      ) : null}
+
+      {(s.demon || s.shadow) && (
+        <View style={[styles.box, { marginTop: 12 }]}>
+          <Label>Écorce (Qliphah)</Label>
+          <Text style={{ fontWeight: 600, fontSize: 11, color: COLORS.ink }}>
+            {s.demon}
+            {s.meaning ? <Text style={{ fontWeight: 400, color: COLORS.ink3 }}> · {s.meaning}</Text> : null}
+          </Text>
+          {s.shadow ? <Text style={[styles.p, { marginTop: 3 }]}>{s.shadow}</Text> : null}
+          <Text style={styles.small}>
+            Réparation : génies réparateurs ci-dessus et chœur de la Sephirah.{s.source ? `  ·  ${s.source}` : ''}
+          </Text>
+        </View>
+      )}
+
+      {chapter.paths.length > 0 && (
+        <Text style={[styles.small, { marginTop: 10 }]}>
+          Sentiers reliés :{' '}
+          {chapter.paths
+            .map((p) => {
+              const other2 = p.connections?.from_number === chapter.id ? p.connections?.to : p.connections?.from;
+              return `${p.letter?.transliteration} (vers ${other2})`;
+            })
+            .join(' · ')}
+        </Text>
+      )}
+    </ReportPage>
+  );
+};
+
+const Supports = ({ reading }) => (
+  <ReportPage profile={reading.profile} id="appuis">
+    <Text style={styles.part}>V · Vos appuis</Text>
+    <Text style={styles.h1}>Les sphères où l’énergie circule</Text>
+    <Text style={styles.lead}>
+      Ces sphères ne portent pas de tension notable. Elles sont vos ressources : on s’y appuie pour traverser les
+      zones de travail.
+    </Text>
+    {reading.supports.map((c) => (
+      <View key={c.id} style={{ marginTop: 14 }}>
+        <View wrap={false}>
+          <View style={styles.rule} />
+          <Text style={{ fontWeight: 600, fontSize: 11, color: COLORS.ink }}>
+            {c.name}
+            <Text style={{ fontWeight: 400, color: COLORS.ink3 }}> · {c.meaning}</Text>
+            <Text style={[styles.hebrew, { fontSize: 13, color: COLORS.accent }]}>   {c.hebrew}</Text>
+          </Text>
+          <Text style={[styles.small, { marginBottom: 6 }]}>
+            {c.planetName ? planetLabel(c.planetName) : ''}
+            {c.planet ? ` en ${signOf(c.planet.sign).name} · maison ${c.planet.house || '—'}` : ''}
+            {c.angel ? `   ·   Ange tutélaire ${c.angel.name}` : ''}
+          </Text>
+          <PdfMarkdown source={c.essence} />
+        </View>
+        {c.practice.message.main ? <Text style={styles.quote}>{c.practice.message.main}</Text> : null}
+        {c.practice.integration.main ? (
+          <View wrap={false}>
+            <Label style={{ marginTop: 4 }}>Au quotidien</Label>
+            <Text style={styles.p}>{c.practice.integration.main}</Text>
+          </View>
+        ) : null}
+      </View>
+    ))}
   </ReportPage>
 );
 
-// =========================
-// SEPHIRAH DETAIL
-// =========================
-const SephirahPage = ({ sephirah, score, planet, paths, profile }) => {
-  const richData = getRichSephirahData(sephirah.name);
-  const blockedMeaning = getSephirahBlockedMeaning(sephirah.name);
-  const angelSphereBlocage = getSephirahAngelBlocage(sephirah.name);
-  const isBlocked =
-    score?.has_hard_aspects || score?.weak_dignity || ['modere', 'eleve'].includes(score?.level);
-  const expDesc = stripCitations(sephirah?.direction_experience?.descending || '');
-  const expAsc = stripCitations(sephirah?.direction_experience?.ascending || '');
-
-  const meditationDesc = stripCitations(pickDirectional(sephirah.meditation, 'descending') || '');
-  const meditationAsc = stripCitations(pickDirectional(sephirah.meditation, 'ascending') || '');
-  const messageDesc = stripCitations(pickDirectional(sephirah?.angel_message, 'descending') || '');
-  const messageAsc = stripCitations(pickDirectional(sephirah?.angel_message, 'ascending') || '');
-  const integrationDesc = stripCitations(pickDirectional(sephirah?.integration, 'descending') || '');
-  const integrationAsc = stripCitations(pickDirectional(sephirah?.integration, 'ascending') || '');
-  const qCorrDesc = stripCitations(
-    pickDirectional(sephirah?.qliphoth_work?.corrective_meditation, 'descending') || ''
-  );
-  const qCorrAsc = stripCitations(
-    pickDirectional(sephirah?.qliphoth_work?.corrective_meditation, 'ascending') || ''
-  );
-  const qRitDesc = stripCitations(pickDirectional(sephirah?.qliphoth_work?.ritual_action, 'descending') || '');
-  const qRitAsc = stripCitations(pickDirectional(sephirah?.qliphoth_work?.ritual_action, 'ascending') || '');
-
-  // Sentiers connectés
-  const connectedPaths = (paths || []).filter(
-    (p) => p?.connections?.from === sephirah.name || p?.connections?.to === sephirah.name
-  );
-
-  return (
-    <ReportPage profile={profile}>
-      <Text style={styles.eyebrow}>
-        Chapitre · Sephirah {sephirah.id} · pilier {sephirah.pillar}
-      </Text>
-      <Text style={styles.h1}>
-        {sephirah.name} — {sephirah.meaning}
-      </Text>
-
-      {score && (
-        <View style={styles.textBlock}>
-          <Text style={styles.paragraph}>
-            <Text style={styles.bold}>Planète principale : </Text>
-            {score.planet_symbol ? <Text style={styles.symbolInline}>{score.planet_symbol}</Text> : ''}
-            {score.planet_symbol ? ' ' : ''}
-            {score.primary_planet}
-            {score.secondary_planet ? ` / ${score.secondary_planet}` : ''}
-            {'. '}
-            <Text style={styles.bold}>Indice de charge : </Text>
-            {score.score} / 100
-            {'. '}
-            <Text style={styles.bold}>Lecture de tension : </Text>
-            {LEVEL_LABELS[score.level] || score.level}.
+const Angels = ({ reading }) => (
+  <ReportPage profile={reading.profile} id="anges">
+    <Text style={styles.part}>VI · Vos génies</Text>
+    <Text style={styles.h1}>Les génies du Shem ha-Mephorash</Text>
+    <Text style={styles.lead}>{getRegleGeneraleAngeRemede()}</Text>
+    <View style={styles.table}>
+      <View style={styles.thRow}>
+        <Text style={[styles.th, { flex: 1.1 }]}>Planète</Text>
+        <Text style={[styles.th, { flex: 1.2 }]}>Position</Text>
+        <Text style={[styles.th, { flex: 1.5 }]}>Ange du quinaire</Text>
+        <Text style={[styles.th, { flex: 1.3 }]}>Tranche</Text>
+        <Text style={[styles.th, { flex: 1.1 }]}>Ange du degré</Text>
+      </View>
+      {reading.angels.map(({ planet, quinary, degree }) => (
+        <View key={planet.name} style={styles.tr} wrap={false}>
+          <Text style={[styles.td, { flex: 1.1 }]}>{planetLabel(planet.name)}</Text>
+          <Text style={[styles.td, { flex: 1.2 }]}>
+            {signOf(planet.sign).name} {formatDegree(planet.position)}
           </Text>
-        </View>
-      )}
-
-      {/* Double mouvement (même contenu qu'à l'écran, onglet Direction) */}
-      {(expDesc || expAsc) && (
-        <View>
-          <Text style={styles.h3} minPresenceAhead={72}>
-            Descente & montée (expérience de la sphère)
+          <Text style={[styles.td, { flex: 1.5, fontWeight: 600, color: COLORS.accent }]}>
+            {quinary ? `${quinary.number}. ${quinary.name}` : '—'}
           </Text>
-          {!!expDesc && (
-            <View>
-              <Text style={styles.runInLabel}>Aller — descente (création)</Text>
-              <Text style={styles.paragraph}>{expDesc}</Text>
-            </View>
-          )}
-          {!!expAsc && (
-            <View>
-              <Text style={styles.runInLabel}>Retour — montée (retour à la source)</Text>
-              <Text style={styles.paragraph}>{expAsc}</Text>
-            </View>
-          )}
+          <Text style={[styles.td, styles.small, { flex: 1.3 }]}>{quinary?.range || ''}</Text>
+          <Text style={[styles.td, { flex: 1.1 }]}>{degree ? degree.name : '—'}</Text>
         </View>
-      )}
-
-      {/* Signification kabbalistique */}
-      {richData?.signification && (
-        <View>
-          <Text style={styles.h3}>Signification kabbalistique</Text>
-          <PdfMarkdown source={richData.signification} />
-        </View>
-      )}
-
-      {/* État planétaire */}
-      {planet && (
-        <View>
-          <Text style={styles.h3}>État de la planète</Text>
-          <Text style={styles.paragraph}>
-            <Text style={styles.bold}>Signe : </Text>
-            {SIGN_LABELS[planet.sign] || planet.sign || '—'}
-            {'. '}
-            <Text style={styles.bold}>Maison : </Text>
-            {planet.house || '—'}
-            {'. '}
-            <Text style={styles.bold}>Dignité : </Text>
-            {DIGNITY_LABELS[planet.dignity_status] || 'Neutre'}.
-          </Text>
-          {planet.factors?.aspect_hard?.active && (
-            <Text style={styles.paragraph}>
-              <Text style={styles.bold}>Aspects difficiles : </Text>
-              {planet.factors.aspect_hard.detail}
-            </Text>
-          )}
-          {planet.factors?.weak_dignity?.active && (
-            <Text style={styles.paragraph}>
-              <Text style={styles.bold}>Dignité : </Text>
-              {planet.factors.weak_dignity.detail}
-            </Text>
-          )}
-          {planet.factors?.difficult_house?.active && (
-            <Text style={styles.paragraph}>
-              <Text style={styles.bold}>Maison : </Text>
-              {planet.factors.difficult_house.detail}
-            </Text>
-          )}
-        </View>
-      )}
-
-      {/* Symptôme actuel si bloqué — interprétation générale + couche 72 anges */}
-      {isBlocked && (blockedMeaning || angelSphereBlocage) && (
-        <View style={styles.noteBlock}>
-          <Text style={styles.runInLabel}>Lecture d&apos;un blocage sur cette sphère</Text>
-          {blockedMeaning ? (
-            <Text style={styles.paragraph}>
-              <Text style={styles.bold}>Synthèse kabbalistique : </Text>
-              {blockedMeaning}
-            </Text>
-          ) : null}
-          {angelSphereBlocage ? (
-            <Text style={styles.paragraph}>
-              <Text style={styles.bold}>Lecture 72 anges (Shem ha-Mephorash) : </Text>
-              {angelSphereBlocage}
-            </Text>
-          ) : null}
-        </View>
-      )}
-
-      {/* Ange tutélaire */}
-      {sephirah?.angel && (
-        <View>
-          <Text style={styles.h3}>Ange tutélaire</Text>
-          <Text style={styles.paragraph}>
-            <Text style={styles.bold}>{sephirah.angel.name}</Text>
-            {sephirah.angel.alternate_names?.length > 0
-              ? ` — aussi : ${sephirah.angel.alternate_names.join(', ')}`
-              : ''}
-          </Text>
-          <Text style={styles.paragraph}>{sephirah.angel.function}</Text>
-        </View>
-      )}
-
-      {/* Méditation (aller / retour, comme dans l'interface) */}
-      {(meditationDesc || meditationAsc) && (
-        <View>
-          <Text style={styles.h3}>Méditation guidée (aller / retour)</Text>
-          {meditationDesc && (
-            <View>
-              <Text style={styles.runInLabel}>Aller (descente)</Text>
-              <Text style={styles.paragraph}>{meditationDesc}</Text>
-            </View>
-          )}
-          {meditationAsc && (meditationAsc !== meditationDesc || !meditationDesc) && (
-            <View>
-              <Text style={styles.runInLabel}>Retour (montée)</Text>
-              <Text style={styles.paragraph}>{meditationAsc}</Text>
-            </View>
-          )}
-        </View>
-      )}
-
-      {/* Message angélique */}
-      {(messageDesc || messageAsc) && (
-        <View>
-          <Text style={styles.h3}>Message angélique (aller / retour)</Text>
-          {messageDesc && (
-            <View>
-              <Text style={styles.runInLabel}>Aller (descente)</Text>
-              <View style={styles.quoteBlock}>
-                <Text style={[styles.paragraph, styles.italic, { marginBottom: 0 }]}>{messageDesc}</Text>
-                <Text style={[styles.smallMuted, { marginTop: 8, textAlign: 'right' }]}>
-                  — {sephirah?.angel?.name}
-                </Text>
-              </View>
-            </View>
-          )}
-          {messageAsc && (messageAsc !== messageDesc || !messageDesc) && (
-            <View>
-              <Text style={styles.runInLabel}>Retour (montée)</Text>
-              <View style={styles.quoteBlock}>
-                <Text style={[styles.paragraph, styles.italic, { marginBottom: 0 }]}>{messageAsc}</Text>
-                <Text style={[styles.smallMuted, { marginTop: 8, textAlign: 'right' }]}>
-                  — {sephirah?.angel?.name}
-                </Text>
-              </View>
-            </View>
-          )}
-        </View>
-      )}
-
-      {/* Intégration */}
-      {(integrationDesc || integrationAsc) && (
-        <View>
-          <Text style={styles.h3}>Intégration quotidienne (aller / retour)</Text>
-          {integrationDesc && (
-            <View>
-              <Text style={styles.runInLabel}>Aller (descente)</Text>
-              <Text style={styles.paragraph}>{integrationDesc}</Text>
-            </View>
-          )}
-          {integrationAsc && (integrationAsc !== integrationDesc || !integrationDesc) && (
-            <View>
-              <Text style={styles.runInLabel}>Retour (montée)</Text>
-              <Text style={styles.paragraph}>{integrationAsc}</Text>
-            </View>
-          )}
-        </View>
-      )}
-
-      {/* Qliphoth */}
-      {sephirah?.qliphoth && (
-        <View>
-          <Text style={styles.h3}>Travail d'ombre (Qliphoth)</Text>
-          {sephirah.qliphoth.demon && (
-            <Text style={styles.paragraph}>
-              <Text style={styles.bold}>Démon : </Text>
-              {sephirah.qliphoth.demon}
-            </Text>
-          )}
-          {(sephirah.qliphoth.meaning || sephirah.qliphoth.meaing) && (
-            <Text style={styles.paragraph}>
-              <Text style={styles.bold}>Signification : </Text>
-              {sephirah.qliphoth.meaning || sephirah.qliphoth.meaing}
-            </Text>
-          )}
-          {sephirah.qliphoth.shadow && (
-            <Text style={styles.paragraph}>
-              <Text style={styles.bold}>Ombre : </Text>
-              {stripCitations(sephirah.qliphoth.shadow)}
-            </Text>
-          )}
-          {sephirah?.qliphoth?.function && (
-            <Text style={styles.paragraph}>
-              <Text style={styles.bold}>Fonction (ombre) : </Text>
-              {stripCitations(sephirah.qliphoth.function)}
-            </Text>
-          )}
-          {(qCorrDesc || qCorrAsc) && (
-            <View>
-              <Text style={styles.runInLabel}>Méditation corrective</Text>
-              {qCorrDesc && (
-                <View>
-                  <Text style={styles.smallMuted}>Aller (descendant)</Text>
-                  <Text style={styles.paragraph}>{qCorrDesc}</Text>
-                </View>
-              )}
-              {qCorrAsc && qCorrAsc !== qCorrDesc && (
-                <View>
-                  <Text style={styles.smallMuted}>Retour (ascendant)</Text>
-                  <Text style={styles.paragraph}>{qCorrAsc}</Text>
-                </View>
-              )}
-            </View>
-          )}
-          {(qRitDesc || qRitAsc) && (
-            <View>
-              <Text style={styles.runInLabel}>Action rituelle</Text>
-              {qRitDesc && (
-                <View>
-                  <Text style={styles.smallMuted}>Aller (descendant)</Text>
-                  <Text style={styles.paragraph}>{qRitDesc}</Text>
-                </View>
-              )}
-              {qRitAsc && qRitAsc !== qRitDesc && (
-                <View>
-                  <Text style={styles.smallMuted}>Retour (ascendant)</Text>
-                  <Text style={styles.paragraph}>{qRitAsc}</Text>
-                </View>
-              )}
-            </View>
-          )}
-        </View>
-      )}
-
-      {/* Aspects sur cette planète */}
-      {planet?.hard_aspect_links?.length > 0 && (
-        <View>
-          <Text style={styles.h3}>Aspects difficiles actifs</Text>
-          {planet.hard_aspect_links.map((link, idx) => {
-            const rich = getRichAspectInterpretation({
-              sephirahName: sephirah.name,
-              aspect: link.aspect,
-              otherPlanet: link.target_planet,
-            });
-            const fallback = getAspectInterpretation({
-              sephirahName: sephirah.name,
-              aspect: link.aspect,
-              otherPlanet: link.target_planet,
-            });
-            const planetMeaning = getPlanetMeaning(link.target_planet);
-            const angelEntry = getAngelRemedeEntry({
-              sephirahName: sephirah.name,
-              aspect: link.aspect,
-              otherPlanet: link.target_planet,
-            });
-            return (
-              <View key={`asp-${idx}`} style={styles.aspectBlock}>
-                <Text style={styles.paragraph}>
-                  <Text style={styles.bold}>{ASPECT_GLYPHS[link.aspect] || link.aspect}</Text>
-                  <Text> avec </Text>
-                  <Text style={styles.bold}>{link.target_planet}</Text>
-                  {planetMeaning ? (
-                    <Text>
-                      <Text> — </Text>
-                      {planetMeaning}
-                    </Text>
-                  ) : null}
-                </Text>
-                {rich ? (
-                  <View style={{ marginTop: 2 }}>
-                    {rich.titre && (
-                      <Text style={[styles.paragraph, styles.italic, { color: COLORS.textMuted }]}>
-                        {rich.titre}
-                      </Text>
-                    )}
-                    {rich.probleme && <PdfMarkdown source={`**Problème :** ${rich.probleme}`} />}
-                    {rich.resultat_kabalistique && (
-                      <PdfMarkdown source={`**Résultat :** ${rich.resultat_kabalistique}`} />
-                    )}
-                    {rich.symptomes && <PdfMarkdown source={`**Symptômes :** ${rich.symptomes}`} />}
-                    {rich.pathologie && (
-                      <PdfMarkdown source={`**Pathologie :** ${rich.pathologie}`} />
-                    )}
-                  </View>
-                ) : (
-                  <Text style={[styles.paragraph, { marginTop: 4 }]}>{fallback.text}</Text>
-                )}
-                <AngelRemedePdf entry={angelEntry} />
-              </View>
-            );
-          })}
-        </View>
-      )}
-
-      {/* Sentiers connectés */}
-      {connectedPaths.length > 0 && (
-        <View>
-          <Text style={styles.h3} minPresenceAhead={64}>
-            Sentiers connectés
-          </Text>
-          {connectedPaths.map((path) => (
-            <Text key={path.id} style={styles.paragraph}>
-              <Text style={styles.bold}>
-                {path.letter?.transliteration}
-                {' ('}
-                <Text style={styles.hebrewInline}>{path.letter?.hebrew || ''}</Text>
-                {')'}
-              </Text>
-              {' — '}
-              {path.connections?.from}
-              {' '}
-              <Text style={styles.symbolInline}>→</Text>
-              {' '}
-              {path.connections?.to}
-              {path.angel?.name ? ` — Ange ${path.angel.name}` : ''}
-            </Text>
-          ))}
-        </View>
-      )}
-    </ReportPage>
-  );
-};
-
-// =========================
-// ASPECT DETAIL
-// =========================
-const AspectsPage = ({ aspectFlows, profile }) => {
-  if (!aspectFlows || aspectFlows.length === 0) return null;
-
-  return (
-    <ReportPage profile={profile}>
-      <Text style={styles.partLabel}>II · Lectures d&apos;aspects</Text>
-      <Text style={styles.h1} minPresenceAhead={100}>
-        Aspects difficiles
-      </Text>
-      <Text style={styles.intro}>
-        Chaque aspect dur (carré, opposition, quinconce) suggère un flux de tension entre deux
-        Sephiroth. Sous chaque intitulé, la lecture s&apos;enchaîne verticalement : intitulé du
-        motif, ressenti, piste d&apos;intégration, comme dans un chapitre de chevet.
-      </Text>
-
-      {aspectFlows.map((flow, idx) => {
-        const rich = getRichAspectInterpretation({
-          sephirahName: flow.fromSephirahName,
-          aspect: flow.aspect,
-          otherPlanet: flow.toPlanet,
-        });
-        const fallback = getAspectInterpretation({
-          sephirahName: flow.fromSephirahName,
-          aspect: flow.aspect,
-          otherPlanet: flow.toPlanet,
-        });
-        const severity = getAspectSeverity(flow.aspect);
-        const nature = getAspectNature(flow.aspect);
-        const angelEntry = getAngelRemedeEntry({
-          sephirahName: flow.fromSephirahName,
-          aspect: flow.aspect,
-          otherPlanet: flow.toPlanet,
-        });
-
-        return (
-          <View key={`flow-${idx}`} style={styles.aspectBlock}>
-            <Text style={styles.paragraph}>
-              <Text style={styles.bold}>{getAspectPretty(flow.aspect)}</Text>
-              <Text>
-                {' '}
-                — {flow.fromSephirahName} ({flow.fromPlanet}) et {flow.toSephirahName} (
-                {flow.toPlanet})
-              </Text>
-            </Text>
-            <Text style={styles.smallMuted}>
-              {nature ? `Nature : ${nature}. ` : ''}
-              {severity ? `Sévérité : ${severity}.` : ''}
-            </Text>
-
-            {rich ? (
-              <View style={{ marginTop: 4 }}>
-                {rich.titre && (
-                  <Text style={[styles.paragraph, styles.italic, { color: COLORS.textMuted }]}>
-                    {rich.titre}
-                  </Text>
-                )}
-                {rich.probleme && <PdfMarkdown source={`**Problème :** ${rich.probleme}`} />}
-                {rich.resultat_kabalistique && (
-                  <PdfMarkdown source={`**Résultat :** ${rich.resultat_kabalistique}`} />
-                )}
-                {rich.symptomes && <PdfMarkdown source={`**Symptômes :** ${rich.symptomes}`} />}
-                {rich.pathologie && (
-                  <PdfMarkdown source={`**Pathologie :** ${rich.pathologie}`} />
-                )}
-              </View>
-            ) : (
-              <Text style={[styles.paragraph, { marginTop: 6 }]}>{fallback.text}</Text>
-            )}
-            <AngelRemedePdf entry={angelEntry} />
-          </View>
-        );
-      })}
-    </ReportPage>
-  );
-};
-
-const Biorythm360Pages = ({ rows, profile }) => {
-  if (!rows?.length) return null;
-  const pages = chunk(rows, BIORYTHM_ROWS_PER_PAGE);
-  return (
-    <>
-      {pages.map((rowsChunk, pageIdx) => (
-        <ReportPage key={`bio360-${pageIdx}`} profile={profile}>
-          {pageIdx === 0 ? (
-            <>
-              <Text style={styles.partLabel}>III · Biorythme</Text>
-              <Text style={styles.h1}>Biorythme Kabalistique · 365 jours</Text>
-              <Text style={styles.intro}>
-                Tableau journalier construit à partir de la date de naissance (jour 1), sur
-                365 jours. Le cycle biorythmique conserve ses correspondances d&apos;anges, rondes,
-                signes, Sephiroth et aspects.
-              </Text>
-            </>
-          ) : (
-            <Text style={styles.h2}>Biorythme 365 jours — suite ({pageIdx + 1}/{pages.length})</Text>
-          )}
-          <View style={styles.table}>
-            <View style={[styles.tableRow, styles.tableHead]}>
-              <Text style={[styles.tableCell, { flex: 1.2, fontWeight: 600 }]}>Date</Text>
-              <Text style={[styles.tableCell, { flex: 0.9, fontWeight: 600 }]}>Ronde</Text>
-              <Text style={[styles.tableCell, { flex: 1.8, fontWeight: 600 }]}>Ange Biorythm</Text>
-              <Text style={[styles.tableCell, { flex: 1.2, fontWeight: 600 }]}>Signe</Text>
-              <Text style={[styles.tableCell, { flex: 0.8, fontWeight: 600 }]}>Degré</Text>
-              <Text style={[styles.tableCell, { flex: 1, fontWeight: 600 }]}>Sephirah</Text>
-              <Text style={[styles.tableCell, { flex: 1.5, fontWeight: 600 }]}>Aspect</Text>
-            </View>
-            {rowsChunk.map((row) => (
-              <View key={`bio-row-${row.dayIndex}`} style={styles.tableRow}>
-                <Text style={[styles.tableCell, { flex: 1.2 }]}>{row.dateLabel}</Text>
-                <Text style={[styles.tableCell, { flex: 0.9 }]}>{row.ronde}</Text>
-                <Text style={[styles.tableCell, { flex: 1.8 }]}>{row.angel}</Text>
-                <Text style={[styles.tableCell, { flex: 1.2 }]}>{row.sign}</Text>
-                <Text style={[styles.tableCell, { flex: 0.8 }]}>{row.degree}</Text>
-                <Text style={[styles.tableCell, { flex: 1 }]}>{row.sephirah}</Text>
-                <Text style={[styles.tableCell, { flex: 1.5 }]}>{row.aspect}</Text>
-              </View>
-            ))}
-          </View>
-        </ReportPage>
       ))}
-    </>
+    </View>
+    <Text style={styles.small}>
+      Ange du quinaire : le génie qui gouverne la tranche de 5° où se trouve la planète. Ange du degré : le génie
+      associé au degré exact dans le cycle de 72, utilisé par le biorythme.
+    </Text>
+  </ReportPage>
+);
+
+const KeyDays = ({ reading }) => {
+  const rows = buildKeyDays(reading);
+  if (!rows.length) return null;
+  return (
+    <ReportPage profile={reading.profile} id="biorythme">
+      <Text style={styles.part}>Annexe · Biorythme</Text>
+      <Text style={styles.h1}>Les dates clés de votre année</Text>
+      <Text style={styles.lead}>
+        Depuis votre date de naissance, chaque jour est confié à l’un des 72 anges. Voici les seuls jours marqués
+        d’une Sephirah, des seuils à accueillir. Le tableau complet des 365 jours reste consultable dans
+        l’application.
+      </Text>
+      <View style={styles.table}>
+        <View style={styles.thRow}>
+          <Text style={[styles.th, { flex: 1.2 }]}>Date</Text>
+          <Text style={[styles.th, { flex: 0.8 }]}>Ronde</Text>
+          <Text style={[styles.th, { flex: 1.5 }]}>Ange</Text>
+          <Text style={[styles.th, { flex: 1.3 }]}>Soleil</Text>
+          <Text style={[styles.th, { flex: 1.1 }]}>Sephirah</Text>
+          <Text style={[styles.th, { flex: 1.2 }]}>Aspect</Text>
+        </View>
+        {rows.map((r) => (
+          <View key={r.key} style={[styles.tr, { paddingVertical: 3.5 }]} wrap={false}>
+            <Text style={[styles.td, { flex: 1.2 }]}>{r.date}</Text>
+            <Text style={[styles.td, styles.small, { flex: 0.8 }]}>{r.ronde}</Text>
+            <Text style={[styles.td, { flex: 1.5 }]}>{r.angel}</Text>
+            <Text style={[styles.td, { flex: 1.3 }]}>{r.sign}</Text>
+            <Text style={[styles.td, { flex: 1.1, color: COLORS.accent }]}>{r.sephirah}</Text>
+            <Text style={[styles.td, styles.small, { flex: 1.2 }]}>{r.aspect}</Text>
+          </View>
+        ))}
+      </View>
+    </ReportPage>
   );
 };
 
-// =========================
-// MAIN DOCUMENT
-// =========================
-const PdfReport = ({
-  analysis,
-  sephirothData,
-  pathsData,
-  chartImage,
-  treeImage,
-  aspectFlows,
-  generatedAt,
-}) => {
-  const profile = analysis?.profile || {};
-  const sephiroth = sephirothData?.sephiroth || [];
-  const sephirothScores = analysis?.sephiroth_scores || [];
-  const planets = analysis?.planets || [];
-  const biorythmRows = buildBiorythmRows(analysis);
-  const biorythmPagesCount = biorythmRows.length ? chunk(biorythmRows, BIORYTHM_ROWS_PER_PAGE).length : 0;
+/* ==========================================================================
+   Document
+   ========================================================================== */
 
-  const scoreById = Object.fromEntries(sephirothScores.map((s) => [s.sephirah_id, s]));
-  const planetByName = Object.fromEntries(planets.map((p) => [p.name, p]));
-
-  // Trier : sphères bloquées d'abord (eleve, modere), puis le reste
-  const sortedSephiroth = [...sephiroth].sort((a, b) => {
-    const sa = scoreById[a.id]?.score || 0;
-    const sb = scoreById[b.id]?.score || 0;
-    return sb - sa;
-  });
-
-  const tocEntries = [];
-  let currentPage = 3; // 1: couverture, 2: sommaire
-
-  tocEntries.push({ id: 'synthesis', label: 'Aperçu Astro-Kabbalistique', page: currentPage++ });
-
-  if (chartImage) {
-    tocEntries.push({ id: 'chart', label: 'Thème astral natal', page: currentPage++ });
-  }
-
-  if (treeImage) {
-    tocEntries.push({ id: 'tree', label: "Projection sur l'Arbre de Vie", page: currentPage++ });
-  }
-
-  if (aspectFlows?.length > 0) {
-    tocEntries.push({ id: 'aspects', label: 'Aspects difficiles', page: currentPage++ });
-  }
-
-  if (biorythmPagesCount > 0) {
-    tocEntries.push({
-      id: 'biorythm360',
-      label: 'Biorythme Kabalistique · 365 jours',
-      page: currentPage,
-    });
-    currentPage += biorythmPagesCount;
-  }
-
-  sortedSephiroth.forEach((sephirah) => {
-    tocEntries.push({
-      id: `sephirah-${sephirah.id}`,
-      label: `Sephirah ${sephirah.id} — ${sephirah.name}`,
-      page: currentPage++,
-    });
-  });
+const PdfReport = ({ reading, description, chartImage, treeImage, generatedAt = new Date() }) => {
+  if (!reading) return null;
+  const profile = reading.profile;
+  const entries = [
+    { id: 'essentiel', title: 'L’essentiel', desc: 'Synthèse, Soleil-Lune-Ascendant, dominantes, état de l’Arbre.' },
+    description && { id: 'portrait', title: 'Votre thème astral', desc: 'Vos planètes personnelles et vos aspects majeurs, expliqués.' },
+    { id: 'methode', title: 'Du thème à l’Arbre de Vie', desc: 'Comment la lecture est construite : correspondances, blocages, génies.' },
+    reading.tense.length > 0 && {
+      id: 'zones',
+      title: 'Vos zones de travail',
+      desc: `${reading.tense.length} sphère${reading.tense.length > 1 ? 's' : ''} : ${reading.tense.map((c) => c.name).join(', ')}.`,
+    },
+    reading.supports.length > 0 && {
+      id: 'appuis',
+      title: 'Vos appuis',
+      desc: reading.supports.map((c) => c.name).join(', '),
+    },
+    { id: 'anges', title: 'Vos génies', desc: 'Le génie du Shem ha-Mephorash de chaque planète.' },
+    { id: 'biorythme', title: 'Annexe · Biorythme', desc: 'Les dates clés de votre année.' },
+  ].filter(Boolean);
 
   return (
-    <Document
-      author="22 Sentiers"
-      title="Lecture Astro-Kabbalistique"
-      subject="Carte natale projetée sur l'Arbre de Vie"
-    >
-      <CoverPage profile={profile} generatedAt={generatedAt} />
-      <TocPage profile={profile} entries={tocEntries} />
-      <SynthesisPage analysis={analysis} profile={profile} />
-      {chartImage && <ChartPage chartImage={chartImage} profile={profile} />}
-      {treeImage && <TreePage treeImage={treeImage} profile={profile} />}
-      {aspectFlows?.length > 0 && (
-        <AspectsPage aspectFlows={aspectFlows} profile={profile} />
+    <Document author="Shem" title="Lecture astro-kabbalistique" subject="Carte natale projetée sur l’Arbre de Vie">
+      <Cover profile={profile} generatedAt={generatedAt} bigThree={reading.bigThree} />
+      <Contents profile={profile} entries={entries} />
+      <Essentials reading={reading} />
+      {description && <AstralPortrait reading={reading} description={description} />}
+      {chartImage && (
+        <FigurePage
+          profile={profile}
+          id="carte"
+          part="II · Votre thème astral"
+          title="Votre carte du ciel"
+          intro="Planètes, signes et maisons tels qu’ils étaient disposés au moment et au lieu de votre naissance."
+          image={chartImage}
+          caption="Thème natal calculé avec Kerykeion"
+        />
       )}
-      {biorythmRows.length > 0 && (
-        <Biorythm360Pages rows={biorythmRows} profile={profile} />
+      <Method reading={reading} />
+      {treeImage && (
+        <FigurePage
+          profile={profile}
+          id="arbre"
+          part="III · Du thème à l’Arbre de Vie"
+          title="Votre thème projeté sur l’Arbre"
+          intro="Chaque sphère reçoit la planète qui lui correspond. Les lignes en pointillés sont les aspects difficiles qui relient deux sphères."
+          image={treeImage}
+          caption="Sphères teintées selon leur état · pointillés : carré, opposition, quinconce"
+        />
       )}
-      {sortedSephiroth.map((sephirah) => {
-        const score = scoreById[sephirah.id];
-        const planet = score ? planetByName[score.primary_planet] : null;
-        return (
-          <SephirahPage
-            key={sephirah.id}
-            sephirah={sephirah}
-            score={score}
-            planet={planet}
-            paths={pathsData?.paths || []}
-            profile={profile}
-          />
-        );
-      })}
+      {reading.tense.map((chapter, i) => (
+        <WorkChapter key={chapter.id} chapter={chapter} index={i} total={reading.tense.length} profile={profile} />
+      ))}
+      {reading.supports.length > 0 && <Supports reading={reading} />}
+      <Angels reading={reading} />
+      <KeyDays reading={reading} />
     </Document>
   );
 };

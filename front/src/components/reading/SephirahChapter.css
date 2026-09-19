@@ -1,0 +1,586 @@
+/* ---------- Chapitre (accordéon) ---------- */
+
+.chapter {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  scroll-margin-top: calc(var(--header-h) + 72px);
+  transition: box-shadow 0.3s var(--ease), border-color 0.3s var(--ease);
+}
+
+.chapter + .chapter {
+  margin-top: 14px;
+}
+
+.chapter[open] {
+  border-color: var(--line-strong);
+  box-shadow: var(--shadow-soft);
+}
+
+.chapter-summary {
+  display: grid;
+  grid-template-columns: 64px 1fr auto;
+  align-items: center;
+  gap: 20px;
+  padding: 20px 26px;
+  cursor: pointer;
+  list-style: none;
+}
+
+.chapter-summary::-webkit-details-marker {
+  display: none;
+}
+
+.chapter-hebrew {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  font-size: 15px;
+  color: var(--accent-strong);
+  direction: rtl;
+}
+
+.chapter.tone-mid .chapter-hebrew {
+  background: var(--tone-mid-bg);
+  border-color: #e8b8d6;
+}
+
+.chapter.tone-high .chapter-hebrew {
+  background: var(--tone-high-bg);
+  border-color: #e7bbd7;
+  color: #8e396f;
+}
+
+.chapter-heading {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.chapter-title {
+  font-family: var(--font-display);
+  font-weight: 500;
+  font-size: 18.5px;
+  line-height: 1.15;
+}
+
+.chapter-meaning {
+  font-weight: 400;
+  color: var(--ink-3);
+}
+
+.chapter-sub {
+  font-family: var(--font-ui);
+  font-weight: 400;
+  font-size: 13.5px;
+  letter-spacing: 0.03em;
+  color: var(--ink-3);
+}
+
+.chapter-status {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+
+.chapter-chevron {
+  width: 10px;
+  height: 10px;
+  border-right: 1px solid var(--ink-2);
+  border-bottom: 1px solid var(--ink-2);
+  transform: rotate(45deg) translateY(-3px);
+  transition: transform 0.3s var(--ease);
+}
+
+.chapter[open] .chapter-chevron {
+  transform: rotate(-135deg) translateY(-3px);
+}
+
+.chapter-body {
+  padding: 8px 26px 30px 110px;
+  animation: rise-in 0.35s var(--ease);
+}
+
+/* ---------- Introduction ---------- */
+
+.chapter-intro {
+  display: grid;
+  grid-template-columns: 1.5fr 1fr;
+  gap: 36px;
+  padding-bottom: 26px;
+  border-bottom: 1px solid var(--line);
+}
+
+.chapter-essence {
+  font-size: 15.5px;
+  color: var(--ink-2);
+}
+
+.chapter-aside {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 18px 20px;
+  border-radius: var(--radius);
+  background: var(--surface-2);
+  font-size: 13.5px;
+}
+
+.chapter-aside-row {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.chapter-planet {
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+}
+
+.chapter-planet-glyph {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  color: var(--accent-strong);
+  font-size: 15px;
+}
+
+.chapter-planet-name {
+  font-family: var(--font-display);
+  font-size: 14.5px;
+  line-height: 1.2;
+}
+
+.chapter-planet-meta {
+  font-family: var(--font-ui);
+  font-weight: 400;
+  font-size: 12.5px;
+  color: var(--ink-3);
+}
+
+/* ---------- Blocs ---------- */
+
+.chapter-block {
+  padding-top: 26px;
+}
+
+.chapter-block-title {
+  font-family: var(--font-display);
+  font-weight: 500;
+  font-size: 15px;
+  margin-bottom: 12px;
+}
+
+.chapter-block > p {
+  color: var(--ink-2);
+}
+
+.signs-list {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px 28px;
+  margin-top: 14px;
+  list-style: none;
+}
+
+.signs-list li {
+  position: relative;
+  padding-left: 18px;
+  font-size: 14.5px;
+  color: var(--ink-2);
+}
+
+.signs-list li::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0.7em;
+  width: 7px;
+  height: 1px;
+  background: var(--accent);
+}
+
+/* ---------- Aspect ---------- */
+
+.aspect-list {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.aspect-reading {
+  --asp: var(--asp-square);
+  padding: 20px 22px;
+  border: 1px solid var(--line);
+  border-left: 2px solid var(--asp);
+  border-radius: 4px var(--radius) var(--radius) 4px;
+  background: var(--surface);
+}
+
+.aspect-reading.tone-opposition {
+  --asp: var(--asp-opposition);
+}
+
+.aspect-reading.tone-quincunx {
+  --asp: var(--asp-quincunx);
+}
+
+.aspect-reading-head {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  margin-bottom: 14px;
+}
+
+.aspect-reading-glyph {
+  font-size: 15px;
+  color: var(--asp);
+  width: 28px;
+  text-align: center;
+}
+
+.aspect-reading-title {
+  font-family: var(--font-display);
+  font-weight: 500;
+  font-size: 14.5px;
+  line-height: 1.2;
+}
+
+.aspect-reading-sub {
+  font-family: var(--font-ui);
+  font-weight: 400;
+  font-size: 12.5px;
+  color: var(--ink-3);
+}
+
+.aspect-reading-body {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px 28px;
+}
+
+.labelled dt {
+  margin-bottom: 2px;
+  font-size: 11px;
+}
+
+.labelled dd {
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--ink-2);
+}
+
+.labelled dd p + p {
+  margin-top: 0.5em;
+}
+
+.aspect-reading-fallback {
+  color: var(--ink-2);
+}
+
+/* ---------- Ange remède ---------- */
+
+.angel-remedy {
+  margin-top: 18px;
+  padding: 14px 18px;
+  border-radius: 12px;
+  background: var(--halo-soft);
+}
+
+.angel-remedy-head {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.angel-remedy-name {
+  font-family: var(--font-display);
+  font-size: 14.5px;
+  font-weight: 500;
+  color: var(--accent-strong);
+}
+
+.angel-remedy-meta {
+  font-family: var(--font-ui);
+  font-weight: 400;
+  font-size: 12.5px;
+  color: var(--ink-2);
+  margin-top: 2px;
+}
+
+.angel-remedy-ritual {
+  margin-top: 8px;
+  font-size: 14px;
+  font-style: italic;
+  color: var(--ink-2);
+}
+
+/* ---------- Pratique ---------- */
+
+.practice-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 18px 28px;
+}
+
+.practice .ui-label {
+  margin-bottom: 6px;
+}
+
+.practice p {
+  font-size: 14.5px;
+  color: var(--ink-2);
+}
+
+.practice-message {
+  grid-column: 1 / -1;
+}
+
+.practice-quote {
+  font-family: var(--font-display);
+  font-style: italic;
+  font-size: 15.5px;
+  line-height: 1.4;
+  color: var(--ink);
+  padding-left: 18px;
+  border-left: 1px solid var(--accent);
+}
+
+.practice-alt-label {
+  margin-top: 12px;
+}
+
+/* ---------- Ombre ---------- */
+
+.chapter-shadow {
+  margin-top: 26px;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+}
+
+.chapter-shadow summary {
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+  flex-wrap: wrap;
+  padding: 14px 0;
+  cursor: pointer;
+  list-style: none;
+}
+
+.chapter-shadow summary::-webkit-details-marker {
+  display: none;
+}
+
+.chapter-shadow summary::after {
+  content: '+';
+  margin-left: auto;
+  font-family: var(--font-ui);
+  font-weight: 400;
+  font-size: 13.5px;
+  color: var(--ink-3);
+}
+
+.chapter-shadow[open] summary::after {
+  content: '–';
+}
+
+.chapter-shadow-name {
+  font-family: var(--font-display);
+  font-size: 13.5px;
+}
+
+.chapter-shadow-body {
+  padding-bottom: 18px;
+  color: var(--ink-2);
+  font-size: 14.5px;
+}
+
+.chapter-shadow-body .ui-label {
+  margin: 14px 0 4px;
+}
+
+/* ---------- Sentiers ---------- */
+
+.chapter-paths {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+  margin-top: 22px;
+}
+
+.chapter-paths-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.path-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 14px 5px 10px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  font-family: var(--font-ui);
+  font-weight: 400;
+  font-size: 13px;
+  cursor: pointer;
+  transition: border-color 0.2s, background 0.2s;
+}
+
+.path-pill .hebrew {
+  font-size: 14.5px;
+  color: var(--accent-strong);
+}
+
+.path-pill:hover {
+  border-color: var(--line-strong);
+  background: var(--halo-soft);
+}
+
+/* ---------- Réactif ---------- */
+
+@media (max-width: 900px) {
+  .chapter-body {
+    padding: 4px 22px 26px;
+  }
+  .chapter-intro {
+    grid-template-columns: 1fr;
+    gap: 20px;
+  }
+}
+
+@media (max-width: 640px) {
+  .chapter-summary {
+    grid-template-columns: 44px 1fr;
+    gap: 14px;
+    padding: 16px 18px;
+  }
+  .chapter-hebrew {
+    width: 44px;
+    height: 44px;
+    font-size: 14.5px;
+  }
+  .chapter-title {
+    font-size: 15.5px;
+  }
+  .chapter-meaning {
+    display: block;
+    font-size: 15px;
+  }
+  .chapter-status {
+    grid-column: 2;
+    justify-content: space-between;
+  }
+  .chapter-body {
+    padding: 0 18px 22px;
+  }
+  .aspect-reading {
+    padding: 16px;
+  }
+  .aspect-reading-body,
+  .practice-grid,
+  .signs-list {
+    grid-template-columns: 1fr;
+  }
+  .practice-quote {
+    font-size: 13.5px;
+  }
+}
+
+/* ---------- Aspects sans lecture dédiée ---------- */
+
+.aspect-compact {
+  margin-top: 16px;
+}
+
+.aspect-compact-lead {
+  color: var(--ink-2);
+  margin-bottom: 8px;
+}
+
+.aspect-compact ul {
+  list-style: none;
+  border-top: 1px solid var(--line);
+}
+
+.aspect-compact li {
+  --asp: var(--asp-square);
+  display: grid;
+  grid-template-columns: 28px 1fr;
+  gap: 12px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.aspect-compact li.tone-opposition {
+  --asp: var(--asp-opposition);
+}
+
+.aspect-compact li.tone-quincunx {
+  --asp: var(--asp-quincunx);
+}
+
+.aspect-compact-glyph {
+  color: var(--asp);
+  font-size: 15px;
+  text-align: center;
+  line-height: 1.5;
+}
+
+.aspect-compact-title {
+  font-family: var(--font-display);
+  font-size: 13.5px;
+}
+
+.aspect-compact-theme {
+  color: var(--ink-3);
+}
+
+.aspect-compact-angel {
+  display: block;
+  margin-top: 2px;
+  font-family: var(--font-ui);
+  font-weight: 400;
+  font-size: 13px;
+  color: var(--ink-2);
+}
+
+.aspect-compact-angel strong {
+  font-weight: 400;
+  color: var(--accent-strong);
+}
+
+.aspect-compact-ritual {
+  display: block;
+  margin-top: 2px;
+  font-family: var(--font-body);
+  font-style: italic;
+  font-size: 13.5px;
+}
+
+.chapter-shadow-note {
+  margin-top: 8px;
+  color: var(--ink-2);
+}
+
+.chapter-shadow-source {
+  margin-top: 6px;
+  font-size: 12px;
+  color: var(--ink-3);
+}

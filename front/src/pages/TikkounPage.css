@@ -219,3 +219,9 @@
   font-weight: 400;
   color: var(--ink-3);
 }
+
+.remedy-genie-virtues {
+  margin-top: 6px;
+  font-size: 13px;
+  color: var(--ink-2);
+}

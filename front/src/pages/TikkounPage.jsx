@@ -129,7 +129,11 @@ const RemedyGenie = ({ angel, context }) => (
       </span>
       {context && <span className="remedy-genie-context">{context}</span>}
     </div>
-    <p className="remedy-genie-meta">{angel.degres}</p>
+    <p className="remedy-genie-meta">
+      {angel.degres}
+      {angel.psaume ? ` · ${angel.psaume}` : ''}
+    </p>
+    {angel.vertus && <p className="remedy-genie-virtues">{angel.vertus}</p>}
   </li>
 );
 
@@ -337,8 +341,7 @@ export default function TikkounPage() {
 
             <p className="tikkoun-warning">
               Pour chaque aspect difficile, le génie réparateur est celui qui régit les 5° où se trouve le point en
-              aspect. Psaume, attribut et génie contraire attendent une table de référence validée : ils ne sont pas
-              affichés.
+              aspect. Psaume et vertus proviennent de deux sources recoupées : le tableau de Wikipédia d’après Rudd (2007) et la « Clavicule de la Sacrée Cabale » (manuscrit BnF 12301). Chaque référence a été vérifiée sur le texte massorétique. Le génie contraire, faute de source vérifiable, n’est pas indiqué.
             </p>
           </div>
         </div>

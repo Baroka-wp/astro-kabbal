@@ -24,7 +24,10 @@ export const AngelRemedy = ({ genies = [] }) => {
             {g.number}. {g.nom}
             {g.hebrew ? <span className="angel-remedy-hebrew hebrew"> {g.hebrew}</span> : null}
           </span>
-          <span className="angel-remedy-meta">{g.degres}</span>
+          <span className="angel-remedy-meta">
+            {g.degres}
+            {g.psaume ? ` · ${g.psaume}` : ''}
+          </span>
         </p>
       ))}
     </div>
@@ -197,7 +200,9 @@ export const ChapterBody = ({ chapter, onOpenPath }) => (
                         {item.angel && (
                           <span className="aspect-compact-angel">
                             {item.genies.length > 1 ? 'Génies réparateurs ' : 'Génie réparateur '}
-                            {item.genies.map((g) => `${g.number}. ${g.nom} (${g.degres})`).join(' · ')}
+                            {item.genies
+                              .map((g) => `${g.number}. ${g.nom} (${g.degres}${g.psaume ? `, ${g.psaume}` : ''})`)
+                              .join(' · ')}
                           </span>
                         )}
                       </span>

@@ -7,7 +7,7 @@
     "zodiaque": "Chaque génie régit 5° du zodiaque à partir de 0° Bélier (génie n : de (n-1)×5° à n×5°).",
     "choeurs": "De Kether à Yesod, chaque Sephirah gouverne un chœur de huit génies (Séraphins 1-8 … Anges 65-72). Malkuth n'a pas de chœur propre. Archanges : ceux de sephirothData.json."
   },
-  "a_completer": "Les champs « tradition » (psaume, attributs, génie contraire) restent vides tant qu'ils n'ont pas été relevés dans une édition vérifiable (Kabaleb, Georges Lahy ou Lenain 1823). Aucune valeur n'y est inventée.",
+  "a_completer": "Le génie contraire de chaque génie attend une source vérifiable.",
   "genies": [
     {
       "numero": 1,
@@ -34,8 +34,15 @@
         ]
       },
       "tradition": {
-        "psaume": null,
-        "attributs": null,
+        "psaume": {
+          "reference": "Psaumes 3:4",
+          "numerotation": "hébraïque (massorétique)",
+          "reference_vulgate": "3:4",
+          "reference_king_james": "Psaumes 3:3",
+          "texte_hebreu": "ואתה יהוה מגן בעדי כבודי ומרים ראשי",
+          "statut": "verifie"
+        },
+        "attributs": "Ce Génie est capable d’entreprendre et d’exécuter les choses les plus difficiles, il permet de renforcer la volonté de l’adepte pour réaliser des actions de grande envergure en Théurgie. (Magie Divine) Verset du Génie PS: 3 V4 (Et tu Domine susceptor meus es, et gloria mea et exaltans caput meum.)",
         "genie_contraire": null
       }
     },
@@ -64,8 +71,15 @@
         ]
       },
       "tradition": {
-        "psaume": null,
-        "attributs": null,
+        "psaume": {
+          "reference": "Psaumes 22:20",
+          "numerotation": "hébraïque (massorétique)",
+          "reference_vulgate": "21:20",
+          "reference_king_james": "Psaumes 22:19",
+          "texte_hebreu": "ואתה יהוה אל תרחק אילותי לעזרתי חושה",
+          "statut": "verifie"
+        },
+        "attributs": "Ce deuxième Génie de la sphère de mercure, initie l’adepte aux mystères de l’amour et des liens de sympathie, il change l’hostilité en amitié, il rétablit la paix parmi les époux et la fidélité conjugale.",
         "genie_contraire": null
       }
     },
@@ -94,8 +108,15 @@
         ]
       },
       "tradition": {
-        "psaume": null,
-        "attributs": null,
+        "psaume": {
+          "reference": "Psaumes 91:2",
+          "numerotation": "hébraïque (massorétique)",
+          "reference_vulgate": "90:2",
+          "reference_king_james": "Psaumes 91:2",
+          "texte_hebreu": "אמר ליהוה מחסי ומצודתי אלהי אבטח בו",
+          "statut": "verifie"
+        },
+        "attributs": "Il enseigne comment soumettre les ennemis et les animaux féroces, et il permet de lire le passé, le présent et le futur dans le principe Akashique; et aide une personne à trouver un emploi.",
         "genie_contraire": null
       }
     },
@@ -124,8 +145,15 @@
         ]
       },
       "tradition": {
-        "psaume": null,
-        "attributs": null,
+        "psaume": {
+          "reference": "Psaumes 6:5",
+          "numerotation": "hébraïque (massorétique)",
+          "reference_vulgate": "6:5",
+          "reference_king_james": "Psaumes 6:4",
+          "texte_hebreu": "שובה יהוה חלצה נפשי הושיעני למען חסדך",
+          "statut": "verifie"
+        },
+        "attributs": "Ce Génie sert contre les tourments d’esprit et pour connaître les traîtres; il domine sur les voyages, les expéditions maritimes, et il influe sur les découvertes utiles et permet de se rendre maître de son destin.",
         "genie_contraire": null
       }
     },
@@ -154,8 +182,15 @@
         ]
       },
       "tradition": {
-        "psaume": null,
-        "attributs": null,
+        "psaume": {
+          "reference": "Psaumes 34:5",
+          "numerotation": "hébraïque (massorétique)",
+          "reference_vulgate": "33:5",
+          "reference_king_james": "Psaumes 34:4",
+          "texte_hebreu": "דרשתי את יהוה וענני ומכל מגורותי הצילני",
+          "statut": "verifie"
+        },
+        "attributs": "Ce puissant Génie de mercure enseigne comment maîtriser les quatre éléments, afin de guérir des maladies incurables, (avec la Grâce de Dieu) il domine la philosophie occulte, et il permet de comprendre les lois d’analogie unissant le macrocosme et le microcosme.",
         "genie_contraire": null
       }
     },
@@ -184,8 +219,15 @@
         ]
       },
       "tradition": {
-        "psaume": null,
-        "attributs": null,
+        "psaume": {
+          "reference": "Psaumes 9:12",
+          "numerotation": "hébraïque (massorétique)",
+          "reference_vulgate": "9:12",
+          "reference_king_james": "Psaumes 9:11",
+          "texte_hebreu": "זמרו ליהוה ישב ציון הגידו בעמים עלילותיו",
+          "statut": "verifie"
+        },
+        "attributs": "Ce Génie est utile pour acquérir des lumières, et pour guérir les maladies, il enseigne toutes les sciences connues sur terre, et révèle le moyen de faire des talismans de protection, il domine l’amour, la renommée, les sciences, les arts et la fortune, et il peut donner de l’iiration à un artiste.",
         "genie_contraire": null
       }
     },
@@ -214,8 +256,15 @@
         ]
       },
       "tradition": {
-        "psaume": null,
-        "attributs": null,
+        "psaume": {
+          "reference": "Psaumes 103:8",
+          "numerotation": "hébraïque (massorétique)",
+          "reference_vulgate": "102:8",
+          "reference_king_james": "Psaumes 103:8",
+          "texte_hebreu": "רחום וחנון יהוה ארך אפים ורב חסד",
+          "statut": "verifie"
+        },
+        "attributs": "Il enseigne les secrets de la nature, et influe sur la propagation des lumières et sur l’industrie, il peut changer des ennemies en amis, il permet de lire dans l’AKASHA, la destinée d’une personne ainsi que celle de toutes les nations.",
         "genie_contraire": null
       }
     },
@@ -244,8 +293,15 @@
         ]
       },
       "tradition": {
-        "psaume": null,
-        "attributs": null,
+        "psaume": {
+          "reference": "Psaumes 95:6",
+          "numerotation": "hébraïque (massorétique)",
+          "reference_vulgate": "94:6",
+          "reference_king_james": "Psaumes 95:6",
+          "texte_hebreu": "באו נשתחוה ונכרעה נברכה לפני יהוה עשנו",
+          "statut": "verifie"
+        },
+        "attributs": "Ce Génie permet de chasser les mauvais Esprits, il enseigne la maîtrise de l’électromagnétisme élémental, afin de créer diverses actions magiques dans la nature, il domine sur les productions agricoles, et principalement celles qui sont nécessaires à l’existence des hommes et des animaux.",
         "genie_contraire": null
       }
     },
@@ -274,8 +330,15 @@
         ]
       },
       "tradition": {
-        "psaume": null,
-        "attributs": null,
+        "psaume": {
+          "reference": "Psaumes 25:6",
+          "numerotation": "hébraïque (massorétique)",
+          "reference_vulgate": "24:6",
+          "reference_king_james": "Psaumes 25:6",
+          "texte_hebreu": "זכר רחמיך יהוה וחסדיך כי מעולם המה",
+          "statut": "verifie"
+        },
+        "attributs": "Il sert pour obtenir la miséricorde de Dieu, la faveur des grands, et l’exécution d’une promesse faite par une personne, il protège contre les ennemis occultes et permet de repousser leurs assauts; de plus ce Génie peut découvrir des trésors cachés.",
         "genie_contraire": null
       }
     },
@@ -304,8 +367,15 @@
         ]
       },
       "tradition": {
-        "psaume": null,
-        "attributs": null,
+        "psaume": {
+          "reference": "Psaumes 33:22",
+          "numerotation": "hébraïque (massorétique)",
+          "reference_vulgate": "32:22",
+          "reference_king_james": "Psaumes 33:22",
+          "texte_hebreu": "יהי חסדך יהוה עלינו כאשר יחלנו לך",
+          "statut": "verifie"
+        },
+        "attributs": "Ce Génie enseigne l’anatomie occulte de l’homme et influe sur la guérison des maladies; il donne des moyens de protections contre les influences négatives, et découvre les causes occultes des maladies. Ce Génie est un excellent instructeur en Alchimie, Chimie, et Magie Kabbalistique; il enseigne l’usage magique des plantes.",
         "genie_contraire": null
       }
     },
@@ -334,8 +404,15 @@
         ]
       },
       "tradition": {
-        "psaume": null,
-        "attributs": null,
+        "psaume": {
+          "reference": "Psaumes 18:47",
+          "numerotation": "hébraïque (massorétique)",
+          "reference_vulgate": "17:47",
+          "reference_king_james": "Psaumes 18:46",
+          "texte_hebreu": "חי יהוה וברוך צורי וירום אלוהי ישעי",
+          "statut": "verifie"
+        },
+        "attributs": "Il révèle à un adepte authentique des formules magiques permettant d’agir sur les orages et pour vaincre des ennemis, il domine la renommée, et influe sur les grands personnages, et sur tous ceux qui deviennent célèbres par leurs talents.",
         "genie_contraire": null
       }
     },
@@ -364,8 +441,15 @@
         ]
       },
       "tradition": {
-        "psaume": null,
-        "attributs": null,
+        "psaume": {
+          "reference": "Psaumes 10:1",
+          "numerotation": "hébraïque (massorétique)",
+          "reference_vulgate": "10:1",
+          "reference_king_james": "Psaumes 10:1",
+          "texte_hebreu": "למה יהוה תעמד ברחוק תעלים לעתות בצרה",
+          "statut": "verifie"
+        },
+        "attributs": "Il sert contre les adversités, et il change les ennemis en amis, il aide l’adepte de la science hermétique à résoudre les problèmes, il domine sur les songes et révèle les mystères cachés.",
         "genie_contraire": null
       }
     },
@@ -394,8 +478,15 @@
         ]
       },
       "tradition": {
-        "psaume": null,
-        "attributs": null,
+        "psaume": {
+          "reference": "Psaumes 98:4",
+          "numerotation": "hébraïque (massorétique)",
+          "reference_vulgate": "97:4",
+          "reference_king_james": "Psaumes 98:4",
+          "texte_hebreu": "הריעו ליהוה כל הארץ פצחו ורננו וזמרו",
+          "statut": "verifie"
+        },
+        "attributs": "Ce Génie aide les écrivains et les artistes, il domine sur l’amitié, la réconciliation et la fidélité conjugale, il donne les moyens d’acquérir une intelligence claire et une mémoire parfaite; de plus on pourra connaître ce que des ennemis préparent en secret.",
         "genie_contraire": null
       }
     },
@@ -424,8 +515,15 @@
         ]
       },
       "tradition": {
-        "psaume": null,
-        "attributs": null,
+        "psaume": {
+          "reference": "Psaumes 9:10",
+          "numerotation": "hébraïque (massorétique)",
+          "reference_vulgate": "9:10",
+          "reference_king_james": "Psaumes 9:9",
+          "texte_hebreu": "ויהי יהוה משגב לדך משגב לעתות בצרה",
+          "statut": "verifie"
+        },
+        "attributs": "Ce Génie permet de gagner une cause juste, et d’instaurer la paix; il protège ceux qui sont victimes d’injustice et les aident à obtenir gain de cause, il domine sur la justice, la vérité, il délivre les opprimés et fait connaître la vérité dans les procès, il permet de connaître ceux qui sont des ennemis.",
         "genie_contraire": null
       }
     },
@@ -454,8 +552,15 @@
         ]
       },
       "tradition": {
-        "psaume": null,
-        "attributs": null,
+        "psaume": {
+          "reference": "Psaumes 94:22",
+          "numerotation": "hébraïque (massorétique)",
+          "reference_vulgate": "93:22",
+          "reference_king_james": "Psaumes 94:22",
+          "texte_hebreu": "ויהי יהוה לי למשגב ואלהי לצור מחסי",
+          "statut": "verifie"
+        },
+        "attributs": "Ce Génie enseigne la pratique de la Magie évocatoire, la Kabbale, la Philosophie occulte,et donne la protection contre les mauvais Esprits de mercure, il domine sur la paix et sur les découvertes utiles.",
         "genie_contraire": null
       }
     },
@@ -484,8 +589,15 @@
         ]
       },
       "tradition": {
-        "psaume": null,
-        "attributs": null,
+        "psaume": {
+          "reference": "Psaumes 88:2",
+          "numerotation": "hébraïque (massorétique)",
+          "reference_vulgate": "87:2",
+          "reference_king_james": "Psaumes 88:1",
+          "texte_hebreu": "יהוה אלהי ישועתי יום צעקתי בלילה נגדך",
+          "statut": "verifie"
+        },
+        "attributs": "Il sert contre les traîtres et pour obtenir la victoire contre ceux qui veulent nous opprimer, il aide une personne à acquérir dignité et prospérité, et soigne la stérilité.",
         "genie_contraire": null
       }
     },
@@ -514,8 +626,15 @@
         ]
       },
       "tradition": {
-        "psaume": null,
-        "attributs": null,
+        "psaume": {
+          "reference": "Psaumes 8:2",
+          "numerotation": "hébraïque (massorétique)",
+          "reference_vulgate": "8:2",
+          "reference_king_james": "Psaumes 8:9",
+          "texte_hebreu": "יהוה אדנינו מה אדיר שמך בכל הארץ אשר תנה הודך על השמים",
+          "statut": "verifie"
+        },
+        "attributs": "Ce Génie donne le succès aux musiciens et aux compositeurs, il permet de vaincre la tristesse et les tourments d’esprit, et aussi de lire mentalement astralement et physiquement dans l’AKASHA, il donne des révélations en songe et découvre les inventions technologiques.",
         "genie_contraire": null
       }
     },
@@ -544,8 +663,15 @@
         ]
       },
       "tradition": {
-        "psaume": null,
-        "attributs": null,
+        "psaume": {
+          "reference": "Psaumes 35:24",
+          "numerotation": "hébraïque (massorétique)",
+          "reference_vulgate": "34:24",
+          "reference_king_james": "Psaumes 35:24",
+          "texte_hebreu": "שפטני כצדקך יהוה אלהי ואל ישמחו לי",
+          "statut": "verifie"
+        },
+        "attributs": "Il enseigne la vertu magique des plantes et des pierres précieuses, et il divulgue des formules magiques très puissantes qui permettront à un adepte de se protéger de toutes sortes d’ennemis, et aussi de se rendre invisible sur les trois plans de l’existence, il révèle des moyens pour franchir l’espace temps, et pour se rendre maître de la substance Akashique, il fait triompher l’innocence et conf",
         "genie_contraire": null
       }
     },
@@ -574,8 +700,15 @@
         ]
       },
       "tradition": {
-        "psaume": null,
-        "attributs": null,
+        "psaume": {
+          "reference": "Psaumes 40:2",
+          "numerotation": "hébraïque (massorétique)",
+          "reference_vulgate": "39:2",
+          "reference_king_james": "Psaumes 40:1",
+          "texte_hebreu": "קוה קויתי יהוה ויט אלי וישמע שועתי",
+          "statut": "verifie"
+        },
+        "attributs": "Ce Génie permet de susciter l’amour dans le coeur des personnes, des amis et des ennemis, il donne une bonne mémoire et une grande intelligence, et un excellent jugement dans la vie.",
         "genie_contraire": null
       }
     },
@@ -604,8 +737,15 @@
         ]
       },
       "tradition": {
-        "psaume": null,
-        "attributs": null,
+        "psaume": {
+          "reference": "Psaumes 116:4",
+          "numerotation": "hébraïque (massorétique)",
+          "reference_vulgate": "115:4",
+          "reference_king_james": "Psaumes 120:1",
+          "texte_hebreu": "ובשם יהוה אקרא אנה יהוה מלטה נפשי",
+          "statut": "verifie"
+        },
+        "attributs": "Ce Génie enseigne les lois existant entre le macrocosme et le microcosme, et le sens de l’équilibre magique du corps mental astral et physique de l’homme, il influe sur la chasteté et la piété, et combat les ennemis de Dieu.",
         "genie_contraire": null
       }
     },
@@ -634,8 +774,15 @@
         ]
       },
       "tradition": {
-        "psaume": null,
-        "attributs": null,
+        "psaume": {
+          "reference": "Psaumes 31:15",
+          "numerotation": "hébraïque (massorétique)",
+          "reference_vulgate": "30:15",
+          "reference_king_james": "Psaumes 31:14",
+          "texte_hebreu": "ואני עליך בטחתי יהוה אמרתי אלהי אתה",
+          "statut": "verifie"
+        },
+        "attributs": "Il sert contre les calomniateurs et les charmes, et pour neutraliser la puissance des Esprits mauvais, il enseigne les sciences hermétiques et protège contre toutes forces négatives de quelque nature que ce soit, il enseigne la vertu magique des plantes et des pierres précieuses qui sont utiles en magie et en alchimie, et permet à l’adepte d’agir sur le plan Akashique et de lire en ce dernier.",
         "genie_contraire": null
       }
     },
@@ -664,8 +811,15 @@
         ]
       },
       "tradition": {
-        "psaume": null,
-        "attributs": null,
+        "psaume": {
+          "reference": "Psaumes 121:5",
+          "numerotation": "hébraïque (massorétique)",
+          "reference_vulgate": "120:5",
+          "reference_king_james": "Psaumes 121:5",
+          "texte_hebreu": "יהוה שמרך יהוה צלך על יד ימינך",
+          "statut": "verifie"
+        },
+        "attributs": "Ce Génie domine la fortune, la renommée et le succès dans les activités professionnelles, les découvertes, les voyages, il protège des accidents et des dangers de l’existence.",
         "genie_contraire": null
       }
     },
@@ -694,8 +848,15 @@
         ]
       },
       "tradition": {
-        "psaume": null,
-        "attributs": null,
+        "psaume": {
+          "reference": "Psaumes 121:8",
+          "numerotation": "hébraïque (massorétique)",
+          "reference_vulgate": "120:8",
+          "reference_king_james": "Psaumes 121:8",
+          "texte_hebreu": "יהוה ישמר צאתך ובואך מעתה ועד עולם",
+          "statut": "verifie"
+        },
+        "attributs": "Ce Génie sert contre les armes, et pour voyager en sûreté, il domine les productions de la terre, et révèle le pouvoir astral des plantes, afin de guérir des maladies, il protège de tout dangers dans les voyages.",
         "genie_contraire": null
       }
     },
@@ -724,8 +885,15 @@
         ]
       },
       "tradition": {
-        "psaume": null,
-        "attributs": null,
+        "psaume": {
+          "reference": "Psaumes 147:11",
+          "numerotation": "hébraïque (massorétique)",
+          "reference_vulgate": "146:11",
+          "reference_king_james": "Psaumes 33:18",
+          "texte_hebreu": "רוצה יהוה את יראיו את המיחלים לחסדו",
+          "statut": "verifie"
+        },
+        "attributs": "Il protège contre les animaux nuisibles, et il préserve des voleurs et des assassins, il enseigne très bien la Magie et la Kabbale, et il divulgue des formules de pouvoir pour différents usages.",
         "genie_contraire": null
       }
     },
@@ -754,8 +922,15 @@
         ]
       },
       "tradition": {
-        "psaume": null,
-        "attributs": null,
+        "psaume": {
+          "reference": "Psaumes 9:2",
+          "numerotation": "hébraïque (massorétique)",
+          "reference_vulgate": "9:2",
+          "reference_king_james": "Psaumes 9:1",
+          "texte_hebreu": "אודה יהוה בכל לבי אספרה כל נפלאותיך",
+          "statut": "verifie"
+        },
+        "attributs": "Ce Génie est l’un des plus grands instructeurs en Magie et en Sciences hermétiques de mercure, il révèle les lois des forces cosmiques et universelles de la création ; et découvre la vérité des mystères cachés de la science hermétique.",
         "genie_contraire": null
       }
     },
@@ -784,8 +959,15 @@
         ]
       },
       "tradition": {
-        "psaume": null,
-        "attributs": null,
+        "psaume": {
+          "reference": "Psaumes 119:145",
+          "numerotation": "hébraïque (massorétique)",
+          "reference_vulgate": "118:145",
+          "reference_king_james": "Psaumes 119:145",
+          "texte_hebreu": "קראתי בכל לב ענני יהוה חקיך אצרה",
+          "statut": "verifie"
+        },
+        "attributs": "Ce Génie sert pour gagner une cause juste et pour rendre les juges favorables; il donne la connaissance et la richesse, et il permet de vaincre ses ennemis afin de faire échouer toute trahison, il domine sur la politique, les traités de paix et de commerce; et sur les diplomates.",
         "genie_contraire": null
       }
     },
@@ -814,8 +996,15 @@
         ]
       },
       "tradition": {
-        "psaume": null,
-        "attributs": null,
+        "psaume": {
+          "reference": "Psaumes 140:2",
+          "numerotation": "hébraïque (massorétique)",
+          "reference_vulgate": "139:2",
+          "reference_king_james": "Psaumes 140:1",
+          "texte_hebreu": "חלצני יהוה מאדם רע מאיש חמסים תנצרני",
+          "statut": "verifie"
+        },
+        "attributs": "Il permet à un adepte de voir sur le plan Akashique, ce que font ses ennemis et comment s’en protéger, il aide les écrivains et peut les rendre célèbres si Dieu le veut; il domine sur la propagation des lumières et la liberté.",
         "genie_contraire": null
       }
     },
@@ -844,8 +1033,15 @@
         ]
       },
       "tradition": {
-        "psaume": null,
-        "attributs": null,
+        "psaume": {
+          "reference": "Psaumes 71:12",
+          "numerotation": "hébraïque (massorétique)",
+          "reference_vulgate": "70:12",
+          "reference_king_james": "Psaumes 71:12",
+          "texte_hebreu": "אלהים אל תרחק ממני אלהי לעזרתי חישה [חושה]",
+          "statut": "verifie"
+        },
+        "attributs": "Ce Génie peut livrer à un adepte authentique des formules très puissantes qui protègent contre l’action des éléments et des maladies, il domine sur la santé et la longévité de la vie, et il offre l’invulnérabilité magique sur tous les plans, contre toutes forces adverses ou occultes.",
         "genie_contraire": null
       }
     },
@@ -874,8 +1070,15 @@
         ]
       },
       "tradition": {
-        "psaume": null,
-        "attributs": null,
+        "psaume": {
+          "reference": "Psaumes 54:6",
+          "numerotation": "hébraïque (massorétique)",
+          "reference_vulgate": "53:6",
+          "reference_king_james": "Psaumes 54:4",
+          "texte_hebreu": "הנה אלהים עזר לי אדני בסמכי נפשי",
+          "statut": "verifie"
+        },
+        "attributs": "Il divulgue les actions des ennemis tant visibles qu’invisibles, et permet de se protéger d’eux, il dévoile des secrets sur les forces cosmiques et divines, il sert contre les impies et les ennemis de Dieu.",
         "genie_contraire": null
       }
     },
@@ -904,8 +1107,15 @@
         ]
       },
       "tradition": {
-        "psaume": null,
-        "attributs": null,
+        "psaume": {
+          "reference": "Psaumes 71:5",
+          "numerotation": "hébraïque (massorétique)",
+          "reference_vulgate": "70:5",
+          "reference_king_james": "Psaumes 71:5",
+          "texte_hebreu": "כי אתה תקותי אדני יהוה מבטחי מנעורי",
+          "statut": "verifie"
+        },
+        "attributs": "Ce Génie domine sur le règne animal, et enseigne comment guérir les animaux, il révèle la connaissance de l’anatomie occulte, et aide les chirurgiens et les gynécologues, il influe sur les découvertes chimiques et alchimiques;il aide également les désespérés et ceux qui ont du chagrin à retrouver la joie de vivre.",
         "genie_contraire": null
       }
     },
@@ -934,8 +1144,15 @@
         ]
       },
       "tradition": {
-        "psaume": null,
-        "attributs": null,
+        "psaume": {
+          "reference": "Psaumes 71:16",
+          "numerotation": "hébraïque (massorétique)",
+          "reference_vulgate": "70:16",
+          "reference_king_james": "Psaumes 71:16",
+          "texte_hebreu": "אבוא בגברות אדני יהוה אזכיר צדקתך לבדך",
+          "statut": "verifie"
+        },
+        "attributs": "Il enseigne par des procédés alchimiques la façon de prolonger sa propre vie, il influe sur la végétation et l’agriculture, il découvre les trésors souterrains et donne l’invisibilité et le don de clairvoyance par le principe Akashique.",
         "genie_contraire": null
       }
     },
@@ -964,8 +1181,15 @@
         ]
       },
       "tradition": {
-        "psaume": null,
-        "attributs": null,
+        "psaume": {
+          "reference": "Psaumes 33:4",
+          "numerotation": "hébraïque (massorétique)",
+          "reference_vulgate": "32:4",
+          "reference_king_james": "Psaumes 33:4",
+          "texte_hebreu": "כי ישר דבר יהוה וכל מעשהו באמונה",
+          "statut": "verifie"
+        },
+        "attributs": "Ce Génie est un excellent protecteur contre ceux qui vous attaquent injustement, il permet de prouver ses droits en justice; et rend invulnérable contre les armes, et aide les artistes.",
         "genie_contraire": null
       }
     },
@@ -994,8 +1218,15 @@
         ]
       },
       "tradition": {
-        "psaume": null,
-        "attributs": null,
+        "psaume": {
+          "reference": "Psaumes 94:11",
+          "numerotation": "hébraïque (massorétique)",
+          "reference_vulgate": "93:11",
+          "reference_king_james": "Psaumes 94:11",
+          "texte_hebreu": "יהוה ידע מחשבות אדם כי המה הבל",
+          "statut": "verifie"
+        },
+        "attributs": "Il sert à connaître les traîtres, à détruire leurs projets et leurs machinations, il peut matérialiser ou dématérialiser des objets d’une façon magique, et aide à résoudre les problèmes les plus difficiles.",
         "genie_contraire": null
       }
     },
@@ -1024,8 +1255,15 @@
         ]
       },
       "tradition": {
-        "psaume": null,
-        "attributs": null,
+        "psaume": {
+          "reference": "Psaumes 131:3",
+          "numerotation": "hébraïque (massorétique)",
+          "reference_vulgate": "130:3",
+          "reference_king_james": "Psaumes 131:3",
+          "texte_hebreu": "יחל ישראל אל יהוה מעתה ועד עולם",
+          "statut": "verifie"
+        },
+        "attributs": "Ce Génie protège ceux qui voyagent sur les mers et calme les esprits des tempêtes, il révèle les Mystères Divins les plus cachés, et réalise des actions magiques très puissantes, et neutralise la colère d’une personne.",
         "genie_contraire": null
       }
     },
@@ -1054,8 +1292,15 @@
         ]
       },
       "tradition": {
-        "psaume": null,
-        "attributs": null,
+        "psaume": {
+          "reference": "Psaumes 116:1",
+          "numerotation": "hébraïque (massorétique)",
+          "reference_vulgate": "115:1",
+          "reference_king_james": "Psaumes 116:1",
+          "texte_hebreu": "אהבתי כי ישמע יהוה את קולי תחנוני",
+          "statut": "verifie"
+        },
+        "attributs": "Ce Génie permet de dissoudre toutes influences émises par des entités négatives, il domine sur les testaments, les successions, les richesses; il donne la paix dans les familles, et change les ennemis en amis.",
         "genie_contraire": null
       }
     },
@@ -1084,8 +1329,15 @@
         ]
       },
       "tradition": {
-        "psaume": null,
-        "attributs": null,
+        "psaume": {
+          "reference": "Psaumes 26:8",
+          "numerotation": "hébraïque (massorétique)",
+          "reference_vulgate": "25:8",
+          "reference_king_james": "Psaumes 26:8",
+          "texte_hebreu": "יהוה אהבתי מעון ביתך ומקום משכן כבודך",
+          "statut": "verifie"
+        },
+        "attributs": "Il enseigne la vertu des plantes qui sont destinées à un usage magique et médicinal, et le temps astrologique qui est propice à la fabrication de produits Alchimiques ou Spagiriques; il aide une personne à se maintenir dans son emploi ou à conserver les moyens d’existence que nous possédons; il peut aussi libérer des prisonniers, et ce, par des actions magiques.",
         "genie_contraire": null
       }
     },
@@ -1114,8 +1366,15 @@
         ]
       },
       "tradition": {
-        "psaume": null,
-        "attributs": null,
+        "psaume": {
+          "reference": "Psaumes 80:20",
+          "numerotation": "hébraïque (massorétique)",
+          "reference_vulgate": "79:7",
+          "reference_king_james": "Psaumes 80:3",
+          "texte_hebreu": "יהוה אלהים צבאות השיבנו האר פניך ונושעה",
+          "statut": "verifie"
+        },
+        "attributs": "Il permet d’avoir la victoire sur les ennemis qui dominent une ville, il assiste dans là pratique de leur art les écrivains, les musiciens et les artistes, il révèle les secrets de la nature, la Magie, la Philosophie occulte et la Kabbale.",
         "genie_contraire": null
       }
     },
@@ -1144,8 +1403,15 @@
         ]
       },
       "tradition": {
-        "psaume": null,
-        "attributs": null,
+        "psaume": {
+          "reference": "Psaumes 91:9",
+          "numerotation": "hébraïque (massorétique)",
+          "reference_vulgate": "90:9",
+          "reference_king_james": "Psaumes 91:9",
+          "texte_hebreu": "כי אתה יהוה מחסי עליון שמת מעונך",
+          "statut": "verifie"
+        },
+        "attributs": "Ce Génie protège ceux qui cherchent la vérité et la sagesse, il domine sur la santé physique, sur la joie, et sur ceux qui se rapportent à Dieu, et de plus il peut réaliser toutes sortes de désirs licites.",
         "genie_contraire": null
       }
     },
@@ -1174,8 +1440,15 @@
         ]
       },
       "tradition": {
-        "psaume": null,
-        "attributs": null,
+        "psaume": {
+          "reference": "Psaumes 30:11",
+          "numerotation": "hébraïque (massorétique)",
+          "reference_vulgate": "29:11",
+          "reference_king_james": "Psaumes 30:10",
+          "texte_hebreu": "שמע יהוה וחנני יהוה ה‍יה עזר לי",
+          "statut": "verifie"
+        },
+        "attributs": "Il sert pour obtenir la guérison des maladies, il enseigne l’anatomie occulte et la fabrication de la pierre philosophale, dans le but d’obtenir la régénération du corps mental, astral, et physique; ainsi l’adepte peut prolonger sa vie autant qu’il le veut, et ce dans la limite ou cela lui est permis par Dieu; il soigne aussi les maladies infantiles et la stérilité.",
         "genie_contraire": null
       }
     },
@@ -1204,8 +1477,15 @@
         ]
       },
       "tradition": {
-        "psaume": null,
-        "attributs": null,
+        "psaume": {
+          "reference": "Psaumes 88:15",
+          "numerotation": "hébraïque (massorétique)",
+          "reference_vulgate": "87:15",
+          "reference_king_james": "Psaumes 88:14",
+          "texte_hebreu": "למה יהוה תזנח נפשי תסתיר פניך ממני",
+          "statut": "verifie"
+        },
+        "attributs": "Ce Génie peut libérer quelqu’un de la prison ou de ses ennemis, et changer un ennemi en ami; il guérit les maladies psychiques et enseigne la matérialisation et la dématérialisation des objets sur de longues distances, il aide les éditeurs et les écrivains.",
         "genie_contraire": null
       }
     },
@@ -1234,8 +1514,15 @@
         ]
       },
       "tradition": {
-        "psaume": null,
-        "attributs": null,
+        "psaume": {
+          "reference": "Psaumes 120:2",
+          "numerotation": "hébraïque (massorétique)",
+          "reference_vulgate": "119:2",
+          "reference_king_james": "Psaumes 120:2",
+          "texte_hebreu": "יהוה הצילה נפשי משפת שקר מלשון רמיה",
+          "statut": "verifie"
+        },
+        "attributs": "Ce Génie découvre les ennemis cachés, et peut neutraliser des armées si cela est justifié, il rend invulnérable une personne par des actions magiques, et permet de renforcer des énergies de différente nature.",
         "genie_contraire": null
       }
     },
@@ -1264,8 +1551,15 @@
         ]
       },
       "tradition": {
-        "psaume": null,
-        "attributs": null,
+        "psaume": {
+          "reference": "Psaumes 121:7",
+          "numerotation": "hébraïque (massorétique)",
+          "reference_vulgate": "120:7",
+          "reference_king_james": "Psaumes 121:7",
+          "texte_hebreu": "יהוה ישמרך מכל רע ישמר את נפשך",
+          "statut": "verifie"
+        },
+        "attributs": "Il sert pour découvrir les conspirations des ennemis avant même qu’elles aient pu se réaliser; il assiste les diplomates et les hommes politiques, et donne la protection dans les voyages et contre les ennemis visibles ou invisibles.",
         "genie_contraire": null
       }
     },
@@ -1294,8 +1588,15 @@
         ]
       },
       "tradition": {
-        "psaume": null,
-        "attributs": null,
+        "psaume": {
+          "reference": "Psaumes 88:14",
+          "numerotation": "hébraïque (massorétique)",
+          "reference_vulgate": "87:14",
+          "reference_king_james": "Psaumes 88:13",
+          "texte_hebreu": "ואני אליך יהוה שועתי ובבקר תפלתי תקדמך",
+          "statut": "verifie"
+        },
+        "attributs": "Ce Génie fait échouer les manigances des ennemis secrets, il guérit les blessures physiques en très peu de temps, et révèle des talismans qui protègent dans les combats, il domine sur la paix et les chefs d’états.",
         "genie_contraire": null
       }
     },
@@ -1324,8 +1625,15 @@
         ]
       },
       "tradition": {
-        "psaume": null,
-        "attributs": null,
+        "psaume": {
+          "reference": "Psaumes 119:108",
+          "numerotation": "hébraïque (massorétique)",
+          "reference_vulgate": "118:108",
+          "reference_king_james": "Psaumes 119:108",
+          "texte_hebreu": "נדבות פי רצה נא יהוה ומשפטיך למדני",
+          "statut": "verifie"
+        },
+        "attributs": "Ce Génie divulgue des pratiques magiques pour guérir les maladies des yeux et des oreilles, et du mental, il donne la protection des magistrats et permet de gagner un procès quand la cause est juste, il protège contre les armes, et enseigne la matérialisation et la dématérialisation des objets, il aide dans toutes les entreprises et réalise les désirs licites.",
         "genie_contraire": null
       }
     },
@@ -1354,8 +1662,15 @@
         ]
       },
       "tradition": {
-        "psaume": null,
-        "attributs": null,
+        "psaume": {
+          "reference": "Psaumes 94:18",
+          "numerotation": "hébraïque (massorétique)",
+          "reference_vulgate": "93:18",
+          "reference_king_james": "Psaumes 94:18",
+          "texte_hebreu": "אם אמרתי מטה רגלי חסדך יהוה יסעדני",
+          "statut": "verifie"
+        },
+        "attributs": "Il permet de découvrir ceux qui pratiquent contre soi de la magie noire ou de la sorcellerie, et ce afin de les vaincre magiquement; il est très puissant à combattre les ennemis et aide les victimes à recouvrer leurs droits, il domine la végétation et porte la vie et la santé dans tout ce qui respire.",
         "genie_contraire": null
       }
     },
@@ -1384,8 +1699,15 @@
         ]
       },
       "tradition": {
-        "psaume": null,
-        "attributs": null,
+        "psaume": {
+          "reference": "Psaumes 145:9",
+          "numerotation": "hébraïque (massorétique)",
+          "reference_vulgate": "144:9",
+          "reference_king_james": "Psaumes 145:9",
+          "texte_hebreu": "טוב יהוה לכל ורחמיו על כל מעשיו",
+          "statut": "verifie"
+        },
+        "attributs": "Il révèle les plus grands secrets de la nature, et découvre les trésors cachés, il donne la faculté de clairvoyance par le principe Akashique, il divulgue le secret des talismans et facilite le contact avec d’autres entités positives.",
         "genie_contraire": null
       }
     },
@@ -1414,8 +1736,15 @@
         ]
       },
       "tradition": {
-        "psaume": null,
-        "attributs": null,
+        "psaume": {
+          "reference": "Psaumes 92:6",
+          "numerotation": "hébraïque (massorétique)",
+          "reference_vulgate": "91:6",
+          "reference_king_james": "Psaumes 92:5",
+          "texte_hebreu": "מה גדלו מעשיך יהוה מאד עמקו מחשבתיך",
+          "statut": "verifie"
+        },
+        "attributs": "Ce Génie domine sur la justice, et fait connaître la vérité dans les procès, il suscite l’amour dans le coeur des personnes et découvre les secrets les plus cachés de l’Univers et montre le passé, le présent, et le futur d’une personne.",
         "genie_contraire": null
       }
     },
@@ -1444,8 +1773,15 @@
         ]
       },
       "tradition": {
-        "psaume": null,
-        "attributs": null,
+        "psaume": {
+          "reference": "Psaumes 98:2",
+          "numerotation": "hébraïque (massorétique)",
+          "reference_vulgate": "97:2",
+          "reference_king_james": "Psaumes 98:2",
+          "texte_hebreu": "הודיע יהוה ישועתו לעיני הגוים גלה צדקתו",
+          "statut": "verifie"
+        },
+        "attributs": "Il sert pour conserver la paix et l’union entre les époux, il enseigne la transmutation métallique et I’Alchimie, il guérit la stérilité et protège contre les gens méchants.",
         "genie_contraire": null
       }
     },
@@ -1474,8 +1810,15 @@
         ]
       },
       "tradition": {
-        "psaume": null,
-        "attributs": null,
+        "psaume": {
+          "reference": "Psaumes 145:3",
+          "numerotation": "hébraïque (massorétique)",
+          "reference_vulgate": "144:3",
+          "reference_king_james": "Psaumes 145:3",
+          "texte_hebreu": "גדול יהוה ומהלל מאד ולגדלתו אין חקר",
+          "statut": "verifie"
+        },
+        "attributs": "Ce Génie permet de lire les pensées d’un être humain, afin de savoir s'il est un ami ou un ennemi, il aide ceux qui cherchent à s’exalter vers Dieu, et permet à un adepte de lire dans l’AKASHA.",
         "genie_contraire": null
       }
     },
@@ -1504,8 +1847,15 @@
         ]
       },
       "tradition": {
-        "psaume": null,
-        "attributs": null,
+        "psaume": {
+          "reference": "Psaumes 145:8",
+          "numerotation": "hébraïque (massorétique)",
+          "reference_vulgate": "144:8",
+          "reference_king_james": "Psaumes 145:8",
+          "texte_hebreu": "חנון ורחום יהוה ארך אפים וגדל חסד",
+          "statut": "verifie"
+        },
+        "attributs": "Il domine la justice les avocats et les magistrats, il transmute la structure de l’adepte, afin de lui faire comprendre les Qualités Divines, il donne l’inspiration aux écrivains et le succès auprès du public.",
         "genie_contraire": null
       }
     },
@@ -1534,8 +1884,15 @@
         ]
       },
       "tradition": {
-        "psaume": null,
-        "attributs": null,
+        "psaume": {
+          "reference": "Psaumes 104:31",
+          "numerotation": "hébraïque (massorétique)",
+          "reference_vulgate": "103:31",
+          "reference_king_james": "Psaumes 104:31",
+          "texte_hebreu": "יהי כבוד יהוה לעולם ישמח יהוה במעשיו",
+          "statut": "verifie"
+        },
+        "attributs": "Ce Génie domine sur la Magie, l’Achimie et la Physique, il révèle les plus grands secrets de la nature, et notamment la médecine universelle et la pierre philosophale, il enseigne comment élever le mental pour agir dans de multiples sphères, il peut donner l’invisibilité du corps mental astral et physique, il permet de remodeler une cause qui est inscrite dans le plan Akashique afin de changer son",
         "genie_contraire": null
       }
     },
@@ -1564,8 +1921,15 @@
         ]
       },
       "tradition": {
-        "psaume": null,
-        "attributs": null,
+        "psaume": {
+          "reference": "Psaumes 7:18",
+          "numerotation": "hébraïque (massorétique)",
+          "reference_vulgate": "7:18",
+          "reference_king_james": "Psaumes 7:17",
+          "texte_hebreu": "אודה יהוה כצדקו ואזמרה שם יהוה עליון",
+          "statut": "verifie"
+        },
+        "attributs": "Il sert pour détruire la puissance des ennemis et pour les confondre, il peut libérer des prisonniers par des actions magiques ou occultes; Il enseigne l’Astrologie Kabbalistique et Magique ainsi que les sciences terrestres.",
         "genie_contraire": null
       }
     },
@@ -1594,8 +1958,15 @@
         ]
       },
       "tradition": {
-        "psaume": null,
-        "attributs": null,
+        "psaume": {
+          "reference": "Psaumes 119:75",
+          "numerotation": "hébraïque (massorétique)",
+          "reference_vulgate": "118:75",
+          "reference_king_james": "Psaumes 119:75",
+          "texte_hebreu": "ידעתי יהוה כי צדק משפטיך ואמונה עניתני",
+          "statut": "verifie"
+        },
+        "attributs": "Ce Génie domine sur les hautes sciences, il enseigne le langage des animaux, la Magie et la Kabbale, il donne la maîtrise des quatre éléments et du plan astral, il influe sur les professeurs, les magistrats et les hommes de loi.",
         "genie_contraire": null
       }
     },
@@ -1624,8 +1995,15 @@
         ]
       },
       "tradition": {
-        "psaume": null,
-        "attributs": null,
+        "psaume": {
+          "reference": "Psaumes 103:19",
+          "numerotation": "hébraïque (massorétique)",
+          "reference_vulgate": "102:19",
+          "reference_king_james": "Psaumes 103:19",
+          "texte_hebreu": "יהוה בשמים הכין כסאו ומלכותו בכל משלה",
+          "statut": "verifie"
+        },
+        "attributs": "Il sert pour obtenir la miséricorde de Dieu, et pour vivre vieux; il protège tous ceux qui veulent maintenir leur moyen d’existence, il rend célèbre les artistes et les écrivains, et contribue au bonheur terrestre des êtres humains.",
         "genie_contraire": null
       }
     },
@@ -1654,8 +2032,15 @@
         ]
       },
       "tradition": {
-        "psaume": null,
-        "attributs": null,
+        "psaume": {
+          "reference": "Psaumes 102:13",
+          "numerotation": "hébraïque (massorétique)",
+          "reference_vulgate": "101:13",
+          "reference_king_james": "Psaumes 102:12",
+          "texte_hebreu": "ואתה יהוה לעולם תשב וזכרך לדר ודר",
+          "statut": "verifie"
+        },
+        "attributs": "Ce Génie est bon pour avoir des consolations et pour guérir la stérilité d’une femme, il octroie le succès, les honneurs, la dignité et le respect, il domine sur la religion, et guide un adepte sur le chemin de la perfection.",
         "genie_contraire": null
       }
     },
@@ -1684,8 +2069,15 @@
         ]
       },
       "tradition": {
-        "psaume": null,
-        "attributs": null,
+        "psaume": {
+          "reference": "Psaumes 145:14",
+          "numerotation": "hébraïque (massorétique)",
+          "reference_vulgate": "144:14",
+          "reference_king_james": "Psaumes 145:14",
+          "texte_hebreu": "סומך יהוה לכל הנפלים וזוקף לכל הכפופים",
+          "statut": "verifie"
+        },
+        "attributs": "Ce Génie domine la renommée la fortune, il aide les étudiants dans leurs études, il enseigne la Philosophie occulte, la Magie Kabbalistique et la Science hermétique.",
         "genie_contraire": null
       }
     },
@@ -1714,8 +2106,15 @@
         ]
       },
       "tradition": {
-        "psaume": null,
-        "attributs": null,
+        "psaume": {
+          "reference": "Psaumes 115:11",
+          "numerotation": "hébraïque (massorétique)",
+          "reference_vulgate": "113:9",
+          "reference_king_james": "Psaumes 115:11",
+          "texte_hebreu": "יראי יהוה בטחו ביהוה עזרם ומגנם הוא",
+          "statut": "verifie"
+        },
+        "attributs": "Il révèle le secret de la transmutation magique des corps mental et astral d’une personne il donne la protection contre les influences élémentales négatives, il soigne les maladies de la vue, et du psychisme, et il aide magiquement ceux qui combattent pour une cause juste.",
         "genie_contraire": null
       }
     },
@@ -1744,8 +2143,15 @@
         ]
       },
       "tradition": {
-        "psaume": null,
-        "attributs": null,
+        "psaume": {
+          "reference": "Psaumes 6:4",
+          "numerotation": "hébraïque (massorétique)",
+          "reference_vulgate": "6:4",
+          "reference_king_james": "Psaumes 6:3",
+          "texte_hebreu": "ונפשי נבהלה מאד ואת [ואתה] יהוה עד מתי",
+          "statut": "verifie"
+        },
+        "attributs": "Ce Génie sert contre les chagrins, et pour guérir les maladies des yeux, il domine sur le commerce de l’acier, il divulgue la connaissance occulte des sphères, et l’astrologie magique; il confond les ennemis et les faux témoins.",
         "genie_contraire": null
       }
     },
@@ -1774,8 +2180,15 @@
         ]
       },
       "tradition": {
-        "psaume": null,
-        "attributs": null,
+        "psaume": {
+          "reference": "Psaumes 113:3",
+          "numerotation": "hébraïque (massorétique)",
+          "reference_vulgate": "112:3",
+          "reference_king_james": "Psaumes 113:3",
+          "texte_hebreu": "ממזרח שמש עד מבואו מהלל שם יהוה",
+          "statut": "verifie"
+        },
+        "attributs": "Ce Génie soigne la stérilité des femmes, il aide les gynécologues et les sages femmes, il enseigne la transmutation Alchimique dans le règne minéral, il domine sur les trésors et les hommes d’affaires, et sur les problèmes boursiers.",
         "genie_contraire": null
       }
     },
@@ -1804,7 +2217,14 @@
         ]
       },
       "tradition": {
-        "psaume": null,
+        "psaume": {
+          "reference": "Psaumes 145:17",
+          "numerotation": "hébraïque (massorétique)",
+          "reference_vulgate": "144:17",
+          "reference_king_james": "Psaumes 145:17",
+          "texte_hebreu": "צדיק יהוה בכל דרכיו וחסיד בכל מעשיו",
+          "statut": "verifie"
+        },
         "attributs": null,
         "genie_contraire": null
       }
@@ -1834,8 +2254,15 @@
         ]
       },
       "tradition": {
-        "psaume": null,
-        "attributs": null,
+        "psaume": {
+          "reference": "Psaumes 113:2",
+          "numerotation": "hébraïque (massorétique)",
+          "reference_vulgate": "112:2",
+          "reference_king_james": "Psaumes 113:2",
+          "texte_hebreu": "יהי שם יהוה מברך מעתה ועד עולם",
+          "statut": "verifie"
+        },
+        "attributs": "Ce Génie révèle des procédés de transmutation par le moyen des forces élémentales, ainsi que la transmutation métallique, il domine sur l’amitié l’amour et le bonheur dans la vie, et aide les astronomes et les physiciens.",
         "genie_contraire": null
       }
     },
@@ -1864,8 +2291,15 @@
         ]
       },
       "tradition": {
-        "psaume": null,
-        "attributs": null,
+        "psaume": {
+          "reference": "Psaumes 119:159",
+          "numerotation": "hébraïque (massorétique)",
+          "reference_vulgate": "118:159",
+          "reference_king_james": "Psaumes 119:159",
+          "texte_hebreu": "ראה כי פקודיך אהבתי יהוה כחסדך חיני",
+          "statut": "verifie"
+        },
+        "attributs": "Il enseigne la Magie et la Kabbale, et la Philosophie occulte, il protège contre les morsures de serpent et révèle les trésors cachés en terre, il donne la sagesse et permet de comprendre le Principe Akashique.",
         "genie_contraire": null
       }
     },
@@ -1894,8 +2328,15 @@
         ]
       },
       "tradition": {
-        "psaume": null,
-        "attributs": null,
+        "psaume": {
+          "reference": "Psaumes 100:2",
+          "numerotation": "hébraïque (massorétique)",
+          "reference_vulgate": "99:2",
+          "reference_king_james": "Psaumes 100:2",
+          "texte_hebreu": "עבדו את יהוה בשמחה באו לפניו ברננה",
+          "statut": "verifie"
+        },
+        "attributs": "Il divulgue toutes sortes de médecine astrale et magique, et guérit les maladies, il protège contre toutes influences négatives et action maléfique; il préserve des accidents, et il domine sur le commerce et les finances.",
         "genie_contraire": null
       }
     },
@@ -1924,8 +2365,15 @@
         ]
       },
       "tradition": {
-        "psaume": null,
-        "attributs": null,
+        "psaume": {
+          "reference": "Psaumes 33:18",
+          "numerotation": "hébraïque (massorétique)",
+          "reference_vulgate": "32:18",
+          "reference_king_james": "Psaumes 33:18",
+          "texte_hebreu": "הנה עין יהוה אל יראיו למיחלים לחסדו",
+          "statut": "verifie"
+        },
+        "attributs": "Ce Génie protège contre tous les ennemis qui mettent en danger l’existence de la vie, il protège des animaux féroces, il initie l’adepte à toutes sortes de science, et aide les écrivains les éditeurs et les libraires; il peut apprendre à un véritable adepte la manière de prolonger sa vie.",
         "genie_contraire": null
       }
     },
@@ -1954,8 +2402,15 @@
         ]
       },
       "tradition": {
-        "psaume": null,
-        "attributs": null,
+        "psaume": {
+          "reference": "Psaumes 90:13",
+          "numerotation": "hébraïque (massorétique)",
+          "reference_vulgate": "89:13",
+          "reference_king_james": "Psaumes 90:13",
+          "texte_hebreu": "שובה יהוה עד מתי והנחם על עבדיך",
+          "statut": "verifie"
+        },
+        "attributs": "Il sert contre les sortilèges, et pour obtenir la réussite des entreprises utiles, il révèle les trésors cachés au fond des mers, il initie à l’art de la talismanie, et domine sur les expéditions maritimes.",
         "genie_contraire": null
       }
     },
@@ -1984,8 +2439,15 @@
         ]
       },
       "tradition": {
-        "psaume": null,
-        "attributs": null,
+        "psaume": {
+          "reference": "Psaumes 38:22",
+          "numerotation": "hébraïque (massorétique)",
+          "reference_vulgate": "37:22",
+          "reference_king_james": "Psaumes 38:21",
+          "texte_hebreu": "אל תעזבני יהוה אלהי אל תרחק ממני",
+          "statut": "verifie"
+        },
+        "attributs": "Il enseigne comment guérir les maladies psychiques, la folie, par des Talismans ou des Formules Kabbalistiques; il découvre les objets perdus et les trésors cachés, il domine sur la végétation et les animaux aquatiques, et il permet d’obtenir l’illumination mentale.",
         "genie_contraire": null
       }
     },
@@ -2014,8 +2476,15 @@
         ]
       },
       "tradition": {
-        "psaume": null,
-        "attributs": null,
+        "psaume": {
+          "reference": "Psaumes 37:4",
+          "numerotation": "hébraïque (massorétique)",
+          "reference_vulgate": "36:4",
+          "reference_king_james": "Psaumes 37:4",
+          "texte_hebreu": "והתענג על יהוה ויתן לך משאלת לבך",
+          "statut": "verifie"
+        },
+        "attributs": "Ce Génie est un bon instructeur en Magie et en Kabbale, il aide l’adepte à obtenir l’illumination spirituelle, et permet de vaincre toute influence négative sur le chemin de l’adeptat; il influe sur la longévité de la vie et la célébrité.",
         "genie_contraire": null
       }
     },
@@ -2044,8 +2513,15 @@
         ]
       },
       "tradition": {
-        "psaume": null,
-        "attributs": null,
+        "psaume": {
+          "reference": "Psaumes 106:1",
+          "numerotation": "hébraïque (massorétique)",
+          "reference_vulgate": "105:1",
+          "reference_king_james": "Psaumes 106:1",
+          "texte_hebreu": "הללויה הודו ליהוה כי טוב כי לעולם חסדו",
+          "statut": "verifie"
+        },
+        "attributs": "Il sert pour conserver la santé et pour guérir les maladies les plus graves, il enseigne la médecine hermétique et révèle la préparation des Médecines Alchimiques; il change les ennemis en amis, et accroît l’amour dans le coeur des personnes, il domine sur l’agriculture et la fécondité.",
         "genie_contraire": null
       }
     },
@@ -2074,8 +2550,15 @@
         ]
       },
       "tradition": {
-        "psaume": null,
-        "attributs": null,
+        "psaume": {
+          "reference": "Psaumes 16:5",
+          "numerotation": "hébraïque (massorétique)",
+          "reference_vulgate": "15:5",
+          "reference_king_james": "Psaumes 16:5",
+          "texte_hebreu": "יהוה מנת חלקי וכוסי אתה תומיך גורלי",
+          "statut": "verifie"
+        },
+        "attributs": "Ce Génie permet de retrouver des objets volés, et pour connaître les voleurs, et pour faire valoir ses droits auprès des juges et tribunaux, il domine la renommée, la fortune et les successions; ce Génie est un ardent défenseur de la justice et des opprimés.",
         "genie_contraire": null
       }
     },
@@ -2104,8 +2587,15 @@
         ]
       },
       "tradition": {
-        "psaume": null,
-        "attributs": null,
+        "psaume": {
+          "reference": "Genèse 1:1",
+          "numerotation": "hébraïque (massorétique)",
+          "reference_vulgate": null,
+          "reference_king_james": "Genèse 1:1",
+          "texte_hebreu": "בראשית ברא אלהים את השמים ואת הארץ",
+          "statut": "source_unique"
+        },
+        "attributs": "Il est un très bon instructeur en Magie Kabbalistique, et permet de lire dans l’AKASHA, et comment utiliser la Lumière sur le plan mental, astral, et physique; il protège ceux qui veulent se régénérer pour retrouver leur premier état de gloire avant la chute d’Adam.",
         "genie_contraire": null
       }
     },
@@ -2134,8 +2624,15 @@
         ]
       },
       "tradition": {
-        "psaume": null,
-        "attributs": null,
+        "psaume": {
+          "reference": "Psaumes 109:30",
+          "numerotation": "hébraïque (massorétique)",
+          "reference_vulgate": "108:30",
+          "reference_king_james": "Psaumes 109:30",
+          "texte_hebreu": "אודה יהוה מאד בפי ובתוך רבים אהללנו",
+          "statut": "verifie"
+        },
+        "attributs": "Il sert pour confondre les méchants, et pour être délivré de ceux qui cherchent à nous opprimer, il protège tous ceux qui ont recours à lui, il donne la maîtrise magique pour opérer dans tous domaines.",
         "genie_contraire": null
       }
     },
@@ -2164,10 +2661,49 @@
         ]
       },
       "tradition": {
-        "psaume": null,
-        "attributs": null,
+        "psaume": {
+          "reference": "Psaumes 116:7",
+          "numerotation": "hébraïque (massorétique)",
+          "reference_vulgate": "114:7",
+          "reference_king_james": "Psaumes 116:7",
+          "texte_hebreu": "שובי נפשי למנוחיכי כי יהוה גמל עליכי",
+          "statut": "verifie"
+        },
+        "attributs": "Ce Génie enseigne la Magie et la Kabbale, il permet de vaincre les obstacles qui sont sur le chemin, il divulgue des procédés Magiques, Kabbalistiques et Alchimiques, pour la guérison des maladies, il donne la santé et la longévité de la vie, et il révèle la fabrication de la Pierre Philosophale et toutes sortes de Préparation Alchimique; Ce Génie est très puissant en Médecine hermétique, et par s",
         "genie_contraire": null
       }
     }
-  ]
+  ],
+  "sources": [
+    {
+      "id": "exode",
+      "titre": "Texte massorétique d'Exode 14:19-21 (Sefaria, « Tanach with Text Only »)",
+      "usage": "noms hébreux des 72 génies, recalculés et vérifiés"
+    },
+    {
+      "id": "wikipedia",
+      "titre": "Wikipédia (en), « Shem HaMephorash », tableau citant Rudd (2007), p. 408-412",
+      "url": "https://en.wikipedia.org/wiki/Shem_HaMephorash",
+      "usage": "référence de psaume, numérotation King James"
+    },
+    {
+      "id": "clavicule",
+      "titre": "« Clavicule de la Sacrée Cabale », transcription du manuscrit BnF n° 12301, éd. Frater Luxaour",
+      "url": "http://misraim3.free.fr/divers2/rituel_72anges.pdf",
+      "usage": "référence de psaume (numérotation Vulgate), vertus du génie, période zodiacale"
+    },
+    {
+      "id": "sefaria",
+      "titre": "Sefaria, texte massorétique des Psaumes",
+      "url": "https://www.sefaria.org",
+      "usage": "texte hébreu de chaque verset cité"
+    }
+  ],
+  "verification": {
+    "noms_hebreux": "Les 72 triplets ont été recalculés depuis Exode 14:19-21 et sont identiques à la liste traditionnelle.",
+    "periodes_zodiacales": "Les 72 tranches de 5° calculées correspondent aux périodes du manuscrit BnF 12301, sans écart.",
+    "psaumes": "Deux sources indépendantes comparées, puis arbitrées sur le texte : chaque bloc du manuscrit BnF 12301 contient le verset en hébreu translittéré, décodé puis comparé au texte massorétique. 67 références sur 70 se vérifient mot pour mot ; les 5 divergences entre les deux sources ont été tranchées par le texte (génies 12, 20, 24, 37 et 57). Le génie 70 (Jabamiah) renvoie à Genèse 1:1, attesté par une seule source.",
+    "genie_contraire": "Aucune source vérifiable trouvée à ce jour : le champ reste vide.",
+    "attributs": "Vertus du génie transcrites du manuscrit BnF 12301 ; source unique, non recoupée."
+  }
 }

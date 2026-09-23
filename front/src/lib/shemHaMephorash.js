@@ -31,7 +31,17 @@ export const genieRange = (n) => {
 
 export const genie = (n) => {
   const g = SHEM_72[n - 1];
-  return g ? { number: n, name: g.nom, hebrew: g.nom_hebreu, range: genieRange(n) } : null;
+  if (!g) return null;
+  const psalm = g.tradition?.psaume;
+  return {
+    number: n,
+    name: g.nom,
+    hebrew: g.nom_hebreu,
+    range: genieRange(n),
+    psalm: psalm?.statut === 'verifie' || psalm?.statut === 'source_unique' ? psalm.reference : null,
+    psalmStatus: psalm?.statut || null,
+    virtues: g.tradition?.attributs || null,
+  };
 };
 
 /** Les six génies qui régissent un signe (30° = 6 × 5°). */

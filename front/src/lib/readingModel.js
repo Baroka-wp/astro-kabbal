@@ -84,7 +84,15 @@ const repairGenie = (point, points = []) => {
   const q = point ? angelOfQuinary(point) : null;
   if (!q) return null;
   const g = genie(q.number);
-  return { nom: q.name, number: q.number, hebrew: g?.hebrew || '', degres: q.range, point: point.name };
+  return {
+    nom: q.name,
+    number: q.number,
+    hebrew: g?.hebrew || '',
+    degres: q.range,
+    psaume: g?.psalm || null,
+    vertus: g?.virtues || null,
+    point: point.name,
+  };
 };
 
 export const buildAspectReading = (sephirahName, link, points = []) => {

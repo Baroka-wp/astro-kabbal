@@ -2,6 +2,7 @@ import React, { Suspense, lazy, useCallback, useEffect, useMemo, useState } from
 import { Link } from 'react-router-dom';
 import { useAstroSession } from '../lib/AstroSessionContext';
 import { buildReading, buildSynthesis } from '../lib/readingModel';
+import { genie } from '../lib/shemHaMephorash';
 import { buildNatalDescription } from '../lib/natalDescription';
 import { localizeChartSvg } from '../lib/chartSvg';
 import SimpleMarkdown from '../components/SimpleMarkdown';
@@ -509,8 +510,8 @@ export default function ThemePage() {
             <span className="eyebrow">Anges</span>
             <h2 className="h2">Vos génies du Shem ha-Mephorash</h2>
             <p className="lead">
-              Chaque génie régit 5° du zodiaque. Voici, pour chacun de vos points, le génie qui régit son degré. Les
-              génies réparateurs de vos aspects figurent, eux, dans chaque chapitre de la lecture.
+              Chaque génie régit 5° du zodiaque. Voici, pour chacun de vos points, le génie qui régit son degré, avec
+              son psaume. Les génies réparateurs de vos aspects figurent, eux, dans chaque chapitre de la lecture.
             </p>
           </div>
           <div className="angel-cards">
@@ -528,7 +529,10 @@ export default function ThemePage() {
                     <h3 className="angel-card-name">
                       <span className="angel-card-n">{quinary.number}</span> {quinary.name}
                     </h3>
-                    <p className="angel-card-range">{quinary.range}</p>
+                    <p className="angel-card-range">
+                      {quinary.range}
+                      {genie(quinary.number)?.psalm ? ` · ${genie(quinary.number).psalm}` : ''}
+                    </p>
                   </>
                 ) : (
                   <p className="muted">Degré indisponible</p>

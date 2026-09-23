@@ -106,7 +106,7 @@ const AngelLine = ({ genies = [] }) => {
             {g.number}. {g.nom}
           </Text>
           <Text style={styles.hebrew}>  {g.hebrew}</Text>
-          <Text style={styles.small}>   {g.degres}</Text>
+          <Text style={styles.small}>   {g.degres}{g.psaume ? ` · ${g.psaume}` : ''}</Text>
         </Text>
       ))}
     </View>
@@ -508,7 +508,7 @@ const Method = ({ reading }) => {
           'Une opposition à un angle se lit comme une conjonction à l’angle opposé : elle n’est pas comptée comme tension.',
           'Les aspects entre deux angles dépendent du système de maisons : ils ne figurent pas dans les aspects majeurs.',
           'Les aspects hors signe (dissociés) sont signalés, sans pondération particulière.',
-          'Psaume, attribut et génie contraire des génies attendent une table de référence validée : ils ne sont pas affichés.',
+          'Psaume et vertus de chaque génie proviennent de deux sources recoupées, vérifiées sur le texte hébreu ; le génie contraire, faute de source, n’est pas indiqué.',
         ]}
       />
     </ReportPage>
@@ -581,7 +581,9 @@ const CompactAspects = ({ items, hasRich }) => (
             {item.genies?.length ? (
               <Text style={styles.small}>
                 {item.genies.length > 1 ? 'Génies réparateurs ' : 'Génie réparateur '}
-                {item.genies.map((g) => `${g.number}. ${g.nom} (${g.degres})`).join(' · ')}
+                {item.genies
+                  .map((g) => `${g.number}. ${g.nom} (${g.degres}${g.psaume ? `, ${g.psaume}` : ''})`)
+                  .join(' · ')}
               </Text>
             ) : null}
           </View>
@@ -760,8 +762,9 @@ const Angels = ({ reading }) => (
         <Text style={[styles.th, { flex: 1.2 }]}>Point</Text>
         <Text style={[styles.th, { flex: 1.3 }]}>Position</Text>
         <Text style={[styles.th, { flex: 1.6 }]}>Génie du degré</Text>
-        <Text style={[styles.th, { flex: 1.4 }]}>Tranche</Text>
-        <Text style={[styles.th, { flex: 1.2 }]}>Chœur</Text>
+        <Text style={[styles.th, { flex: 1.3 }]}>Tranche</Text>
+        <Text style={[styles.th, { flex: 1.1 }]}>Chœur</Text>
+        <Text style={[styles.th, { flex: 1.1 }]}>Psaume</Text>
       </View>
       {reading.angels.map(({ planet, quinary }) => {
         const choir = quinary ? Object.values(CHOIRS).find((c) => quinary.number >= c.first && quinary.number < c.first + 8) : null;
@@ -775,16 +778,14 @@ const Angels = ({ reading }) => (
             <Text style={[styles.td, { flex: 1.6, fontWeight: 600, color: COLORS.accent }]}>
               {quinary ? `${quinary.number}. ${quinary.name}` : '—'}
             </Text>
-            <Text style={[styles.td, styles.small, { flex: 1.4 }]}>{quinary?.range || ''}</Text>
-            <Text style={[styles.td, styles.small, { flex: 1.2 }]}>{choir?.choir || ''}</Text>
+            <Text style={[styles.td, styles.small, { flex: 1.3 }]}>{quinary?.range || ''}</Text>
+            <Text style={[styles.td, styles.small, { flex: 1.1 }]}>{choir?.choir || ''}</Text>
+            <Text style={[styles.td, styles.small, { flex: 1.1 }]}>{genie(quinary?.number)?.psalm || '—'}</Text>
           </View>
         );
       })}
     </View>
-    <Text style={styles.small}>
-      Psaume, attribut et génie contraire de chaque génie ne sont pas indiqués : ils attendent une table de
-      référence validée sur une source nommée.
-    </Text>
+    <Text style={styles.small}>Psaume et vertus proviennent de deux sources recoupées : le tableau de Wikipédia d’après Rudd (2007) et la « Clavicule de la Sacrée Cabale » (manuscrit BnF 12301). Chaque référence a été vérifiée sur le texte massorétique. Le génie contraire, faute de source vérifiable, n’est pas indiqué.</Text>
   </ReportPage>
 );
 

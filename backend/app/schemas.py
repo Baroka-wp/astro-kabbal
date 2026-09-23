@@ -24,10 +24,21 @@ class PlanetFactors(BaseModel):
   difficult_house: PlanetFactor
 
 
+class NatalPoint(BaseModel):
+  name: str
+  sign: Optional[str] = None
+  position: Optional[float] = None
+  absolute_degree: Optional[float] = None
+  house: Optional[int] = None
+  retrograde: bool = False
+
+
 class PlanetScore(BaseModel):
   class HardAspectLink(BaseModel):
     aspect: str
     target_planet: str
+    axis: Optional[str] = None
+    axis_points: List[str] = []
 
   name: str
   sign: Optional[str] = None
@@ -35,6 +46,7 @@ class PlanetScore(BaseModel):
   absolute_degree: Optional[float] = None
   house: Optional[int] = None
   dignity_status: str = "neutral"
+  retrograde: bool = False
   blocked_score: int
   factors: PlanetFactors
   hard_aspects: List[str] = []
@@ -64,6 +76,7 @@ class NatalAspect(BaseModel):
 class NatalAnalyzeResponse(BaseModel):
   profile: Dict[str, str]
   planets: List[PlanetScore]
+  points: List[NatalPoint] = []
   aspects: List[NatalAspect] = []
   blocked_score_by_planet: Dict[str, int]
   sephiroth_scores: List[SephirahScore]

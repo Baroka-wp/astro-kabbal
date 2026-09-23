@@ -16,6 +16,54 @@ except Exception:
   KerykeionChartSVG = None
 
 
+# Points supplémentaires impliqués dans les aspects (angles, nœuds, astéroïdes).
+EXTRA_POINTS_TO_TRACK = [
+  "chiron",
+  "mean_lilith",
+  "true_north_lunar_node",
+  "true_south_lunar_node",
+  "ascendant",
+  "medium_coeli",
+  "descendant",
+  "imum_coeli",
+]
+
+# Axes : chaque paire se lit comme un seul aspect.
+AXIS_PAIRS = {
+  "Ascendant": ("Descendant", "axe Ascendant–Descendant"),
+  "Descendant": ("Ascendant", "axe Ascendant–Descendant"),
+  "Medium_Coeli": ("Imum_Coeli", "axe MC–FC"),
+  "Imum_Coeli": ("Medium_Coeli", "axe MC–FC"),
+  "True_North_Lunar_Node": ("True_South_Lunar_Node", "axe nodal"),
+  "True_South_Lunar_Node": ("True_North_Lunar_Node", "axe nodal"),
+}
+
+
+def collapse_axis_links(links):
+  """
+  Un aspect à un angle ou à un nœud vaut pour tout l'axe :
+  - une opposition à une extrémité est une conjonction à l'autre : elle n'est pas retenue ;
+  - les autres aspects ne sont comptés qu'une fois par axe.
+  """
+  seen = set()
+  kept = []
+  for link in links:
+    target = link.get("target_planet")
+    aspect = link.get("aspect")
+    axis = AXIS_PAIRS.get(target)
+    if axis is None:
+      kept.append(link)
+      continue
+    if aspect == "opposition":
+      continue
+    key = (aspect, axis[1])
+    if key in seen:
+      continue
+    seen.add(key)
+    kept.append({**link, "axis": axis[1], "axis_points": [target, axis[0]]})
+  return kept
+
+
 PLANETS_TO_TRACK = [
   "Sun",
   "Moon",
@@ -312,6 +360,23 @@ def build_natal_payload(
     difficult_aspect_links_by_planet.setdefault(p1, []).append({"aspect": aid, "target_planet": p2})
     difficult_aspect_links_by_planet.setdefault(p2, []).append({"aspect": aid, "target_planet": p1})
 
+  points = []
+  for key in PLANETS_TO_TRACK + EXTRA_POINTS_TO_TRACK:
+    point = getattr(subject, key.lower(), None)
+    if point is None:
+      continue
+    degree_in_sign, absolute_degree = _extract_planet_degrees(point)
+    points.append(
+      {
+        "name": normalize_planet_name(getattr(point, "name", key)),
+        "sign": getattr(point, "sign", None),
+        "position": degree_in_sign,
+        "absolute_degree": absolute_degree,
+        "house": _parse_house_number(getattr(point, "house", 0)),
+        "retrograde": bool(getattr(point, "retrograde", False)),
+      }
+    )
+
   results = []
   for key in PLANETS_TO_TRACK:
     planet = getattr(subject, key.lower(), None)
@@ -328,8 +393,8 @@ def build_natal_payload(
         "absolute_degree": absolute_degree,
         "house": _parse_house_number(getattr(planet, "house", 0)),
         "dignity_status": classical_dignity(normalized_name, getattr(planet, "sign", None)),
-        "hard_aspects": difficult_aspects_by_planet.get(normalized_name, []),
-        "hard_aspect_links": difficult_aspect_links_by_planet.get(normalized_name, []),
+        "retrograde": bool(getattr(planet, "retrograde", False)),
+        "hard_aspect_links": collapse_axis_links(difficult_aspect_links_by_planet.get(normalized_name, [])),
       }
     )
 
@@ -351,6 +416,9 @@ def build_natal_payload(
         links_by_planet[p2].append({"aspect": aspect_name, "target_planet": p1})
     for item in results:
       item["hard_aspect_links"] = links_by_planet.get(item["name"], [])
+
+  for item in results:
+    item["hard_aspects"] = [link["aspect"] for link in item.get("hard_aspect_links", [])]
 
   if not results:
     raise RuntimeError("Aucune position planetaire calculee.")
@@ -374,4 +442,10 @@ def build_natal_payload(
       orb = None
     major_aspects.append({"p1": p1, "p2": p2, "aspect": aid, "orb": orb})
 
-  return {"planets": results, "aspects": major_aspects, "chart_svg": chart_svg, "analysis_mode": "live"}
+  return {
+    "planets": results,
+    "points": points,
+    "aspects": major_aspects,
+    "chart_svg": chart_svg,
+    "analysis_mode": "live",
+  }

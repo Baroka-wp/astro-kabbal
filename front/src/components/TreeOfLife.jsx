@@ -102,9 +102,9 @@ const TreeOfLife = ({
   };
 
   const ASPECT_GLYPHS = {
-    square: '□',
-    opposition: '☍',
-    quincunx: '⚻',
+    square: '90°',
+    opposition: '180°',
+    quincunx: '150°',
   };
 
   const ASPECT_LABELS = {
@@ -487,17 +487,17 @@ const TreeOfLife = ({
             </span>
             <span className="legend-item">
               <span className="legend-flow square" />
-              <span className="legend-symbol legend-symbol-square">□</span>
+              <span className="legend-symbol legend-symbol-square">90°</span>
               Carré
             </span>
             <span className="legend-item">
               <span className="legend-flow opposition" />
-              <span className="legend-symbol legend-symbol-opposition">☍</span>
+              <span className="legend-symbol legend-symbol-opposition">180°</span>
               Opposition
             </span>
             <span className="legend-item">
               <span className="legend-flow quincunx" />
-              <span className="legend-symbol legend-symbol-quincunx">⚻</span>
+              <span className="legend-symbol legend-symbol-quincunx">150°</span>
               Quinconce
             </span>
           </>

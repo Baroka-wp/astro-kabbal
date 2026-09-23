@@ -3,8 +3,8 @@ import { Link } from 'react-router-dom';
 import { useAstroSession } from '../lib/AstroSessionContext';
 import { buildReading, buildSynthesis } from '../lib/readingModel';
 import { buildNatalDescription } from '../lib/natalDescription';
+import { localizeChartSvg } from '../lib/chartSvg';
 import SimpleMarkdown from '../components/SimpleMarkdown';
-import { getRegleGeneraleAngeRemede } from '../lib/angelRemedes';
 import {
   aspectOf,
   formatBirthDate,
@@ -251,6 +251,10 @@ export default function ThemePage() {
             </div>
             <div className="card card-pad">
               <Dominants dominants={reading.dominants} />
+              <p className="dominants-note">
+                Soleil, Lune et Ascendant comptent double. La carte du ciel, plus bas, affiche ses propres
+                pourcentages, calculés sans pondération.
+              </p>
             </div>
           </div>
           <BigThree reading={reading} onOpenChapter={openChapter} />
@@ -291,6 +295,7 @@ export default function ThemePage() {
                     </p>
                     <p>{a.text}</p>
                     <p className="major-aspect-advice">{a.advice}</p>
+                    {a.dissociated && <p className="major-aspect-note">{a.dissociatedNote}</p>}
                     {a.tree && <p className="major-aspect-tree">{a.tree}</p>}
                   </div>
                 </li>
@@ -458,7 +463,10 @@ export default function ThemePage() {
                       <td>
                         <span className="glyph pos-sign-glyph">{sign.glyph}</span> {sign.name}
                       </td>
-                      <td className="num">{formatDegree(p.position)}</td>
+                      <td className="num">
+                        {formatDegree(p.position)}
+                        {p.retrograde ? <span className="pos-retro" title="Rétrograde"> R</span> : null}
+                      </td>
                       <td className="num">{p.house || '—'}</td>
                       <td>{DIGNITY_LABELS[p.dignity_status] || '—'}</td>
                       <td>
@@ -500,10 +508,13 @@ export default function ThemePage() {
           <div className="section-head">
             <span className="eyebrow">Anges</span>
             <h2 className="h2">Vos génies du Shem ha-Mephorash</h2>
-            <p className="lead">{getRegleGeneraleAngeRemede()}</p>
+            <p className="lead">
+              Chaque génie régit 5° du zodiaque. Voici, pour chacun de vos points, le génie qui régit son degré. Les
+              génies réparateurs de vos aspects figurent, eux, dans chaque chapitre de la lecture.
+            </p>
           </div>
           <div className="angel-cards">
-            {reading.angels.map(({ planet, quinary, degree, sephirah }) => (
+            {reading.angels.map(({ planet, quinary, sephirah }) => (
               <article key={planet.name} className="angel-card">
                 <p className="angel-card-planet">
                   <span className="glyph">{PLANET_GLYPHS[planet.name] || '·'}</span> {planetLabel(planet.name)}
@@ -523,12 +534,7 @@ export default function ThemePage() {
                   <p className="muted">Degré indisponible</p>
                 )}
                 <p className="angel-card-foot">
-                  {degree ? (
-                    <>
-                      Ange du degré : <strong>{degree.name}</strong>
-                    </>
-                  ) : null}
-                  {sephirah ? <span className="muted"> · {sephirah.name}</span> : null}
+                  {sephirah ? <span className="muted">{sephirah.name}</span> : null}
                 </p>
               </article>
             ))}
@@ -543,7 +549,14 @@ export default function ThemePage() {
             <h2 className="h2">Votre thème natal</h2>
           </div>
           {analysis?.chart_svg ? (
-            <div className="card chart-card" dangerouslySetInnerHTML={{ __html: analysis.chart_svg }} />
+            <div
+              className="card chart-card"
+              dangerouslySetInnerHTML={{
+                __html: localizeChartSvg(analysis.chart_svg, {
+                  title: `Thème natal · ${formatBirthDate(profile.birth_date)}`,
+                }),
+              }}
+            />
           ) : (
             <p className="muted">La carte n’a pas été conservée. Recalculez votre thème pour l’afficher.</p>
           )}

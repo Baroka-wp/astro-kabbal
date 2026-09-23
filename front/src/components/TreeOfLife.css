@@ -300,18 +300,24 @@
   stroke: #c46fa5;
   color: #c46fa5;
   opacity: 0.95;
+  stroke-linecap: butt;
+  stroke-dasharray: 16 12;
 }
 
 .path-edge.path-edge-aspect-opposition {
   stroke: #c14e97;
   color: #c14e97;
   opacity: 0.95;
+  stroke-linecap: butt;
+  stroke-dasharray: 16 12;
 }
 
 .path-edge.path-edge-aspect-quincunx {
   stroke: #a39ab2;
   color: #a39ab2;
   opacity: 0.95;
+  stroke-linecap: butt;
+  stroke-dasharray: 16 12;
 }
 
 .astro-flow {
@@ -376,6 +382,12 @@
 
 .astro-flow-badge-quincunx {
   stroke: #a39ab2;
+}
+
+.legend-symbol,
+.astro-flow-symbol,
+.path-tag .path-tag-aspect-symbol {
+  font-family: 'Noto Sans Symbols', 'Apple Symbols', 'Segoe UI Symbol', sans-serif;
 }
 
 .astro-flow-symbol {
@@ -492,8 +504,9 @@
 }
 
 .path-tag .path-tag-aspect-symbol {
-  font-size: 11px;
-  font-weight: 900;
+  font-size: 8.5px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
 }
 
 .path-tag.path-tag-aspect-square rect {

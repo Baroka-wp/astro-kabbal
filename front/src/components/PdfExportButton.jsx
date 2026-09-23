@@ -8,6 +8,8 @@ import pathsData from '../data/pathsData.json';
 import { buildReading } from '../lib/readingModel';
 import { buildNatalDescription } from '../lib/natalDescription';
 import { captureTreeOfLifePng, captureNatalChartPng } from '../lib/svgToImage';
+import { localizeChartSvg } from '../lib/chartSvg';
+import { formatBirthDate } from '../lib/astroFormat';
 
 function buildFilename(profile) {
   const date = profile?.birth_date || 'lecture';
@@ -38,7 +40,11 @@ const PdfExportButton = ({ analysis, className = 'btn btn-primary' }) => {
       const svg = treeHostRef.current?.querySelector('.tree-svg') || null;
       const [treeImage, chartImage] = await Promise.all([
         captureTreeOfLifePng({ svg }).catch(() => null),
-        captureNatalChartPng(analysis?.chart_svg).catch(() => null),
+        captureNatalChartPng(
+          localizeChartSvg(analysis?.chart_svg, {
+            title: `Thème natal · ${formatBirthDate(analysis?.profile?.birth_date)}`,
+          })
+        ).catch(() => null),
       ]);
 
       setStatus('generating');

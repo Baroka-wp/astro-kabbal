@@ -203,9 +203,10 @@ const PathDetail = ({ path, onBack, selectedDirection = 'descending' }) => {
                 {q.translation ? <span className="muted"> ({q.translation})</span> : null}
               </p>
               {q.mechanism && <p>{q.mechanism}</p>}
-              {q.source && <p className="path-shadow-source">{q.source}</p>}
+
             </div>
           ))}
+          <p className="path-shadow-source">Table des correspondances : tradition hermétique occidentale (Golden Dawn, Crowley). Les sources rabbiniques citées traitent de la notion d’écorce, non de cette attribution.</p>
         </section>
       )}
     </article>

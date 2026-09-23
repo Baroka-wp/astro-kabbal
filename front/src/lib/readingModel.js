@@ -13,12 +13,10 @@ import {
   getRichSephirahData,
   getRichAspectInterpretation,
 } from './kabbalisticInterpreter';
-import { getAngelRemedeEntry } from './angelRemedes';
 import { genie } from './shemHaMephorash';
 import { qliphahOf } from './tikkoun';
 import {
   angelOfQuinary,
-  angelOfDegree,
   computeDominants,
   findPlanet,
   levelOf,
@@ -77,60 +75,48 @@ const describeFactors = (planet) => {
   return out;
 };
 
-const angelKey = (name) =>
-  String(name || '')
-    .toLowerCase()
-    .normalize('NFD')
-    .replace(/[^a-z]/g, '')
-    .replace(/h/g, '');
-
 /**
- * Génie réparateur d'un aspect (règle Kabaleb) : le génie du Shem ha-Mephorash qui régit
- * les 5° où se trouve la planète en aspect. Le psaume et le rituel répertoriés ne sont
- * repris que si ce génie est bien celui de la fiche de correspondance.
+ * Génie réparateur d'un aspect : celui qui régit les 5° où se trouve le point en aspect
+ * (planète, angle ou nœud). Aucune valeur n'est lue dans une table d'interprétation.
+ * Psaume, sentier et rituel ne sont pas affichés tant qu'une table source n'est pas validée.
  */
-const repairGenie = (otherPlanet, dataAngel) => {
-  const q = otherPlanet ? angelOfQuinary(otherPlanet) : null;
-  if (!q) return dataAngel || null;
-  const same = dataAngel && angelKey(dataAngel.nom) === angelKey(q.name);
-  return {
-    nom: q.name,
-    number: q.number,
-    hebrew: genie(q.number)?.hebrew || '',
-    degres: q.range,
-    psaume: same ? dataAngel.psaume : null,
-    sentier: same ? dataAngel.sentier : null,
-    rituel: same ? dataAngel.rituel : null,
-  };
+const repairGenie = (point, points = []) => {
+  const q = point ? angelOfQuinary(point) : null;
+  if (!q) return null;
+  const g = genie(q.number);
+  return { nom: q.name, number: q.number, hebrew: g?.hebrew || '', degres: q.range, point: point.name };
 };
 
-export const buildAspectReading = (sephirahName, link, planets = []) => {
+export const buildAspectReading = (sephirahName, link, points = []) => {
   const rich = getRichAspectInterpretation({
-    sephirahName,
-    aspect: link.aspect,
-    otherPlanet: link.target_planet,
-  });
-  const angelEntry = getAngelRemedeEntry({
     sephirahName,
     aspect: link.aspect,
     otherPlanet: link.target_planet,
   });
   const asp = aspectOf(link.aspect);
   const theme = PLANET_THEMES[link.target_planet];
+  const target = findPlanet(points, link.target_planet);
+  const targetLabel = link.axis || planetLabel(link.target_planet);
   const fallbackText = rich
     ? ''
-    : `${sephirahName} reçoit un${asp.label === 'Opposition' ? 'e' : ''} ${asp.label.toLowerCase()} de ${planetLabel(
-        link.target_planet
-      )}${theme ? ` (${theme})` : ''} : ${ASPECT_NATURES[link.aspect] || 'une tension'}. Les signes de blocage de la sphère s’en trouvent réveillés, colorés par cette planète.`;
+    : `${sephirahName} reçoit un${asp.label === 'Opposition' ? 'e' : ''} ${asp.label.toLowerCase()} de ${targetLabel}${
+        theme && !link.axis ? ` (${theme})` : ''
+      } : ${ASPECT_NATURES[link.aspect] || 'une tension'}. Les signes de blocage de la sphère s’en trouvent réveillés.`;
+  const axisTargets = (link.axis_points || []).map((name) => findPlanet(points, name)).filter(Boolean);
+  const genies = (axisTargets.length ? axisTargets : [target])
+    .map((point) => repairGenie(point, points))
+    .filter(Boolean);
   return {
     key: `${link.aspect}-${link.target_planet}`,
     aspect: link.aspect,
     other: link.target_planet,
-    otherLabel: planetLabel(link.target_planet),
-    otherMeaning: theme || '',
+    otherLabel: targetLabel,
+    axis: link.axis || '',
+    otherMeaning: link.axis ? '' : theme || '',
     rich,
     fallbackText,
-    angel: repairGenie(findPlanet(planets, link.target_planet), angelEntry?.ange_remede),
+    angel: genies[0] || null,
+    genies,
   };
 };
 
@@ -149,7 +135,7 @@ const connectedPathsOf = (sephirahId) =>
     (p) => p?.connections?.from_number === sephirahId || p?.connections?.to_number === sephirahId
   );
 
-export const buildChapter = (sephirah, score, planets) => {
+export const buildChapter = (sephirah, score, planets, points = planets) => {
   const planet = score ? findPlanet(planets, score.primary_planet) : null;
   const isTense = Boolean(
     score && (score.has_hard_aspects || score.weak_dignity || ['modere', 'eleve'].includes(score.level))
@@ -182,7 +168,7 @@ export const buildChapter = (sephirah, score, planets) => {
     factors: describeFactors(planet),
     essence,
     blockedSigns,
-    aspects: uniqueLinks(planet?.hard_aspect_links).map((link) => buildAspectReading(sephirah.name, link, planets)),
+    aspects: uniqueLinks(planet?.hard_aspect_links).map((link) => buildAspectReading(sephirah.name, link, points)),
     practice: {
       meditation: pickDirectionalOnce(sephirah.meditation),
       message: pickDirectionalOnce(sephirah.angel_message),
@@ -243,7 +229,8 @@ export function buildReading(analysis) {
   const sephirahIdByPlanet = Object.fromEntries(scores.map((s) => [s.primary_planet, s.sephirah_id]));
   const sephiroth = sephirothData?.sephiroth || [];
 
-  const chapters = sephiroth.map((s) => buildChapter(s, scoreById[s.id], planets));
+  const points = [...planets, ...(analysis.points || []).filter((pt) => !planets.some((p) => p.name === pt.name))];
+  const chapters = sephiroth.map((s) => buildChapter(s, scoreById[s.id], planets, points));
   const byCharge = [...chapters].sort((a, b) => (b.score || 0) - (a.score || 0) || a.id - b.id);
 
   const chapterById = Object.fromEntries(chapters.map((c) => [c.id, c]));
@@ -256,7 +243,6 @@ export function buildReading(analysis) {
   const angels = planets.map((planet) => ({
     planet,
     quinary: angelOfQuinary(planet),
-    degree: angelOfDegree(planet),
     sephirah: sephirahIdByPlanet[planet.name] ? chapterById[sephirahIdByPlanet[planet.name]] : null,
   }));
 
@@ -268,6 +254,7 @@ export function buildReading(analysis) {
     chapters,
     tense: byCharge.filter((c) => c.isTense),
     supports: byCharge.filter((c) => !c.isTense),
+    points,
     flows: buildAspectFlows(analysis),
     angels,
     sephirahIdByPlanet,

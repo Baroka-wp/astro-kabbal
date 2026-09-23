@@ -7,7 +7,8 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "start": "vite preview --host 0.0.0.0 --port ${PORT:-4173}"
+    "start": "vite preview --host 0.0.0.0 --port ${PORT:-4173}",
+    "test:acceptance": "vite-node tests/acceptance.mjs"
   },
   "dependencies": {
     "@fontsource/cinzel": "^5.2.8",
@@ -25,6 +26,7 @@
   },
   "devDependencies": {
     "@vitejs/plugin-react": "latest",
-    "vite": "latest"
+    "vite": "latest",
+    "vite-node": "^3.2.4"
   }
 }

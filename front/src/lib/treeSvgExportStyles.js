@@ -12,9 +12,9 @@ export const TREE_SVG_EXPORT_INLINE_CSS = `
 .tree-path-group .path-edge { opacity: 0.62; }
 .path-edge.hovered-edge, .path-edge.selected-edge { stroke-width: 20; opacity: 1; }
 .path-edge.selected-path { stroke: #f0d5e6; opacity: 1; }
-.path-edge.path-edge-aspect-square { stroke: #c46fa5; opacity: 0.95; }
-.path-edge.path-edge-aspect-opposition { stroke: #c14e97; opacity: 0.95; }
-.path-edge.path-edge-aspect-quincunx { stroke: #a39ab2; opacity: 0.95; }
+.path-edge.path-edge-aspect-square { stroke: #c46fa5; opacity: 0.95; stroke-linecap: butt; stroke-dasharray: 16 12; }
+.path-edge.path-edge-aspect-opposition { stroke: #c14e97; opacity: 0.95; stroke-linecap: butt; stroke-dasharray: 16 12; }
+.path-edge.path-edge-aspect-quincunx { stroke: #a39ab2; opacity: 0.95; stroke-linecap: butt; stroke-dasharray: 16 12; }
 .astro-flow { fill: none; stroke-width: 3.2; stroke-linecap: round; stroke-linejoin: round; opacity: 0.9; pointer-events: none; }
 .astro-flow-hitbox { fill: none; stroke: transparent; stroke-width: 18; pointer-events: none; }
 .astro-flow-square { stroke: #c46fa5; stroke-dasharray: 9 6; }
@@ -24,6 +24,7 @@ export const TREE_SVG_EXPORT_INLINE_CSS = `
 .astro-flow-badge-square { stroke: #c46fa5; }
 .astro-flow-badge-opposition { stroke: #c14e97; }
 .astro-flow-badge-quincunx { stroke: #a39ab2; }
+.astro-flow-symbol, .path-tag .path-tag-aspect-symbol { font-family: 'Noto Sans Symbols', 'Apple Symbols', 'Segoe UI Symbol', sans-serif; }
 .astro-flow-symbol { font-size: 13px; font-weight: 800; pointer-events: none; }
 .astro-flow-symbol-square { fill: #c46fa5; }
 .astro-flow-symbol-opposition { fill: #c14e97; }

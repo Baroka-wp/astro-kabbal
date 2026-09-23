@@ -18,6 +18,20 @@ export const SIGNS = {
   Pis: { name: 'Poissons', glyph: '♓', base: 330, element: 'Eau', mode: 'Mutable', keywords: 'compassion, rêve, dissolution' },
 };
 
+/** Graphie unique des dix Sephiroth, utilisée partout. */
+export const SEPHIRAH_NAMES = [
+  'Keter',
+  'Chokmah',
+  'Binah',
+  'Chesed',
+  'Geburah',
+  'Tiferet',
+  'Netzach',
+  'Hod',
+  'Yesod',
+  'Malkuth',
+];
+
 export const SIGN_ORDER = ['Ari', 'Tau', 'Gem', 'Can', 'Leo', 'Vir', 'Lib', 'Sco', 'Sag', 'Cap', 'Aqu', 'Pis'];
 
 export const PLANET_GLYPHS = {
@@ -131,14 +145,6 @@ export const angelOfQuinary = (planet) => {
     name: ANGELS_72[number - 1],
     range: `${start}°–${start + 5}° ${SIGNS[signCode]?.name || ''}`.trim(),
   };
-};
-
-/** Ange du degré (cycle de 72 sur le degré absolu) — utilisé par le biorythme. */
-export const angelOfDegree = (planet) => {
-  const abs = absoluteDegreeOf(planet);
-  if (abs === null) return null;
-  const number = Math.floor(abs % 72) + 1;
-  return { number, name: ANGELS_72[number - 1] };
 };
 
 /**

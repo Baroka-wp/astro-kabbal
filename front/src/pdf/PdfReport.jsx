@@ -5,7 +5,7 @@ import { styles, COLORS, TONE } from './pdfStyles';
 import PdfMarkdown from './PdfMarkdown';
 import { buildSynthesis } from '../lib/readingModel';
 import { CHOIRS, genie } from '../lib/shemHaMephorash';
-import { getRegleGeneraleAngeRemede } from '../lib/angelRemedes';
+import { buildBiorythmeRows } from '../lib/biorythme';
 import {
   aspectOf,
   formatBirthDate,
@@ -14,74 +14,20 @@ import {
   planetLabel,
   signOf,
   DIGNITY_LABELS,
-  ANGELS_72,
-  SIGN_ORDER,
-  SIGNS,
 } from '../lib/astroFormat';
 
 /* ==========================================================================
-   Biorythme : seules les dates clés (jours marqués d'une Sephirah) vont au PDF.
+   Biorythme : seules les dates clés (rangs qui tombent sur un aspect exact).
    Le tableau complet des 365 jours reste consultable dans l'application.
    ========================================================================== */
 
 /* Le prime (′) n'existe pas dans les polices embarquées : apostrophe droite dans le PDF. */
 const formatDegree = (v) => formatDegreeUi(v).replace('′', "'");
 
-const BIORYTHM_RONDES = ['Feu', 'Eau', 'Air', 'Terre', 'Quintes'];
-const BIORYTHM_EXACT_BY_COL72 = {
-  0: { sephirah: 'Keter', aspect: 'Conjonction' },
-  6: { sephirah: 'Hochmah', aspect: 'Semi-sextile' },
-  9: { sephirah: 'Binah', aspect: 'Semi-carré' },
-  12: { sephirah: 'Hesed', aspect: 'Sextile' },
-  18: { sephirah: 'Gueburah', aspect: 'Carré' },
-  21: { sephirah: 'Tiphereth', aspect: 'Quadri-trigone' },
-  24: { sephirah: 'Netzah', aspect: 'Trigone' },
-  27: { sephirah: 'Hod', aspect: 'Sesqui-carré' },
-  30: { sephirah: 'Yesod', aspect: 'Quinconce' },
-  35: { sephirah: 'Malkuth', aspect: 'Opposition' },
-  41: { sephirah: 'Yesod', aspect: 'Quinconce' },
-  44: { sephirah: 'Hod', aspect: 'Sesqui-carré' },
-  47: { sephirah: 'Netzah', aspect: 'Trigone' },
-  50: { sephirah: 'Tiphereth', aspect: 'Quadri-trigone' },
-  53: { sephirah: 'Gueburah', aspect: 'Carré' },
-  59: { sephirah: 'Hesed', aspect: 'Sextile' },
-  62: { sephirah: 'Binah', aspect: 'Semi-carré' },
-  65: { sephirah: 'Hochmah', aspect: 'Semi-sextile' },
-  71: { sephirah: 'Keter', aspect: 'Conjonction' },
-};
-
 const parseIsoDate = (iso) => {
   if (!iso || !/^\d{4}-\d{2}-\d{2}$/.test(iso)) return null;
   const [y, m, d] = iso.split('-').map(Number);
   return new Date(y, m - 1, d);
-};
-
-const buildKeyDays = (reading) => {
-  const sun = reading.planets.find((p) => p?.name === 'Soleil');
-  const signIdx = SIGN_ORDER.indexOf(sun?.sign);
-  if (!sun || signIdx < 0) return [];
-  const birthDate = parseIsoDate(reading.profile?.birth_date) || new Date();
-  const natalDegree = Math.min(30, Math.max(1, Math.round(Number(sun.position) || 1)));
-  const natalAbsIdx = SIGNS[SIGN_ORDER[signIdx]].base + (natalDegree - 1);
-  const rows = [];
-  for (let i = 0; i < 365; i += 1) {
-    const col72 = i % 72;
-    const exact = BIORYTHM_EXACT_BY_COL72[col72];
-    if (!exact) continue;
-    const date = new Date(birthDate);
-    date.setDate(birthDate.getDate() + i);
-    const abs = (natalAbsIdx + i) % 360;
-    rows.push({
-      key: i,
-      date: date.toLocaleDateString('fr-FR', { day: '2-digit', month: 'long' }),
-      ronde: BIORYTHM_RONDES[Math.floor(i / 72)],
-      angel: `${col72 + 1}. ${ANGELS_72[col72]}`,
-      sign: `${SIGNS[SIGN_ORDER[Math.floor(abs / 30)]].name} ${(abs % 30) + 1}°`,
-      sephirah: exact.sephirah,
-      aspect: exact.aspect,
-    });
-  }
-  return rows;
 };
 
 /* ==========================================================================
@@ -147,21 +93,22 @@ const Bar = ({ pct, strong }) => (
   </View>
 );
 
-const AngelLine = ({ angel }) => {
-  if (!angel) return null;
-  const meta = [angel.degres, angel.psaume && `Psaume ${angel.psaume}`, angel.sentier && `Sentier ${angel.sentier}`]
-    .filter(Boolean)
-    .join('  ·  ');
+const AngelLine = ({ genies = [] }) => {
+  if (!genies.length) return null;
   return (
     <View style={[styles.box, { backgroundColor: COLORS.accentSoft, marginTop: 8 }]} wrap={false}>
-      <Text>
-        <Text style={styles.label}>Génie réparateur   </Text>
-        <Text style={{ fontWeight: 600, fontSize: 11, color: COLORS.accent }}>
-          {angel.nom}
-        </Text>
+      <Text style={styles.label}>
+        {genies.length > 1 ? 'Génies réparateurs (les deux extrémités de l’axe)' : 'Génie réparateur'}
       </Text>
-      {meta ? <Text style={[styles.small, { marginTop: 1 }]}>{meta}</Text> : null}
-      {angel.rituel ? <Text style={[styles.italic, { marginTop: 4 }]}>{angel.rituel}</Text> : null}
+      {genies.map((g) => (
+        <Text key={g.number}>
+          <Text style={{ fontWeight: 600, fontSize: 11, color: COLORS.accent }}>
+            {g.number}. {g.nom}
+          </Text>
+          <Text style={styles.hebrew}>  {g.hebrew}</Text>
+          <Text style={styles.small}>   {g.degres}</Text>
+        </Text>
+      ))}
     </View>
   );
 };
@@ -245,7 +192,7 @@ const Contents = ({ profile, entries }) => (
   </ReportPage>
 );
 
-const Essentials = ({ reading }) => {
+export const Essentials = ({ reading }) => {
   const { dominants } = reading;
   const ranked = [...reading.tense, ...reading.supports];
   return (
@@ -303,6 +250,11 @@ const Essentials = ({ reading }) => {
         ))}
       </View>
 
+      <Text style={styles.small}>
+        Soleil, Lune et Ascendant comptent double dans cette répartition. La carte du ciel affiche ses propres
+        pourcentages, calculés sans pondération : ils ne sont pas repris ici.
+      </Text>
+
       <Text style={[styles.h2, { marginTop: 12 }]} minPresenceAhead={120}>
         Votre Arbre en un coup d’œil
       </Text>
@@ -326,7 +278,7 @@ const Essentials = ({ reading }) => {
             </Text>
             <Text style={[styles.td, { flex: 0.9 }]}>{c.aspects.length || '—'}</Text>
             <View style={{ width: 86 }}>
-              {c.score !== null ? <Chip tone={c.level.tone}>{c.level.label}</Chip> : null}
+              <Chip tone={c.level.tone}>{c.score !== null ? c.level.label : '—'}</Chip>
             </View>
           </View>
         ))}
@@ -373,6 +325,7 @@ const AstralPortrait = ({ reading, description }) => (
               </Text>
               <Text>{a.text}</Text>
               <Text style={{ color: COLORS.ink }}>{a.advice}</Text>
+              {a.dissociated ? <Text style={styles.small}>{a.dissociatedNote}</Text> : null}
               {a.tree ? <Text style={[styles.small, { color: COLORS.accent }]}>{a.tree}</Text> : null}
             </View>
           </View>
@@ -410,7 +363,7 @@ const Method = ({ reading }) => {
   let example = null;
   reading.tense.some((c) =>
     c.aspects.some((a) => {
-      const other = reading.planets.find((p) => p.name === a.other);
+      const other = (reading.points || reading.planets).find((p) => p.name === a.other);
       if (a.angel?.number && other) {
         example = { chapter: c, aspect: a, other, g: genie(a.angel.number) };
         return true;
@@ -450,7 +403,7 @@ const Method = ({ reading }) => {
             <Text style={[styles.td, { flex: 1 }]}>{c.planetName ? planetLabel(c.planetName) : '—'}</Text>
             <Text style={[styles.td, { flex: 1.6 }]}>
               {c.planet
-                ? `${signOf(c.planet.sign).name} ${formatDegree(c.planet.position)} · maison ${c.planet.house || '—'}`
+                ? `${signOf(c.planet.sign).name} ${formatDegree(c.planet.position)}${c.planet.retrograde ? ' R' : ''} · maison ${c.planet.house || '—'}`
                 : 'Pas de position propre : Malkuth reçoit'}
             </Text>
           </View>
@@ -529,8 +482,8 @@ const Method = ({ reading }) => {
         <View style={styles.box} wrap={false}>
           <Label>Exemple dans votre thème</Label>
           <Text>
-            {example.chapter.name} ({planetLabel(example.chapter.planetName)}) reçoit un{' '}
-            {aspectOf(example.aspect.aspect).label.toLowerCase()} de {planetLabel(example.other.name)}.{' '}
+            {example.chapter.name} ({planetLabel(example.chapter.planetName)}) reçoit un{aspectOf(example.aspect.aspect).label === 'Opposition' ? 'e' : ''}{' '}
+            {aspectOf(example.aspect.aspect).label.toLowerCase()} de {example.aspect.otherLabel}.{' '}
             {planetLabel(example.other.name)} est à {formatDegree(example.other.position)}{' '}
             {signOf(example.other.sign).name} : ce degré tombe dans la tranche {example.g.range}, régie par le génie n°{' '}
             {example.g.number}, <Text style={styles.bold}>{example.g.name}</Text>{' '}
@@ -540,11 +493,24 @@ const Method = ({ reading }) => {
         </View>
       )}
       <Text style={styles.p}>
-        Deux autres génies apparaissent dans votre lecture : le <Text style={styles.bold}>génie de chaque planète</Text>,
-        qui régit le degré où elle se trouve (partie « Vos génies »), et le{' '}
-        <Text style={styles.bold}>génie du jour</Text> du biorythme, qui avance d’un nom par jour à partir du degré de
-        votre Soleil natal.
+        La partie « Vos génies » donne aussi, pour chacun de vos points, le{' '}
+        <Text style={styles.bold}>génie qui régit son degré</Text>. Le{' '}
+        <Text style={styles.bold}>biorythme</Text>, lui, suit un autre principe : le cycle commence par Vehuiah le jour
+        de votre anniversaire et avance d’un génie par jour, chaque génie valant un arc de 5° depuis votre Soleil
+        natal.
       </Text>
+
+      <MethodStep n="4" title="Conventions retenues" />
+      <Bullets
+        items={[
+          'Maisons Placidus strict : une planète juste avant un angle reste dans la maison précédente (pas de règle des 5°).',
+          'Les angles et les nœuds vont par paires : un aspect à l’un vaut pour l’axe entier et n’est compté qu’une fois.',
+          'Une opposition à un angle se lit comme une conjonction à l’angle opposé : elle n’est pas comptée comme tension.',
+          'Les aspects entre deux angles dépendent du système de maisons : ils ne figurent pas dans les aspects majeurs.',
+          'Les aspects hors signe (dissociés) sont signalés, sans pondération particulière.',
+          'Psaume, attribut et génie contraire des génies attendent une table de référence validée : ils ne sont pas affichés.',
+        ]}
+      />
     </ReportPage>
   );
 };
@@ -572,7 +538,7 @@ const RichAspect = ({ item }) => {
     ['Le nœud', item.rich.probleme],
     ['Effet sur l’Arbre', item.rich.resultat_kabalistique],
     ['Signes', item.rich.symptomes],
-    ['Dérive extrême', item.rich.pathologie],
+    ['Si la tension s’installe', item.rich.pathologie],
   ].filter(([, v]) => v);
   return (
     <View style={{ borderLeftWidth: 1.2, borderLeftColor: color, paddingLeft: 12, marginTop: 10 }}>
@@ -591,7 +557,7 @@ const RichAspect = ({ item }) => {
           <PdfMarkdown source={value} style={{ marginBottom: 0 }} />
         </View>
       ))}
-      <AngelLine angel={item.angel} />
+      <AngelLine genies={item.genies} />
     </View>
   );
 };
@@ -612,12 +578,10 @@ const CompactAspects = ({ items, hasRich }) => (
               {asp.label} avec {item.otherLabel}
               {item.otherMeaning ? <Text style={[styles.italic, styles.muted]}> · {item.otherMeaning}</Text> : null}
             </Text>
-            {item.angel ? (
+            {item.genies?.length ? (
               <Text style={styles.small}>
-                Génie réparateur {item.angel.nom}
-                {item.angel.degres ? ` · ${item.angel.degres}` : ''}
-                {item.angel.psaume ? ` · Psaume ${item.angel.psaume}` : ''}
-                {item.angel.rituel ? ` · ${item.angel.rituel}` : ''}
+                {item.genies.length > 1 ? 'Génies réparateurs ' : 'Génie réparateur '}
+                {item.genies.map((g) => `${g.number}. ${g.nom} (${g.degres})`).join(' · ')}
               </Text>
             ) : null}
           </View>
@@ -678,6 +642,11 @@ const WorkChapter = ({ chapter, index, total, profile }) => {
           <Bullets items={chapter.blockedSigns} />
         </View>
       )}
+
+      <Text style={styles.small}>
+        Si l’une de ces difficultés vous pèse durablement, parlez-en à un professionnel de santé : cette lecture ne
+        remplace pas un accompagnement.
+      </Text>
 
       {chapter.aspects.length > 0 && (
         <View>
@@ -782,63 +751,77 @@ const Angels = ({ reading }) => (
   <ReportPage profile={reading.profile} id="anges">
     <Text style={styles.part}>VI · Vos génies</Text>
     <Text style={styles.h1}>Les génies du Shem ha-Mephorash</Text>
-    <Text style={styles.lead}>{getRegleGeneraleAngeRemede()}</Text>
+    <Text style={styles.lead}>
+      Chaque génie régit 5° du zodiaque. Le tableau ci-dessous donne, pour chacun de vos points, le génie qui régit
+      son degré. Les génies réparateurs de vos aspects, eux, figurent dans chaque zone de travail.
+    </Text>
     <View style={styles.table}>
       <View style={styles.thRow}>
-        <Text style={[styles.th, { flex: 1.1 }]}>Planète</Text>
-        <Text style={[styles.th, { flex: 1.2 }]}>Position</Text>
-        <Text style={[styles.th, { flex: 1.5 }]}>Ange du quinaire</Text>
-        <Text style={[styles.th, { flex: 1.3 }]}>Tranche</Text>
-        <Text style={[styles.th, { flex: 1.1 }]}>Ange du degré</Text>
+        <Text style={[styles.th, { flex: 1.2 }]}>Point</Text>
+        <Text style={[styles.th, { flex: 1.3 }]}>Position</Text>
+        <Text style={[styles.th, { flex: 1.6 }]}>Génie du degré</Text>
+        <Text style={[styles.th, { flex: 1.4 }]}>Tranche</Text>
+        <Text style={[styles.th, { flex: 1.2 }]}>Chœur</Text>
       </View>
-      {reading.angels.map(({ planet, quinary, degree }) => (
-        <View key={planet.name} style={styles.tr} wrap={false}>
-          <Text style={[styles.td, { flex: 1.1 }]}>{planetLabel(planet.name)}</Text>
-          <Text style={[styles.td, { flex: 1.2 }]}>
-            {signOf(planet.sign).name} {formatDegree(planet.position)}
-          </Text>
-          <Text style={[styles.td, { flex: 1.5, fontWeight: 600, color: COLORS.accent }]}>
-            {quinary ? `${quinary.number}. ${quinary.name}` : '—'}
-          </Text>
-          <Text style={[styles.td, styles.small, { flex: 1.3 }]}>{quinary?.range || ''}</Text>
-          <Text style={[styles.td, { flex: 1.1 }]}>{degree ? degree.name : '—'}</Text>
-        </View>
-      ))}
+      {reading.angels.map(({ planet, quinary }) => {
+        const choir = quinary ? Object.values(CHOIRS).find((c) => quinary.number >= c.first && quinary.number < c.first + 8) : null;
+        return (
+          <View key={planet.name} style={[styles.tr, { paddingVertical: 3 }]} wrap={false}>
+            <Text style={[styles.td, { flex: 1.2 }]}>{planetLabel(planet.name)}</Text>
+            <Text style={[styles.td, { flex: 1.3 }]}>
+              {signOf(planet.sign).name} {formatDegree(planet.position)}
+              {planet.retrograde ? ' R' : ''}
+            </Text>
+            <Text style={[styles.td, { flex: 1.6, fontWeight: 600, color: COLORS.accent }]}>
+              {quinary ? `${quinary.number}. ${quinary.name}` : '—'}
+            </Text>
+            <Text style={[styles.td, styles.small, { flex: 1.4 }]}>{quinary?.range || ''}</Text>
+            <Text style={[styles.td, styles.small, { flex: 1.2 }]}>{choir?.choir || ''}</Text>
+          </View>
+        );
+      })}
     </View>
     <Text style={styles.small}>
-      Ange du quinaire : le génie qui gouverne la tranche de 5° où se trouve la planète. Ange du degré : le génie
-      associé au degré exact dans le cycle de 72, utilisé par le biorythme.
+      Psaume, attribut et génie contraire de chaque génie ne sont pas indiqués : ils attendent une table de
+      référence validée sur une source nommée.
     </Text>
   </ReportPage>
 );
 
 const KeyDays = ({ reading }) => {
-  const rows = buildKeyDays(reading);
+  const sun = reading.planets.find((p) => p?.name === 'Soleil');
+  const start = parseIsoDate(reading.profile?.birth_date);
+  if (!sun || !start) return null;
+  const rows = buildBiorythmeRows({ natalAbsDegree: sun.absolute_degree, startDate: start }).filter((r) => r.aspect);
   if (!rows.length) return null;
   return (
     <ReportPage profile={reading.profile} id="biorythme">
       <Text style={styles.part}>Annexe · Biorythme</Text>
       <Text style={styles.h1}>Les dates clés de votre année</Text>
       <Text style={styles.lead}>
-        Depuis votre date de naissance, chaque jour est confié à l’un des 72 anges. Voici les seuls jours marqués
-        d’une Sephirah, des seuils à accueillir. Le tableau complet des 365 jours reste consultable dans
-        l’application.
+        À partir de votre anniversaire, chaque jour est confié à l’un des 72 génies, dans l’ordre. Le rang du jour
+        marque un arc de 5° depuis votre Soleil natal. Voici les jours qui tombent sur un aspect exact ; le tableau
+        complet des 365 jours reste consultable dans l’application.
       </Text>
       <View style={styles.table}>
         <View style={styles.thRow}>
-          <Text style={[styles.th, { flex: 1.2 }]}>Date</Text>
-          <Text style={[styles.th, { flex: 0.8 }]}>Ronde</Text>
-          <Text style={[styles.th, { flex: 1.5 }]}>Ange</Text>
-          <Text style={[styles.th, { flex: 1.3 }]}>Soleil</Text>
+          <Text style={[styles.th, { flex: 1.3 }]}>Date</Text>
+          <Text style={[styles.th, { flex: 0.6 }]}>Jour</Text>
+          <Text style={[styles.th, { flex: 0.9 }]}>Ronde</Text>
+          <Text style={[styles.th, { flex: 1.5 }]}>Génie</Text>
+          <Text style={[styles.th, { flex: 0.7 }]}>Arc</Text>
           <Text style={[styles.th, { flex: 1.1 }]}>Sephirah</Text>
           <Text style={[styles.th, { flex: 1.2 }]}>Aspect</Text>
         </View>
         {rows.map((r) => (
-          <View key={r.key} style={[styles.tr, { paddingVertical: 3.5 }]} wrap={false}>
-            <Text style={[styles.td, { flex: 1.2 }]}>{r.date}</Text>
-            <Text style={[styles.td, styles.small, { flex: 0.8 }]}>{r.ronde}</Text>
-            <Text style={[styles.td, { flex: 1.5 }]}>{r.angel}</Text>
-            <Text style={[styles.td, { flex: 1.3 }]}>{r.sign}</Text>
+          <View key={r.dayIndex} style={[styles.tr, { paddingVertical: 3.5 }]} wrap={false}>
+            <Text style={[styles.td, { flex: 1.3 }]}>{r.dateLongLabel}</Text>
+            <Text style={[styles.td, styles.small, { flex: 0.6 }]}>{r.dayIndex + 1}</Text>
+            <Text style={[styles.td, styles.small, { flex: 0.9 }]}>{r.ronde}</Text>
+            <Text style={[styles.td, { flex: 1.5 }]}>
+              {r.angelNumber}. {r.angel}
+            </Text>
+            <Text style={[styles.td, styles.small, { flex: 0.7 }]}>{r.angle}°</Text>
             <Text style={[styles.td, { flex: 1.1, color: COLORS.accent }]}>{r.sephirah}</Text>
             <Text style={[styles.td, styles.small, { flex: 1.2 }]}>{r.aspect}</Text>
           </View>

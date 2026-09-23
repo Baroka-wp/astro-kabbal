@@ -2,7 +2,7 @@
  * Description du thème astral, adressée directement à la personne (« vous ») :
  * portrait (Soleil, Lune, Ascendant, planètes personnelles) et aspects majeurs expliqués.
  */
-import { findPlanet, formatDegree, planetLabel, signOf } from './astroFormat';
+import { SIGN_ORDER, findPlanet, formatDegree, planetLabel, signOf } from './astroFormat';
 
 export const HOUSE_MEANINGS = {
   1: 'votre identité et votre manière de vous présenter',
@@ -57,6 +57,28 @@ const WEIGHTS = {
 };
 const SLOW = new Set(['Jupiter', 'Saturne', 'Uranus', 'Neptune', 'Pluton', 'Chiron']);
 const EXCLUDED = new Set(['Descendant', 'Imum_Coeli', 'True_South_Lunar_Node', 'True_North_Lunar_Node', 'Mean_Lilith']);
+/** Angles et nœuds : un aspect entre deux d'entre eux dépend du système de maisons, pas du ciel. */
+const ANGLES = new Set([
+  'Ascendant',
+  'Descendant',
+  'Medium_Coeli',
+  'Imum_Coeli',
+  'True_North_Lunar_Node',
+  'True_South_Lunar_Node',
+]);
+
+/** Écart de signes attendu pour chaque aspect. */
+const EXPECTED_SIGN_GAP = { conjunction: 0, sextile: 2, square: 3, trine: 4, opposition: 6, quincunx: 5 };
+
+/** Aspect dissocié : l'angle est juste, mais l'écart de signes ne correspond pas. */
+const isDissociated = (aspect, p1, p2) => {
+  const i1 = SIGN_ORDER.indexOf(p1?.sign);
+  const i2 = SIGN_ORDER.indexOf(p2?.sign);
+  if (i1 < 0 || i2 < 0) return false;
+  const diff = Math.abs(i1 - i2);
+  const gap = Math.min(diff, 12 - diff);
+  return gap !== EXPECTED_SIGN_GAP[aspect];
+};
 
 const ASPECT_TEXT = {
   conjunction: {
@@ -136,9 +158,12 @@ const planetSentence = (planet, intro) => {
   const sign = signOf(planet.sign);
   const house = HOUSE_MEANINGS[planet.house];
   const note = DIGNITY_NOTES[planet.dignity_status];
+  const retro = planet.retrograde
+    ? ` ${capitalize(articled(planet.name))} est rétrograde : cette fonction se tourne d’abord vers l’intérieur avant de s’exprimer au-dehors.`
+    : '';
   return `${intro} ${house ? ` Cette énergie se vit surtout dans le domaine de la maison ${planet.house} : ${house}.` : ''}${
     note ? ` ${capitalize(articled(planet.name))} est ${note}.` : ''
-  }`.replace(/\s+/g, ' ').trim();
+  }${retro}`.replace(/\s+/g, ' ').trim();
 };
 
 /** Portrait : Soleil, Lune, Ascendant puis Mercure, Vénus, Mars. */
@@ -191,12 +216,13 @@ export function buildPortrait(planets = []) {
 }
 
 /** Les aspects les plus marquants, expliqués. */
-export function buildMajorAspects(aspects = [], sephirahNameByPlanet = {}, limit = 7) {
+export function buildMajorAspects(aspects = [], sephirahNameByPlanet = {}, points = [], limit = 7) {
   const seen = new Set();
   return aspects
     .filter((a) => ASPECT_TEXT[a.aspect] && !EXCLUDED.has(a.p1) && !EXCLUDED.has(a.p2))
     .filter((a) => FUNCTIONS[a.p1] && FUNCTIONS[a.p2])
     .filter((a) => !(SLOW.has(a.p1) && SLOW.has(a.p2)))
+    .filter((a) => !(ANGLES.has(a.p1) && ANGLES.has(a.p2)))
     .map((a) => {
       const tight = Number.isFinite(a.orb) ? Math.max(0, 1 - a.orb / (MAX_ORB[a.aspect] || 8)) : 0.3;
       const weight = (WEIGHTS[a.p1] || 1) + (WEIGHTS[a.p2] || 1);
@@ -224,6 +250,7 @@ export function buildMajorAspects(aspects = [], sephirahNameByPlanet = {}, limit
     )
     .map((a) => {
       const t = ASPECT_TEXT[a.aspect];
+      const dissociated = isDissociated(a.aspect, findPlanet(points, a.p1), findPlanet(points, a.p2));
       const s1 = sephirahNameByPlanet[a.p1];
       const s2 = sephirahNameByPlanet[a.p2];
       return {
@@ -238,6 +265,10 @@ export function buildMajorAspects(aspects = [], sephirahNameByPlanet = {}, limit
         title: `${planetLabel(a.p1)} ${t.label.toLowerCase()} ${planetLabel(a.p2)}`,
         text: `${capitalize(articled(a.p1))} (${FUNCTIONS[a.p1]}) et ${articled(a.p2)} (${FUNCTIONS[a.p2]}) ${t.effect}.`,
         advice: t.advice,
+        dissociated,
+        dissociatedNote: dissociated
+          ? 'Aspect dissocié : l’angle est juste, mais les deux signes ne se correspondent pas. Sa couleur est plus discrète.'
+          : '',
         tree: s1 && s2 && s1 !== s2 ? `Sur l’Arbre de Vie, cet aspect relie ${s1} et ${s2}.` : '',
       };
     });
@@ -251,7 +282,10 @@ export function buildNatalDescription(analysis, reading) {
   );
   return {
     portrait: buildPortrait(analysis.planets || []),
-    aspects: buildMajorAspects(analysis.aspects || [], sephirahNameByPlanet),
+    aspects: buildMajorAspects(analysis.aspects || [], sephirahNameByPlanet, [
+      ...(analysis.planets || []),
+      ...(analysis.points || []),
+    ]),
     hasAspectData: Array.isArray(analysis.aspects) && analysis.aspects.length > 0,
   };
 }

@@ -28,12 +28,13 @@ const AspectFlowModal = ({ flow, onClose }) => {
   const { analysis } = useAstroSession();
   if (!flow) return null;
   const planets = analysis?.planets || [];
+  const points = [...planets, ...(analysis?.points || [])];
   const asp = aspectOf(flow.aspect);
   const nature = ASPECT_NATURES[flow.aspect];
-  const fromSide = buildAspectReading(flow.fromSephirahName, { aspect: flow.aspect, target_planet: flow.toPlanet }, planets);
+  const fromSide = buildAspectReading(flow.fromSephirahName, { aspect: flow.aspect, target_planet: flow.toPlanet }, points);
   const toSide =
     flow.fromSephirahName !== flow.toSephirahName
-      ? buildAspectReading(flow.toSephirahName, { aspect: flow.aspect, target_planet: flow.fromPlanet }, planets)
+      ? buildAspectReading(flow.toSephirahName, { aspect: flow.aspect, target_planet: flow.fromPlanet }, points)
       : null;
 
   return (

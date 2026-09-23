@@ -9,9 +9,8 @@ import Modal from '../components/Modal';
 import { SheetToolbar } from '../components/PathDetail';
 import { useAstroSession } from '../lib/AstroSessionContext';
 import { buildReading } from '../lib/readingModel';
-import { getSephirahRemedyEntries, getRegleGeneraleAngeRemede } from '../lib/angelRemedes';
 import { CHOIRS, choirGenies, activatedGenies } from '../lib/shemHaMephorash';
-import { aspectOf, planetLabel } from '../lib/astroFormat';
+import { aspectOf, planetLabel, SEPHIRAH_NAMES } from '../lib/astroFormat';
 import './TikkounPage.css';
 
 const SPHERE_RADIUS = 28;
@@ -125,17 +124,12 @@ const RemedyGenie = ({ angel, context }) => (
   <li className="remedy-genie">
     <div className="remedy-genie-head">
       <span className="remedy-genie-name">
-        {angel.nom}
+        {angel.number}. {angel.nom}
         {angel.hebrew ? <span className="choir-hebrew hebrew"> {angel.hebrew}</span> : null}
       </span>
       {context && <span className="remedy-genie-context">{context}</span>}
     </div>
-    <p className="remedy-genie-meta">
-      {[angel.degres, angel.psaume && `Psaume ${angel.psaume}`, angel.sentier && `Sentier ${angel.sentier}`]
-        .filter(Boolean)
-        .join(' · ')}
-    </p>
-    {angel.rituel && <p className="remedy-genie-ritual">{angel.rituel}</p>}
+    <p className="remedy-genie-meta">{angel.degres}</p>
   </li>
 );
 
@@ -148,9 +142,8 @@ function TikkounDetail({ id, onClose, chapter, planets }) {
   const choir = CHOIRS[id];
   const genies = choirGenies(id);
   const active = activatedGenies(id, planets);
-  const personal = (chapter?.aspects || []).filter((a) => a.angel);
-  const catalogue = getSephirahRemedyEntries(meta.key).filter(
-    (e) => !personal.some((p) => p.angel?.nom === e.ange_remede?.nom)
+  const personal = (chapter?.aspects || []).flatMap((a) =>
+    (a.genies || []).map((g) => ({ key: `${a.key}-${g.number}`, angel: g, aspect: a }))
   );
 
   return (
@@ -161,7 +154,7 @@ function TikkounDetail({ id, onClose, chapter, planets }) {
         <span className="sheet-letter sheet-letter-word hebrew">{meta.hebrew}</span>
         <div>
           <span className="eyebrow">Réparation · Sephirah {meta.id}</span>
-          <h2 className="h2">{meta.key}</h2>
+          <h2 className="h2">{SEPHIRAH_NAMES[meta.id - 1]}</h2>
           <p className="sheet-route">
             {choir ? `Chœur des ${choir.choir}` : 'Sans chœur propre : reçoit les neuf chœurs'}
             {ARCHANGEL_BY_ID[id] ? ` · Archange ${ARCHANGEL_BY_ID[id]}` : ''}
@@ -199,11 +192,11 @@ function TikkounDetail({ id, onClose, chapter, planets }) {
             Le génie qui régit le degré de chaque aspect en tension sur cette Sephirah dans votre thème.
           </p>
           <ul className="remedy-list">
-            {personal.map((a) => (
+            {personal.map((item) => (
               <RemedyGenie
-                key={a.key}
-                angel={a.angel}
-                context={`${aspectOf(a.aspect).label} avec ${a.otherLabel}`}
+                key={item.key}
+                angel={item.angel}
+                context={`${aspectOf(item.aspect.aspect).label} · ${item.aspect.otherLabel}`}
               />
             ))}
           </ul>
@@ -214,7 +207,7 @@ function TikkounDetail({ id, onClose, chapter, planets }) {
         <section className="sheet-section">
           <h3 className="h3">Les huit génies du chœur</h3>
           <p className="sheet-muted">
-            Réparer {meta.key}, c’est invoquer les génies de son chœur. Ceux marqués d’une planète régissent un
+            Réparer {SEPHIRAH_NAMES[meta.id - 1]}, c’est invoquer les génies de son chœur. Ceux marqués d’une planète régissent un
             point de votre thème.
           </p>
           <ol className="choir-grid">
@@ -242,21 +235,6 @@ function TikkounDetail({ id, onClose, chapter, planets }) {
         </section>
       )}
 
-      {catalogue.length > 0 && (
-        <section className="sheet-section">
-          <h3 className="h3">Génies réparateurs selon l’aspect</h3>
-          <p className="sheet-muted">Correspondances répertoriées pour {meta.key}, quel que soit le thème.</p>
-          <ul className="remedy-list">
-            {catalogue.map((e, i) => (
-              <RemedyGenie
-                key={`${e.aspect}-${e.avec}-${i}`}
-                angel={e.ange_remede}
-                context={`${aspectOf(e.aspect).label} avec ${planetLabel(e.avec)}`}
-              />
-            ))}
-          </ul>
-        </section>
-      )}
     </article>
   );
 }
@@ -307,7 +285,7 @@ export default function TikkounPage() {
                 </p>
                 <ul className="personal-tikkoun">
                   {reading.tense.map((c) => {
-                    const names = [...new Set(c.aspects.filter((a) => a.angel).map((a) => a.angel.nom))];
+                    const names = [...new Set(c.aspects.flatMap((a) => (a.genies || []).map((g) => g.nom)))];
                     return (
                       <li key={c.id}>
                         <button type="button" onClick={() => setSelectedSephirahId(c.id)}>
@@ -345,7 +323,7 @@ export default function TikkounPage() {
                       <button type="button" onClick={() => sephId && setSelectedSephirahId(sephId)} disabled={!sephId}>
                         <span className="seph-index-n">{idx + 1}</span>
                         <span className="seph-index-name">
-                          {name.trim()}
+                          {sephId ? SEPHIRAH_NAMES[sephId - 1] : name.trim()}
                           <span className="muted"> · {choir ? choir.choir : rest.join(':').trim()}</span>
                         </span>
                         <span className="seph-index-hebrew hebrew">{sephId ? META_BY_ID[sephId]?.hebrew : ''}</span>
@@ -357,7 +335,11 @@ export default function TikkounPage() {
               </ol>
             </div>
 
-            <p className="tikkoun-warning">{getRegleGeneraleAngeRemede()}</p>
+            <p className="tikkoun-warning">
+              Pour chaque aspect difficile, le génie réparateur est celui qui régit les 5° où se trouve le point en
+              aspect. Psaume, attribut et génie contraire attendent une table de référence validée : ils ne sont pas
+              affichés.
+            </p>
           </div>
         </div>
       </section>

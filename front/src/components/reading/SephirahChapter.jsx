@@ -11,23 +11,22 @@ const Labelled = ({ label, children }) =>
     </div>
   ) : null;
 
-export const AngelRemedy = ({ angel }) => {
-  if (!angel) return null;
-  const meta = [angel.degres, angel.psaume && `Psaume ${angel.psaume}`, angel.sentier && `Sentier ${angel.sentier}`]
-    .filter(Boolean)
-    .join(' · ');
+export const AngelRemedy = ({ genies = [] }) => {
+  if (!genies.length) return null;
   return (
     <div className="angel-remedy">
-      <p className="angel-remedy-head">
-        <span className="ui-label">Génie réparateur</span>
-        <span className="angel-remedy-name">
-          {angel.number ? `${angel.number}. ` : ''}
-          {angel.nom}
-          {angel.hebrew ? <span className="angel-remedy-hebrew hebrew"> {angel.hebrew}</span> : null}
-        </span>
+      <p className="ui-label">
+        {genies.length > 1 ? 'Génies réparateurs (les deux extrémités de l’axe)' : 'Génie réparateur'}
       </p>
-      {meta && <p className="angel-remedy-meta">{meta}</p>}
-      {angel.rituel && <p className="angel-remedy-ritual">{angel.rituel}</p>}
+      {genies.map((g) => (
+        <p key={g.number} className="angel-remedy-line">
+          <span className="angel-remedy-name">
+            {g.number}. {g.nom}
+            {g.hebrew ? <span className="angel-remedy-hebrew hebrew"> {g.hebrew}</span> : null}
+          </span>
+          <span className="angel-remedy-meta">{g.degres}</span>
+        </p>
+      ))}
     </div>
   );
 };
@@ -61,14 +60,14 @@ export const AspectReading = ({ item }) => {
           <Labelled label="Signes">
             <SimpleMarkdown source={item.rich.symptomes} />
           </Labelled>
-          <Labelled label="Dérive extrême">
+          <Labelled label="Si la tension s’installe">
             <SimpleMarkdown source={item.rich.pathologie} />
           </Labelled>
         </dl>
       ) : (
         <p className="aspect-reading-fallback">{item.fallbackText}</p>
       )}
-      <AngelRemedy angel={item.angel} />
+      <AngelRemedy genies={item.genies} />
     </article>
   );
 };
@@ -197,10 +196,8 @@ export const ChapterBody = ({ chapter, onOpenPath }) => (
                         {item.otherMeaning && <span className="aspect-compact-theme"> · {item.otherMeaning}</span>}
                         {item.angel && (
                           <span className="aspect-compact-angel">
-                            Génie réparateur <strong>{item.angel.nom}</strong>
-                            {item.angel.degres ? ` · ${item.angel.degres}` : ''}
-                            {item.angel.psaume ? ` · Psaume ${item.angel.psaume}` : ''}
-                            {item.angel.rituel ? <span className="aspect-compact-ritual">{item.angel.rituel}</span> : null}
+                            {item.genies.length > 1 ? 'Génies réparateurs ' : 'Génie réparateur '}
+                            {item.genies.map((g) => `${g.number}. ${g.nom} (${g.degres})`).join(' · ')}
                           </span>
                         )}
                       </span>
@@ -252,7 +249,7 @@ export const ChapterBody = ({ chapter, onOpenPath }) => (
             La réparation de cette écorce passe par les génies réparateurs ci-dessus et par le chœur de la Sephirah
             (voir Réparation).
           </p>
-          {chapter.shadow.source && <p className="chapter-shadow-source">{chapter.shadow.source}</p>}
+          <p className="chapter-shadow-source">Table des correspondances : tradition hermétique occidentale (Golden Dawn, Crowley). Les sources rabbiniques citées traitent de la notion d’écorce, non de cette attribution.</p>
         </div>
       </details>
     )}

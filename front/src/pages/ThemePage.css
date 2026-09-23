@@ -764,3 +764,23 @@
     grid-template-columns: 1fr;
   }
 }
+
+.dominants-note {
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+  font-size: 12px;
+  color: var(--ink-3);
+}
+
+.major-aspect-note {
+  margin-top: 4px;
+  font-size: 12.5px !important;
+  color: var(--ink-3) !important;
+}
+
+.pos-retro {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--accent);
+}

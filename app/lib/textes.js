@@ -54,7 +54,7 @@ export const SPHERES = {
     free: 'Vous retrouvez assez facilement votre cap. Quand vous vous taisez un moment, ce qui compte revient tout seul.',
     signs: ['Vous voulez une chose et son contraire', 'Les journées se remplissent sans que vous sachiez pourquoi', 'Vos réussites vous laissent un peu vide'],
     repair: ['Unifier ce que vous voulez', 'La volonté divisée s’épuise contre elle-même. On ne la répare pas en forçant un choix, mais en remontant à l’intention plus profonde qui a fait naître les deux désirs.'],
-    act: 'Écrivez deux désirs qui se contredisent en vous. Sous chacun, notez : « et cela, pour obtenir quoi ? » Continuez jusqu’à trouver un mot commun aux deux. Ce mot est votre cap.', days: 40,
+    act: 'Écrivez deux désirs qui se contredisent en vous. Sous chacun, notez : « et cela, pour obtenir quoi ? » Continuez jusqu’à trouver un mot commun aux deux. Ce mot est votre cap.', days: 40,
     meditation: 'Asseyez-vous en silence. Imaginez un point de lumière blanche juste au-dessus de votre tête. Ne lui demandez rien. À chaque souffle, laissez une préoccupation se poser à terre, jusqu’à ce qu’il ne reste que ce point.', psalm: ['Psaume 16, verset 2', 'reconnaître la source de tout bien'] },
   Chokmah: { want: 'cherche l’idée neuve, l’éclair qui ouvre une voie', essence: 'Chokmah est l’étincelle : l’intuition qui arrive d’un coup, avant l’explication. Elle ne dure qu’un instant, et tout commence là.',
     free: 'Les idées viennent quand vous en avez besoin et vous osez les suivre. Notez-les : c’est une vraie ressource.',

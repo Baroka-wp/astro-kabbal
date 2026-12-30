@@ -1,5 +1,5 @@
 // Cal.com : horaires, réservation, déplacement et annulation d'un rendez-vous public. Aucune clé : l'adresse du rendez-vous suffit.
-const DUREE = 45, V_RDV = '2024-08-13';
+const DUREE = 30, V_RDV = '2024-08-13';
 const base = (c) => process.env.CAL_API || (c.eu ? 'https://api.cal.eu' : 'https://api.cal.com');
 async function appel(c, chemin, version, corps) {
   const r = await fetch(`${base(c)}/v2${chemin}`, { method: corps ? 'POST' : 'GET', headers: { 'cal-api-version': version, ...(corps && { 'Content-Type': 'application/json' }) }, body: corps && JSON.stringify(corps), signal: AbortSignal.timeout(12000) });

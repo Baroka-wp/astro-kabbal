@@ -2,6 +2,7 @@
 import PDFDocument from 'pdfkit';
 import { fileURLToPath } from 'node:url';
 import { SPHERES, norm } from './ciel.js';
+import { plan } from './parcours.js';
 import { lecture, occupants, angeDuJour, plusJours, art, liste } from './lecture.js';
 // Polices libres (licence OFL), au format TTF : pdfkit ne sait pas découper les woff2.
 const f = (n) => fileURLToPath(new URL(`../fonts/${n}.ttf`, import.meta.url));
@@ -64,14 +65,16 @@ function sommaire(a, titre, notes, lignes) {
     a.y += 6; for (const n of notes) a.texte(n, { garde: false });
   };
 }
-const occDe = (t) => { const o = Object.fromEntries(Object.entries(occupants(t)).map(([k, v]) => [k, v.map((p) => p.nom)])); if (!t.sansHeure) o.Malkuth = [...o.Malkuth, 'AC']; return o; };
+export const occDe = (t) => { const o = Object.fromEntries(Object.entries(occupants(t)).map(([k, v]) => [k, v.map((p) => p.nom)])); if (!t.sansHeure) o.Malkuth = [...o.Malkuth, 'AC']; return o; };
 const neLe = (n) => `${jourLong(n.date)}${n.sansHeure ? '' : ` à ${n.heure}`}, ${n.place.split(',')[0]}`;
 
-export function livreArbre({ nom, naissance, theme: t, date }) {
+// relation : l'analyse croisée, ajoutée en tête du livre d'un proche. moi : le prénom de la personne qui l'a demandé.
+export function livreArbre({ nom, naissance, theme: t, date, relation: r = null, moi = '', occMoi = null }) {
   const a = atelier(`L’Arbre de Vie ${de(nom)}`), { doc } = a, l = lecture(t, true), occ = occDe(t), S = Object.fromEntries(l.spheres.map((s) => [s.id, s])), P = S[l.principale.id], pages = [];
-  couverture(a, 'L’Arbre de Vie', de(nom), neLe(naissance), occ);
-  const ecrireSommaire = sommaire(a, 'Votre livre en sept temps', ['Lisez une sphère à la fois. Faites sa pratique avant de passer à la suivante.'], pages);
+  couverture(a, 'L’Arbre de Vie', de(nom), r ? `${neLe(naissance)}\nAvec votre analyse croisée, ${moi} et ${nom}` : neLe(naissance), occ);
+  const ecrireSommaire = sommaire(a, 'Dans ce livre', [r ? `La première partie s’adresse à ${moi}. La suite s’adresse à ${nom} : vous pouvez la lire ensemble.` : 'Lisez une sphère à la fois. Faites sa pratique avant de passer à la suivante.'], pages);
   const chap = (t2) => pages.push([t2, a.numero()]);
+  if (r) croisee(a, { r, nom, moi, chap, occ, occMoi });
 
   a.page(); chap('L’essentiel sur vous'); a.h1('L’essentiel sur vous');
   a.texte(`Votre sphère à travailler est ${P.id} : ${l.principale.accroche}.`, { font: 'b', color: C.ink, size: 14 }); a.texte(l.principale.annonce);
@@ -101,7 +104,27 @@ export function livreArbre({ nom, naissance, theme: t, date }) {
   a.page(); chap('Votre année avec les anges'); a.h1('Votre année avec les anges'); a.texte('Votre cycle commence à votre anniversaire. Un ange garde chaque jour, et les 72 anges passent cinq fois dans l’année.');
   const j0 = angeDuJour(naissance.date, date); a.texte(j0.tourTexte, { font: 'b', color: C.ink }); a.y += 2;
   for (let i = 0; i < 72; i++) { const x = angeDuJour(naissance.date, plusJours(date, i)); a.place(27); const y = a.y; doc.font('r').fontSize(11).fillColor(C.mute).text(jourLong(x.date, { day: 'numeric', month: 'short' }), M, y + 1, { lineBreak: false }); doc.font('h').fontSize(15).fillColor(C.plum).text(x.he, M + 62, y - 3, { width: 34, align: 'center', lineBreak: false }); doc.font('b').fontSize(12).fillColor(C.ink).text(x.nom, M + 108, y, { lineBreak: false }); doc.font('r').fillColor(C.body).text(x.theme, M + 196, y, { lineBreak: false }); doc.moveTo(M, y + 19).lineTo(W - M, y + 19).lineWidth(0.5).strokeColor(C.line).stroke(); a.y = y + 27; }
+  const pl = plan(l); a.page(); chap('Votre plan de quatre semaines'); a.h1('Votre plan de quatre semaines');
+  a.texte(`Votre travail : ${pl.travail.id}, ${pl.travail.titre.toLowerCase()}.`, { font: 'b', color: C.ink, gap: 5 }); a.texte(`Votre appui : ${pl.appui.id}. ${pl.appui.texte}`);
+  for (const x of pl.semaines) a.encart(`Semaine ${x.n} : ${x.titre.toLowerCase()}`, x.texte);
   ecrireSommaire(); return a.fin(`L’Arbre de Vie ${de(nom)}`);
+}
+// L'analyse croisée : ce qui rapproche, ce qui frotte, comment parler, quoi faire.
+function croisee(a, { r, nom, moi, chap, occ, occMoi }) {
+  const { doc } = a, suite = (l) => { for (const x of l) { a.h2(x.titre); a.texte(x.texte); } };
+  a.page('#6F2358'); chap('Votre analyse croisée');
+  a.arbre(M, 96, 158, occMoi, { sombre: true, noms: false }); a.arbre(W - M - 158, 96, 158, occ, { sombre: true, noms: false });
+  doc.font('b').fontSize(13).fillColor(C.rose); doc.text(moi, M, 322, { width: 158, align: 'center' }); doc.text(nom, W - M - 158, 322, { width: 158, align: 'center' });
+  let z = 38; do { z -= 2; doc.font('t').fontSize(z); } while (z > 20 && Math.max(doc.widthOfString(`${moi} et`), doc.widthOfString(nom)) > IW); doc.fillColor('#FFFFFF').text(`${moi} et\n${nom}`, M, 372, { width: IW, lineGap: -2 });
+  doc.font('r').fontSize(15).fillColor(C.rose).text(`${r.titre} ${r.resume}`, M, doc.y + 10, { width: IW, lineGap: 3 });
+  a.page(); a.h1('Vos affinités'); a.texte(r.cadre); suite(r.affinites);
+  a.page(); a.h1('Là où ça peut coincer'); suite(r.frictions);
+  a.page(); a.h1(`Comment parler à ${nom}`); a.texte(r.parler.maniere); a.citation(r.parler.phrase); a.texte(r.parler.moment); a.h2('Ce qui l’aide'); a.texte(r.aider); a.h2('Ce que vous recevez'); a.texte(r.recevoir);
+  a.page(); a.h1('Son signal d’alerte'); a.texte(r.alerte.signal, { font: 'b', color: C.ink }); a.encart('Que faire', r.alerte.reponse); a.h2('À éviter'); r.eviter.forEach(a.puce);
+  a.page(); a.h1('Renforcer votre lien'); a.texte('Choisissez un geste à la fois. Cochez quand c’est fait.');
+  for (const g of r.gestes) { doc.font('r').fontSize(12.5); a.place(doc.heightOfString(g.texte, { width: IW - 32, lineGap: 4 }) + 8); doc.roundedRect(M, a.y, 16, 16, 4).lineWidth(1.4).strokeColor(C.plum).stroke(); a.texte(g.texte, { x: M + 32, w: IW - 32, gap: 14, lead: 4 }); }
+  a.page(); a.h1('Vos deux arbres'); const c2 = M + 88, c3 = M + 212, L = 118; doc.font('b').fontSize(12).fillColor(C.plum); let y = a.y; doc.text(moi, c2, y, { width: L, ellipsis: true, height: 16 }); doc.text(nom, c3, y, { width: L, ellipsis: true, height: 16 }); a.y = y + 26;
+  for (const x of r.table) { doc.font('r').fontSize(12); const m = x.moi.join(', ') || 'Au repos', n = x.lui.join(', ') || 'Au repos', h = Math.max(doc.heightOfString(m, { width: L }), doc.heightOfString(n, { width: L })) + 18; a.place(h); y = a.y; doc.moveTo(M, y).lineTo(W - M, y).lineWidth(0.7).strokeColor(C.line).stroke(); doc.font('b').fillColor(C.ink).text(x.sphere, M, y + 9, { lineBreak: false }); doc.font('r').fillColor(C.body).text(m, c2, y + 9, { width: L }); doc.text(n, c3, y + 9, { width: L }); a.y = y + h; }
 }
 function chapitre(a, s, sous) {
   const { doc } = a; a.page('#6F2358');
@@ -112,6 +135,7 @@ function chapitre(a, s, sous) {
   a.page(); a.h1('Ce qui se joue chez vous'); a.texte(s.essence); if (s.chezVous !== s.essence) a.texte(s.chezVous);
   for (const h of s.habitants) { a.h2(`${h.nom} ${h.ou}`); a.texte(h.texte, { color: C.ink }); a.texte(h.detail); }
   if (s.maitre) { a.h2(s.maitre.sphere === s.id ? 'Sa planète est chez elle' : 'Où est partie sa planète'); a.texte(`${s.maitre.nom} ${s.maitre.ou}, sur ${s.maitre.sphere}. ${s.maitre.texte}`); if (s.maitre.dignite) a.texte(s.maitre.dignite); }
+  a.page(); a.h1('Dans votre vie'); for (const x of s.vie) { a.h2(x.titre); a.texte(x.texte); }
   a.h2('Vous le reconnaissez à'); s.signes.forEach(a.puce); a.y += 4;
   a.page(); a.h1(s.reparer.titre); a.texte(s.reparer.texte); a.encart(`Votre pratique, ${s.pratique.jours} jours`, s.pratique.texte);
   a.h2('Ce que vous devriez remarquer'); for (const e of s.pratique.etapes) a.texte(`Jour ${e.jour} : ${e.texte}`, { gap: 7 });

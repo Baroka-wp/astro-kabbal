@@ -10,7 +10,7 @@ export async function api(url, body, method) {
 }
 let minuterie;
 export function avis(t) { const a = $('#avis'); a.textContent = t; a.classList.add('vu'); clearTimeout(minuterie); minuterie = setTimeout(() => a.classList.remove('vu'), 4200); }
-export const F = (n) => `${Number(n).toLocaleString('fr-FR').replace(/\u202f/g, ' ')} F`;
+export const F = (n) => `${Number(n).toLocaleString('fr-FR').replace(/\s/g, '\u00a0')}\u00a0F`;
 export const jour = (iso, o = { weekday: 'long', day: 'numeric', month: 'long' }) => new Intl.DateTimeFormat('fr-FR', { ...o, timeZone: 'UTC' }).format(new Date(`${iso}T00:00:00Z`));
 export const quand = (ms, o = { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }, tz) => new Intl.DateTimeFormat('fr-FR', { ...o, ...(tz ? { timeZone: tz } : {}) }).format(ms);
 export const cap = (s) => s[0].toUpperCase() + s.slice(1);

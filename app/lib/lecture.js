@@ -3,6 +3,7 @@ import { SPHERES, MAITRE, COLONNE, SIGNES, longitude, norm, ecart } from './ciel
 import { SIGNS, HOUSES, POINTS, ASPECTS, SPHERES as FOND, DIGNITIES, ANGES, ROUND_TEXT, PASSAGE_TEXT } from './textes.js';
 import { ETAPES } from './anges-jour.js';
 import { SPHERE, PLANETE_SUR, ASCENDANT, COLONNES } from './textes-arbre.js';
+import { VIE } from './textes-vie.js';
 
 export const liste = (a) => (a.length < 2 ? a.join('') : `${a.slice(0, -1).join(', ')} et ${a[a.length - 1]}`);
 export const de = (s) => (/^[aeiouyéèêâîôûhAEIOUYÉÈÊÂÎÔÛH]/.test(s) ? `d’${s}` : `de ${s}`);
@@ -68,6 +69,7 @@ export function sphere(t, id, ouverte) {
     habitants: o.map((p) => ({ nom: p.nom, ou: ou(p), texte: PLANETE_SUR[p.nom][id], detail: `${cap(art(p.nom))} porte ${POINTS[p.nom][2]}. Ici, cela s’exprime ${manieres[p.signe]}.${p.maison ? ` Le terrain : ${HOUSES[p.maison - 1]}.` : ''}` })),
     maitre: m ? { nom: m.nom, ou: ou(m), sphere: m.sphere, texte: m.sphere === id ? `${cap(art(m.nom))} est chez ${m.nom === 'Lune' ? 'elle' : 'lui'} : cette sphère s’appuie sur sa propre force.` : `${s.besoin} passe ${SPHERE[m.sphere].voie}.`, dignite: d ? DIGNITIES[d] : null }
       : id === 'Chokmah' ? (() => { const u = t.planetes[7]; return { nom: 'Uranus', ou: ou(u), sphere: u.sphere, texte: `Vos idées neuves passent ${SPHERE[u.sphere].voie}.`, dignite: null }; })() : null,
+    vie: ['Travail et argent', 'Relations', 'Énergie'].map((titre, i) => ({ titre, texte: (VIE[id].r && !o.length ? VIE[id].r : VIE[id].h)[i] })),
     signes: f.signs, reparer: { titre: f.repair[0], texte: f.repair[1] }, pratique: { texte: f.act, jours: f.days, etapes: ETAPES[id].map(([jour, texte]) => ({ jour, texte })) }, meditation: f.meditation, psaume: { ref: f.psalm[0], sens: f.psalm[1] },
   };
 }
@@ -78,7 +80,7 @@ export function tensions(t, max = 6) {
     return { a: x.a, b: x.b, nom: ASPECTS[x.nom].name, spheres: [a.sphere, b.sphere], titre: `${cap(art(x.a))} face à ${art(x.b)}`, texte: `D’un côté, ${POINTS[x.a][2]}. De l’autre, ${POINTS[x.b][2]}. ${v[i % v.length]}`, ange: angeDuDegre(b.lon) };
   });
 }
-// tout : analyse complète ouverte. Sinon, seule la sphère à travailler est lisible.
+// tout : un membre lit l'analyse entière. Avant l'inscription, seule la sphère à travailler est lisible.
 export function lecture(t, tout) {
   const p = principale(t), c = colonnes(t);
   return {

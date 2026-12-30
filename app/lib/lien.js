@@ -1,7 +1,7 @@
-// La relation entre deux arbres : l'essentiel est offert, le reste vient avec l'analyse du proche.
+// La relation entre deux arbres. Tout se lit gratuitement ; seul le livre PDF se paie.
 import { ecart } from './ciel.js';
 import { occupants, colonnes, principale, art } from './lecture.js';
-import { ACCORD, COMMUN, APPORT, TRAVAIL, TYPE, RENCONTRE, LIENS } from './textes-lien.js';
+import { ACCORD, COMMUN, APPORT, TRAVAIL, TYPE, RENCONTRE, LIENS, PARLER, MOMENT, ALERTE, GESTE_LIEN, RENFORCER } from './textes-lien.js';
 const PERSO = ['Soleil', 'Lune', 'Vénus', 'Mars', 'Mercure'], S7 = ['Yesod', 'Netzach', 'Geburah', 'Tiferet', 'Hod', 'Chesed', 'Binah'];
 const cap = (s) => s[0].toUpperCase() + s.slice(1);
 function rencontres(a, b) {
@@ -15,7 +15,7 @@ function rencontres(a, b) {
   const tri = (l) => l.sort((x, y) => x.rang - y.rang).filter((x, i, t) => t.findIndex((y) => y.k === x.k) === i);
   return { doux: tri(doux), durs: tri(durs) };
 }
-export function lien(moi, lui, nom, type, complet, semaine = 0) {
+export function lien(moi, lui, nom, type, semaine = 0) {
   const X = (s) => s.replace(/de \{X\}/g, /^[aeiouyhéèêâîôû]/i.test(nom) ? `d’${nom}` : `de ${nom}`).replace(/que \{X\}/g, /^[aeiouyhéèêâîôû]/i.test(nom) ? `qu’${nom}` : `que ${nom}`).replace(/\{X\}/g, nom);
   const ty = TYPE[type] || TYPE.autre, oa = occupants(moi), ob = occupants(lui), ca = colonnes(moi).forte, cb = colonnes(lui).forte, pa = principale(moi), pb = principale(lui);
   const [titre, resume] = ACCORD[`${ca}-${cb}`], r = rencontres(moi, lui), carte = (t, x) => ({ titre: X(t), texte: X(x) });
@@ -28,13 +28,13 @@ export function lien(moi, lui, nom, type, complet, semaine = 0) {
   ];
   if (!affinites.length) affinites.push(carte('Deux arbres différents', 'Vos appuis ne sont pas les mêmes. C’est une chance : chacun couvre un terrain que l’autre connaît peu.'));
   const frictions = [carte(...TRAVAIL[pb].choc), carte(...ty.choc), ...r.durs.slice(0, 3).map((x) => duo(x, 1))];
-  const base = {
-    type, lien: LIENS[type] || LIENS.autre, titre: X(titre), resume: X(resume), cadre: X(ty.cadre), complet: !!complet, mesSphere: pa, saSphere: pb,
-    affinites: complet ? affinites : affinites.slice(0, 1), frictions: complet ? frictions : frictions.slice(0, 1), reste: affinites.length + frictions.length - 2,
-  };
-  if (!complet) return base;
+  const [maniere, phrase] = PARLER[lui.planetes.find((p) => p.nom === 'Mercure').signe], [signal, reponse] = ALERTE[pb], t = LIENS[type] ? type : 'autre';
+  // Chaque geste garde sa clé : une case cochée le reste, même si l'ordre change.
+  const gestes = [...ty.faire.map((x, i) => [`${t}-s${i}`, x]), [`g-${pb}`, GESTE_LIEN[pb]], ...RENFORCER[t].map((x, i) => [`${t}-r${i}`, x])].map(([cle, x]) => ({ cle, texte: X(x) }));
   return {
-    ...base, aider: X(TRAVAIL[pb].aide), recevoir: X(TRAVAIL[pb].recoit), eviter: [...TRAVAIL[pb].evite, ty.evite].map(X), faire: X(ty.faire[semaine % ty.faire.length]),
+    type: t, lien: LIENS[t], titre: X(titre), resume: X(resume), cadre: X(ty.cadre), mesSphere: pa, saSphere: pb, affinites, frictions,
+    parler: { maniere: X(maniere), phrase, moment: MOMENT[cb] }, aider: X(TRAVAIL[pb].aide), recevoir: X(TRAVAIL[pb].recoit), alerte: { signal: X(signal), reponse: X(reponse) },
+    eviter: [...TRAVAIL[pb].evite, ty.evite].map(X), gestes, semaine: gestes[semaine % ty.faire.length].cle,
     table: S7.slice().reverse().filter((s) => oa[s].length || ob[s].length).map((s) => ({ sphere: s, moi: oa[s].map((p) => p.nom), lui: ob[s].map((p) => p.nom) })),
   };
 }

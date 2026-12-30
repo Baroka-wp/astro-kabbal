@@ -13,7 +13,8 @@ import { lecture, angeDuJour, plusJours, principale } from './lib/lecture.js';
 import { lien } from './lib/lien.js';
 import { LIENS } from './lib/textes-lien.js';
 import { anneeDe } from './lib/annee.js';
-import { livreArbre, livreAnnee } from './lib/livre.js';
+import { parcours, plan } from './lib/parcours.js';
+import { livreArbre, livreAnnee, occDe } from './lib/livre.js';
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const PORT = Number(process.env.PORT || 3000);
@@ -26,8 +27,9 @@ const now = () => Date.now();
 // L'année proposée : l'année suivante à partir d'octobre, sinon l'année en cours.
 const anneeOfferte = () => { const d = new Date(); return Number(process.env.ANNEE) || d.getUTCFullYear() + (d.getUTCMonth() >= 9 ? 1 : 0); };
 const OFFRES = {
-  analyse: { nom: 'Mon analyse complète', montant: 15000, genre: 'analyse' },
-  proche: { nom: 'Analyse d’un proche', montant: 15000, genre: 'proche' },
+  livre: { nom: 'Mon livre PDF', montant: 5000, genre: 'livre' },
+  visio: { nom: 'Consultation en visio', montant: 15000, genre: 'visio' },
+  proche: { nom: 'Livre PDF d’un proche', montant: 5000, genre: 'proche' },
   annee: { nom: 'Mon année', montant: 10000, genre: 'annee' },
   mois: { nom: 'Shem+ un mois', montant: 2000, jours: 30, genre: 'plus' },
   trimestre: { nom: 'Shem+ trois mois', montant: 5000, jours: 90, genre: 'plus' },
@@ -55,6 +57,7 @@ CREATE UNIQUE INDEX IF NOT EXISTS visio_achat ON visios(achat_id) WHERE status <
 CREATE TABLE IF NOT EXISTS jours (user_id INTEGER NOT NULL, date TEXT NOT NULL, engage INTEGER NOT NULL DEFAULT 0, bilan INTEGER, PRIMARY KEY (user_id, date));
 CREATE TABLE IF NOT EXISTS pratiques (user_id INTEGER NOT NULL, sphere TEXT NOT NULL, debut TEXT NOT NULL, PRIMARY KEY (user_id, sphere));
 CREATE TABLE IF NOT EXISTS pratique_jours (user_id INTEGER NOT NULL, sphere TEXT NOT NULL, date TEXT NOT NULL, PRIMARY KEY (user_id, sphere, date));
+CREATE TABLE IF NOT EXISTS lecons (user_id INTEGER NOT NULL, etape TEXT NOT NULL, note TEXT NOT NULL DEFAULT '', fait_at INTEGER, PRIMARY KEY (user_id, etape));
 CREATE TABLE IF NOT EXISTS etapes (quoi TEXT NOT NULL, qui TEXT NOT NULL, created_at INTEGER NOT NULL, PRIMARY KEY (quoi, qui));
 CREATE TABLE IF NOT EXISTS push_subs (endpoint TEXT PRIMARY KEY, user_id INTEGER NOT NULL, json TEXT NOT NULL, created_at INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS announcements (id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT NOT NULL, body TEXT NOT NULL, audience TEXT NOT NULL, push INTEGER NOT NULL, banner INTEGER NOT NULL, ends_at INTEGER NOT NULL, sent INTEGER NOT NULL DEFAULT 0, created_at INTEGER NOT NULL);
@@ -76,6 +79,10 @@ if (!db.prepare('PRAGMA table_info(users)').all().some((c) => c.name === 'cle'))
 }
 db.exec('CREATE INDEX IF NOT EXISTS users_cle ON users(cle)');
 if (!db.prepare('PRAGMA table_info(payments)').all().some((c) => c.name === 'devise')) db.exec("ALTER TABLE payments ADD COLUMN devise TEXT NOT NULL DEFAULT 'XOF'");
+const colonne = (t, c) => { if (db.prepare(`PRAGMA table_info(${t})`).all().some((x) => x.name === c.split(' ')[0])) return false; db.exec(`ALTER TABLE ${t} ADD COLUMN ${c}`); return true; };
+// Une consultation s'achète seule. Les anciennes analyses en comprenaient une : elles gardent ce droit.
+if (colonne('achats', 'visio INTEGER NOT NULL DEFAULT 0')) db.exec("UPDATE achats SET visio = 1 WHERE quoi = 'analyse' OR quoi LIKE 'proche:%'");
+colonne('payments', 'rdv TEXT'); colonne('people', "gestes TEXT NOT NULL DEFAULT '[]'");
 for (const c of ['cal_uid TEXT', 'email TEXT', 'cal_cpt TEXT']) if (!db.prepare('PRAGMA table_info(visios)').all().some((x) => x.name === c.split(' ')[0])) db.exec(`ALTER TABLE visios ADD COLUMN ${c}`);
 const reglage = (k, def = null) => q('SELECT v FROM settings WHERE k = ?').get(k)?.v ?? def;
 const regler = (k, v) => q('INSERT OR REPLACE INTO settings (k, v) VALUES (?, ?)').run(k, v);
@@ -131,6 +138,8 @@ const marquer = (quoi, req) => { const qui = req.user ? `u${req.user.id}` : req.
 const themes = new Map();
 function themeDe(json) { if (!themes.has(json)) { if (themes.size > 500) themes.delete(themes.keys().next().value); themes.set(json, theme(JSON.parse(json))); } return themes.get(json); }
 const achete = (u, quoi) => !!u && !!q('SELECT 1 FROM achats WHERE user_id = ? AND quoi = ?').get(u.id, quoi);
+// Le livre s'achète seul, ou vient avec la visio. « analyse » : l'ancienne offre.
+const aLivre = (u) => achete(u, 'livre') || achete(u, 'analyse');
 const estPlus = (u) => (u.plus_until || 0) > now();
 const finOfferte = (u) => plusJours(horloge(u.tz, u.created_at).date, JOURS_OFFERTS);
 const angeOuvert = (u) => estPlus(u) || horloge(u.tz).date < finOfferte(u);
@@ -181,8 +190,21 @@ app.post('/api/arbre', wrap((req, res) => {
 }));
 const moiDe = (req) => { if (req.user) return { name: req.user.name, birth: req.user.birth, tz: req.user.tz }; const v = JSON.parse(req.visite.birth); return { ...v, tz: 'Africa/Porto-Novo' }; };
 app.get('/api/arbre', visiteur, wrap((req, res) => {
-  const m = moiDe(req), tout = achete(req.user, 'analyse');
-  res.json({ name: m.name, membre: !!req.user, complete: tout, ...lecture(themeDe(m.birth), tout) });
+  const m = moiDe(req), tout = !!req.user;
+  res.json({ name: m.name, membre: tout, complete: tout, livre: aLivre(req.user), ...lecture(themeDe(m.birth), tout) });
+}));
+// L'analyse complète, étape par étape. L'avancée et les notes restent dans l'espace du membre.
+const avancee = (u, l = lecture(themeDe(u.birth), true)) => {
+  const faits = new Map(q('SELECT etape, note, fait_at FROM lecons WHERE user_id = ?').all(u.id).map((x) => [x.etape, x]));
+  const etapes = parcours(l).map((e) => ({ ...e, fait: !!faits.get(e.id)?.fait_at, note: faits.get(e.id)?.note || '' }));
+  return { etapes, total: etapes.length, faits: etapes.filter((e) => e.fait).length, suite: etapes.find((e) => !e.fait)?.id || null };
+};
+app.get('/api/analyse', auth, wrap((req, res) => { const l = lecture(themeDe(req.user.birth), true); marquer('analyse', req); res.json({ name: req.user.name, livre: aLivre(req.user), ...avancee(req.user, l), plan: plan(l), lecture: l }); }));
+app.put('/api/analyse/:etape', auth, wrap((req, res) => {
+  const u = req.user, a = avancee(u), e = a.etapes.find((x) => x.id === req.params.etape), b = req.body || {};
+  if (!e) throw new HttpError(404, 'Cette étape n’existe pas.');
+  q('INSERT INTO lecons (user_id, etape, note, fait_at) VALUES (?, ?, ?, ?) ON CONFLICT (user_id, etape) DO UPDATE SET note = excluded.note, fait_at = COALESCE(lecons.fait_at, excluded.fait_at)').run(u.id, e.id, b.note === undefined ? e.note : String(b.note).trim().slice(0, 1000), b.fait ? now() : null);
+  const x = avancee(u); if (!x.suite) marquer('fini', req); res.json({ faits: x.faits, total: x.total, suite: x.suite });
 }));
 // La carte du ciel d'origine, gardée en base dès le premier dessin.
 app.get('/api/carte.svg', visiteur, wrap(async (req, res) => {
@@ -240,7 +262,7 @@ app.get('/api/moi', wrap((req, res) => {
   if (!u || u.disabled) { const t = cookie(req, 'shem_visite'), v = t && q('SELECT birth FROM visites WHERE token = ?').get(t); return res.json({ membre: false, visite: v ? JSON.parse(v.birth).name : null, connu: connu(req)?.name || null, annee: anneeOfferte() }); }
   const b = JSON.parse(u.birth);
   res.json({ membre: true, name: u.name, phone: u.phone ? `•• •• ${u.phone.slice(-4, -2)} ${u.phone.slice(-2)}` : null, naissance: b, tz: u.tz, notify: !!u.notify, matin: u.morning_time, push: q('SELECT COUNT(*) AS n FROM push_subs WHERE user_id = ?').get(u.id).n,
-    analyse: achete(u, 'analyse'), anneeAchetee: achete(u, `annee:${anneeOfferte()}`), plus: estPlus(u), plusUntil: estPlus(u) ? u.plus_until : null, annee: anneeOfferte() });
+    livre: aLivre(u), duree: dureeVisio(), avancee: (({ faits, total, suite }) => ({ faits, total, suite }))(avancee(u)), anneeAchetee: achete(u, `annee:${anneeOfferte()}`), plus: estPlus(u), plusUntil: estPlus(u) ? u.plus_until : null, annee: anneeOfferte() });
 }));
 app.put('/api/moi/naissance', auth, wrap((req, res) => { const { name, birth } = lireNaissance(req.body); themeDe(birth); q('UPDATE users SET name = ?, birth = ?, cle = ? WHERE id = ?').run(name, birth, cleDe(name, JSON.parse(birth).date), req.user.id); res.json({ ok: true }); }));
 // Changer de numéro, ou en ajouter un à un ancien compte.
@@ -254,7 +276,7 @@ app.put('/api/moi/reglages', auth, wrap((req, res) => { const b = req.body || {}
 async function effacer(u) {
   for (const v of q("SELECT * FROM visios WHERE user_id = ? AND status = 'prevue' AND slot > ?").all(u.id, now())) await calAnnuler(v).catch((e) => console.error('cal', e.message));
   for (const p of q('SELECT birth FROM people WHERE user_id = ?').all(u.id)) q('DELETE FROM cartes WHERE birth = ?').run(p.birth);
-  for (const t of ['sessions', 'appareils', 'push_subs', 'people', 'jours', 'pratiques', 'pratique_jours', 'achats', 'visios']) q(`DELETE FROM ${t} WHERE user_id = ?`).run(u.id);
+  for (const t of ['sessions', 'appareils', 'push_subs', 'people', 'jours', 'pratiques', 'pratique_jours', 'lecons', 'achats', 'visios']) q(`DELETE FROM ${t} WHERE user_id = ?`).run(u.id);
   q('DELETE FROM cartes WHERE birth = ?').run(u.birth); q('DELETE FROM users WHERE id = ?').run(u.id);
 }
 app.delete('/api/moi', auth, wrap(async (req, res) => {
@@ -275,6 +297,7 @@ app.get('/api/aujourdhui', auth, wrap((req, res) => {
     suite: [1, 2, 3].map((i) => { const x = angeDuJour(b.date, plusJours(date, i)); return { date: x.date, nom: x.nom, theme: x.theme }; }),
     pratiques: pr.map((p) => { const s = l.spheres.find((x) => x.id === p.sphere); return { ...p, aujourdhui: !!p.aujourdhui, jours: s.pratique.jours, texte: s.pratique.texte, etape: s.pratique.etapes.find((e) => e.jour > p.faits) || null }; }),
     annonces: q('SELECT id, title, body, audience FROM announcements WHERE banner = 1 AND ends_at > ? ORDER BY created_at DESC').all(now()).filter((x) => dansCible(u, x.audience)).slice(0, 2).map(({ audience, ...x }) => x),
+    analyse: (({ faits, total, suite, etapes }) => ({ faits, total, suite: etapes.find((e) => e.id === suite) || null }))(avancee(u, l)), duree: dureeVisio(),
     visio: q("SELECT slot, url FROM visios WHERE user_id = ? AND status = 'prevue' AND slot > ? ORDER BY slot LIMIT 1").get(u.id, now() - 36e5) || null, aReserver: droitsVisio(u).length > 0,
   });
 }));
@@ -290,8 +313,8 @@ app.get('/api/calendrier', auth, wrap((req, res) => {
   res.json({ plus: estPlus(u), jours: Array.from({ length: n }, (_, i) => { const x = angeDuJour(b.date, plusJours(d, i)); return { date: x.date, n: x.n, nom: x.nom, he: x.he, theme: x.theme, tour: x.tour, ...(estPlus(u) ? { don: x.don, geste: x.geste } : {}) }; }) });
 }));
 app.post('/api/pratique', auth, wrap((req, res) => {
-  const u = req.user, s = lecture(themeDe(u.birth), achete(u, 'analyse')).spheres.find((x) => x.id === req.body?.sphere), d = horloge(u.tz).date;
-  if (!s?.pratique) throw new HttpError(402, 'Cette pratique s’ouvre avec votre analyse complète.');
+  const u = req.user, s = lecture(themeDe(u.birth), true).spheres.find((x) => x.id === req.body?.sphere), d = horloge(u.tz).date;
+  if (!s) throw new HttpError(400, 'Cette sphère n’existe pas.');
   if (req.body.stop) { q('DELETE FROM pratiques WHERE user_id = ? AND sphere = ?').run(u.id, s.id); q('DELETE FROM pratique_jours WHERE user_id = ? AND sphere = ?').run(u.id, s.id); return res.json({ ok: true }); }
   q('INSERT OR IGNORE INTO pratiques (user_id, sphere, debut) VALUES (?, ?, ?)').run(u.id, s.id, d);
   if (req.body.fait) q('INSERT OR IGNORE INTO pratique_jours (user_id, sphere, date) VALUES (?, ?, ?)').run(u.id, s.id, d);
@@ -300,7 +323,7 @@ app.post('/api/pratique', auth, wrap((req, res) => {
 
 // ---------- Proches ----------
 const proche = (req) => { const p = q('SELECT * FROM people WHERE id = ? AND user_id = ?').get(Number(req.params.id), req.user.id); if (!p) throw new HttpError(404, 'Ce proche n’est plus dans votre liste.'); return p; };
-app.get('/api/proches', auth, wrap((req, res) => res.json({ liens: LIENS, list: q('SELECT * FROM people WHERE user_id = ? ORDER BY created_at').all(req.user.id).map((p) => ({ id: p.id, name: p.name, lien: LIENS[p.lien], sphere: principale(themeDe(p.birth)), complete: achete(req.user, `proche:${p.id}`) })) })));
+app.get('/api/proches', auth, wrap((req, res) => res.json({ liens: LIENS, list: q('SELECT * FROM people WHERE user_id = ? ORDER BY created_at').all(req.user.id).map((p) => ({ id: p.id, name: p.name, lien: LIENS[p.lien], sphere: principale(themeDe(p.birth)), livre: achete(req.user, `proche:${p.id}`) })) })));
 app.post('/api/proches', auth, wrap((req, res) => {
   const { name, birth } = lireNaissance(req.body);
   if (!LIENS[req.body.lien]) throw new HttpError(400, 'Choisissez votre lien avec cette personne.');
@@ -308,12 +331,15 @@ app.post('/api/proches', auth, wrap((req, res) => {
   themeDe(birth);
   res.status(201).json({ id: Number(q('INSERT INTO people (user_id, name, lien, birth, created_at) VALUES (?, ?, ?, ?, ?)').run(req.user.id, name, req.body.lien, birth, now()).lastInsertRowid) });
 }));
+const relationDe = (u, p) => lien(themeDe(u.birth), themeDe(p.birth), p.name, p.lien, Math.floor(now() / (7 * DAY)));
 app.get('/api/proches/:id', auth, wrap((req, res) => {
-  const p = proche(req), tout = achete(req.user, `proche:${p.id}`), t = themeDe(p.birth), semaine = Math.floor(now() / (7 * DAY));
-  res.json({ id: p.id, name: p.name, lien: p.lien, naissance: JSON.parse(p.birth), complete: tout, liens: LIENS, moi: { name: req.user.name, arbre: lecture(themeDe(req.user.birth), false).spheres.map((s) => ({ id: s.id, planetes: s.planetes })) }, arbre: lecture(t, tout), relation: lien(themeDe(req.user.birth), t, p.name, p.lien, tout, semaine) });
+  const p = proche(req), t = themeDe(p.birth), faits = JSON.parse(p.gestes);
+  res.json({ id: p.id, name: p.name, lien: p.lien, naissance: JSON.parse(p.birth), livre: achete(req.user, `proche:${p.id}`), liens: LIENS, arbre: lecture(t, true), relation: relationDe(req.user, p), faits });
 }));
-app.put('/api/proches/:id', auth, wrap((req, res) => { const p = proche(req); if (!LIENS[req.body?.lien]) throw new HttpError(400, 'Lien inconnu.'); q('UPDATE people SET lien = ? WHERE id = ?').run(req.body.lien, p.id); res.json({ ok: true }); }));
-app.delete('/api/proches/:id', auth, wrap((req, res) => { const p = proche(req); if (achete(req.user, `proche:${p.id}`)) throw new HttpError(409, 'Cette analyse a été achetée : elle reste dans votre espace.'); q('DELETE FROM people WHERE id = ?').run(p.id); res.json({ ok: true }); }));
+app.put('/api/proches/:id', auth, wrap((req, res) => { const p = proche(req), g = req.body?.geste;
+  if (g !== undefined) { if (!relationDe(req.user, p).gestes.some((x) => x.cle === g)) throw new HttpError(400, 'Ce geste n’existe pas.'); const f = new Set(JSON.parse(p.gestes)); if (req.body.fait) f.add(g); else f.delete(g); q('UPDATE people SET gestes = ? WHERE id = ?').run(JSON.stringify([...f]), p.id); return res.json({ ok: true }); }
+  if (!LIENS[req.body?.lien]) throw new HttpError(400, 'Lien inconnu.'); q('UPDATE people SET lien = ? WHERE id = ?').run(req.body.lien, p.id); res.json({ ok: true }); }));
+app.delete('/api/proches/:id', auth, wrap((req, res) => { const p = proche(req); if (achete(req.user, `proche:${p.id}`)) throw new HttpError(409, 'Vous avez acheté son livre : ce proche reste dans votre espace.'); q('DELETE FROM people WHERE id = ?').run(p.id); res.json({ ok: true }); }));
 
 // ---------- Mon année ----------
 app.get('/api/annee', visiteur, wrap((req, res) => { const m = moiDe(req), a = anneeOfferte(); res.json({ name: m.name, ...anneeDe(themeDe(m.birth), JSON.parse(m.birth).date, a, achete(req.user, `annee:${a}`)) }); }));
@@ -321,8 +347,8 @@ app.get('/api/annee', visiteur, wrap((req, res) => { const m = moiDe(req), a = a
 // ---------- Livres PDF ----------
 const envoyer = (res, doc, nom) => { res.set({ 'Content-Type': 'application/pdf', 'Content-Disposition': `inline; filename*=UTF-8''${encodeURIComponent(nom)}.pdf` }); doc.pipe(res); };
 const deNom = (n) => (/^[aeiouyhéèêâîôû]/i.test(n) ? `d’${n}` : `de ${n}`);
-app.get('/livre/arbre.pdf', auth, wrap((req, res) => { if (!achete(req.user, 'analyse')) throw new HttpError(402, 'Le livre s’ouvre avec votre analyse complète.'); const b = JSON.parse(req.user.birth), d = horloge(req.user.tz).date; envoyer(res, livreArbre({ nom: req.user.name, naissance: b, theme: themeDe(req.user.birth), date: d }), `L’Arbre de Vie ${deNom(req.user.name)}`); }));
-app.get('/livre/proche/:id.pdf', auth, wrap((req, res) => { const p = proche(req); if (!achete(req.user, `proche:${p.id}`)) throw new HttpError(402, 'Le livre s’ouvre avec l’analyse de ce proche.'); envoyer(res, livreArbre({ nom: p.name, naissance: JSON.parse(p.birth), theme: themeDe(p.birth), date: horloge(req.user.tz).date }), `L’Arbre de Vie ${deNom(p.name)}`); }));
+app.get('/livre/arbre.pdf', auth, wrap((req, res) => { if (!aLivre(req.user)) throw new HttpError(402, 'Ce livre se télécharge après votre achat.'); const b = JSON.parse(req.user.birth), d = horloge(req.user.tz).date; envoyer(res, livreArbre({ nom: req.user.name, naissance: b, theme: themeDe(req.user.birth), date: d }), `L’Arbre de Vie ${deNom(req.user.name)}`); }));
+app.get('/livre/proche/:id.pdf', auth, wrap((req, res) => { const p = proche(req); if (!achete(req.user, `proche:${p.id}`)) throw new HttpError(402, 'Ce livre se télécharge après votre achat.'); envoyer(res, livreArbre({ nom: p.name, naissance: JSON.parse(p.birth), theme: themeDe(p.birth), date: horloge(req.user.tz).date, relation: relationDe(req.user, p), moi: req.user.name, occMoi: occDe(themeDe(req.user.birth)) }), `L’Arbre de Vie ${deNom(p.name)}`); }));
 app.get('/livre/annee-:an.pdf', auth, wrap((req, res) => { const an = Number(req.params.an); if (!achete(req.user, `annee:${an}`)) throw new HttpError(402, 'Ce livre s’ouvre avec votre lecture de l’année.'); const b = JSON.parse(req.user.birth); envoyer(res, livreAnnee({ nom: req.user.name, naissance: b, theme: themeDe(req.user.birth), annee: anneeDe(themeDe(req.user.birth), b.date, an, true) }), `L’année ${an} ${deNom(req.user.name)}`); }));
 
 // ---------- Paiement pawaPay ----------
@@ -337,15 +363,26 @@ async function pawapay(chemin, body) {
   return d;
 }
 const prolonger = (uid, jours) => { const u = q('SELECT plus_until FROM users WHERE id = ?').get(uid); if (u) q('UPDATE users SET plus_until = ? WHERE id = ?').run(Math.max(now(), u.plus_until || 0) + jours * DAY, uid); };
-// Ouvre ce qui a été payé ou offert. Une analyse ou une année ouvre aussi un mois du message de l'ange.
+// Ouvre ce qui a été payé ou offert. Une visio comprend le livre ; une visio ou une année ouvre aussi un mois du message de l'ange.
 function ouvrir(uid, quoi, source) {
   if (OFFRES[quoi]?.genre === 'plus') return prolonger(uid, OFFRES[quoi].jours);
-  if (q('INSERT OR IGNORE INTO achats (user_id, quoi, source, created_at) VALUES (?, ?, ?, ?)').run(uid, quoi, source, now()).changes && !quoi.startsWith('proche:')) prolonger(uid, 30);
+  const visio = quoi === 'visio' || quoi === 'analyse', cle = quoi === 'visio' ? `visio:${source === 'offert' ? crypto.randomUUID() : source}` : quoi;
+  const a = q('INSERT OR IGNORE INTO achats (user_id, quoi, source, visio, created_at) VALUES (?, ?, ?, ?, ?)').run(uid, cle, source, visio ? 1 : 0, now());
+  if (!a.changes) return; if (quoi === 'visio') q("INSERT OR IGNORE INTO achats (user_id, quoi, source, created_at) VALUES (?, 'livre', ?, ?)").run(uid, source, now());
+  if (visio || quoi.startsWith('annee:')) prolonger(uid, 30);
+  return Number(a.lastInsertRowid);
+}
+// Le moment choisi avant de payer est réservé dès que le paiement est confirmé. S'il a été pris entre-temps, le droit reste et la personne en choisit un autre.
+const placements = new Map();
+async function placer(row, achat) {
+  const u = q('SELECT * FROM users WHERE id = ?').get(row.user_id); if (!u || !achat) return;
+  try { await reserverVisio(u, { ...JSON.parse(row.rdv), achat }); await notifier(u.id, { title: 'Votre visio est réservée', body: 'Le rendez-vous est dans votre espace.', url: '/#/visio', tag: 'visio' }); }
+  catch (e) { console.error('visio après paiement', e.message); await notifier(u.id, { title: 'Choisissez un autre moment', body: 'Votre visio est payée. Le moment choisi n’a pas pu être réservé.', url: '/#/visio', tag: 'visio' }); }
 }
 async function verifier(id) {
   const row = q('SELECT * FROM payments WHERE id = ?').get(String(id || ''));
   if (!row) return null;
-  if (row.applied) return 'success';
+  if (row.applied) { await placements.get(row.id); return 'success'; }
   const r = await pawapay(`/v2/deposits/${encodeURIComponent(row.id)}`), d = r.data || {};
   let status = 'pending', raison = null;
   if (r.status === 'NOT_FOUND') status = now() - row.created_at > 20 * 60e3 ? 'failed' : 'pending';
@@ -353,11 +390,13 @@ async function verifier(id) {
   else if (d.status === 'COMPLETED') { const meta = Array.isArray(d.metadata) ? Object.assign({}, ...d.metadata) : d.metadata || {}; status = d.currency === row.devise && Number(d.amount) >= row.amount && String(meta.userId) === String(row.user_id) ? 'success' : 'failed'; }
   q('UPDATE payments SET status = ?, raison = ? WHERE id = ? AND applied = 0').run(status, raison, row.id);
   if (status === 'success') {
-    db.exec('BEGIN IMMEDIATE');
+    let achat = null; db.exec('BEGIN IMMEDIATE');
     try {
-      if (q('UPDATE payments SET applied = 1 WHERE id = ? AND applied = 0').run(row.id).changes) { if (row.promo_id) q('UPDATE promos SET uses = uses + 1 WHERE id = ?').run(row.promo_id); ouvrir(row.user_id, row.quoi, row.id); }
+      if (q('UPDATE payments SET applied = 1 WHERE id = ? AND applied = 0').run(row.id).changes) { if (row.promo_id) q('UPDATE promos SET uses = uses + 1 WHERE id = ?').run(row.promo_id); achat = ouvrir(row.user_id, row.quoi, row.id); }
       db.exec('COMMIT');
     } catch (e) { db.exec('ROLLBACK'); throw e; }
+    if (achat && row.rdv) placements.set(row.id, placer(row, achat).finally(() => placements.delete(row.id)));
+    await placements.get(row.id);
   }
   return status;
 }
@@ -368,7 +407,7 @@ function prix(cle, code) {
 }
 app.get('/api/offres', visiteur, wrap((req, res) => {
   const a = anneeOfferte();
-  res.json({ pret: paiementPret(), annee: a, codeValide: req.query.code ? Object.keys(OFFRES).some((k) => prix(k, req.query.code).montant < prix(k).montant) : null, offres: Object.fromEntries(Object.entries(OFFRES).map(([k, o]) => [k, { nom: k === 'annee' ? `Mon année ${a}` : o.nom, ...prix(k, req.query.code) }])), achetees: { analyse: achete(req.user, 'analyse'), annee: achete(req.user, `annee:${a}`), plus: !!req.user && estPlus(req.user) } });
+  res.json({ pret: paiementPret(), annee: a, duree: dureeVisio(), codeValide: req.query.code ? Object.keys(OFFRES).some((k) => prix(k, req.query.code).montant < prix(k).montant) : null, offres: Object.fromEntries(Object.entries(OFFRES).map(([k, o]) => [k, { nom: k === 'annee' ? `Mon année ${a}` : o.nom, ...prix(k, req.query.code) }])), achetees: { livre: aLivre(req.user), annee: achete(req.user, `annee:${a}`), plus: !!req.user && estPlus(req.user) } });
 }));
 // Pays où pawaPay encaisse en franc CFA. XOF et XAF ont la même valeur : le prix affiché ne change pas.
 const PAYS = { BEN: 'XOF', CIV: 'XOF', SEN: 'XOF', CMR: 'XAF', COG: 'XAF', GAB: 'XAF' };
@@ -380,12 +419,15 @@ app.post('/api/payer', auth, wrap(async (req, res) => {
   let quoi = cle;
   if (cle === 'annee') quoi = `annee:${anneeOfferte()}`;
   if (cle === 'proche') { const p = q('SELECT id FROM people WHERE id = ? AND user_id = ?').get(Number(req.body.proche), u.id); if (!p) throw new HttpError(404, 'Choisissez d’abord un proche.'); quoi = `proche:${p.id}`; }
-  if (o.genre !== 'plus' && achete(u, quoi)) throw new HttpError(409, 'Cette lecture est déjà ouverte dans votre espace.');
+  if (cle === 'livre' ? aLivre(u) : o.genre !== 'plus' && achete(u, quoi)) throw new HttpError(409, 'C’est déjà ouvert dans votre espace.');
+  if (cle === 'visio' && droitsVisio(u).length) throw new HttpError(409, 'Vous avez déjà une consultation payée. Choisissez son moment.');
   if (!paiementPret()) throw new HttpError(503, 'Le paiement arrive très bientôt.');
   guard(`payer:${u.id}`, 10, 60).fail();
+  let rdv = null;
+  if (cle === 'visio') { const { date, heure } = req.body, email = mailVisio(req.body.email); await libreOuErreur(date, heure, u.id); rdv = JSON.stringify({ date, heure, email, question: questionDe(req.body), slot: creneau(date, heure) }); }
   const pr = prix(cle, req.body?.code), id = crypto.randomUUID();
-  q('INSERT INTO payments (id, user_id, quoi, amount, promo_id, devise, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)').run(id, u.id, quoi, pr.montant, pr.promo?.id || null, devise, now());
-  const court = { analyse: 'Shem analyse', proche: 'Shem proche', annee: 'Shem annee', mois: 'Shem plus 1 mois', trimestre: 'Shem plus 3 mois' }[cle];
+  q('INSERT INTO payments (id, user_id, quoi, amount, promo_id, devise, rdv, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)').run(id, u.id, quoi, pr.montant, pr.promo?.id || null, devise, rdv, now());
+  const court = { livre: 'Shem livre', visio: 'Shem visio', proche: 'Shem livre proche', annee: 'Shem annee', mois: 'Shem plus 1 mois', trimestre: 'Shem plus 3 mois' }[cle];
   const d = await pawapay('/v2/paymentpage', { depositId: id, returnUrl: `${PUBLIC_URL}/paiement`, country: pays, language: 'FR', amountDetails: { amount: String(pr.montant), currency: devise }, reason: court, customerMessage: court, metadata: [{ userId: String(u.id) }, { offer: quoi }, { app: 'shem' }] });
   const url = d.redirectUrl || d.redirectURL;
   if (!url || !/^https?:\/\//.test(url)) throw new HttpError(502, 'Le paiement n’a pas pu démarrer. Réessayez.');
@@ -395,7 +437,7 @@ app.get('/paiement', wrap(async (req, res) => { const id = String(req.query.depo
 app.get('/api/paiement/:id', auth, wrap(async (req, res) => {
   const p = q('SELECT * FROM payments WHERE id = ? AND user_id = ?').get(req.params.id, req.user.id);
   if (!p) throw new HttpError(404, 'Paiement introuvable.');
-  if (!p.applied) { try { await verifier(p.id); } catch { /* réessayé au prochain appel */ } }
+  { try { await verifier(p.id); } catch { /* réessayé au prochain appel */ } }
   const x = q('SELECT status, quoi, amount FROM payments WHERE id = ?').get(p.id); res.json({ statut: x.status, quoi: x.quoi, montant: x.amount });
 }));
 app.post('/api/pawapay/callback', wrap(async (req, res) => { const id = req.body?.depositId || req.body?.data?.depositId; if (id) await verifier(id).catch((e) => console.error('callback', e.message)); res.json({ ok: true }); }));
@@ -414,7 +456,7 @@ function creneaux(jours = 28) {
   return out;
 }
 // Cal.com, quand il est branché, donne les horaires et tient l'agenda.
-const calCpt = () => JSON.parse(reglage('visio_cal', 'null'));
+const calCpt = () => JSON.parse(reglage('visio_cal', 'null')), dureeVisio = () => calCpt()?.duree || 30;
 const calDe = (v) => JSON.parse(v.cal_cpt);
 let calVu = { t: 0 };
 async function libresVisio(uid) {
@@ -439,40 +481,51 @@ async function calSuivre(v) {
 }
 const calSuivreTout = async () => { for (const v of q("SELECT * FROM visios WHERE status = 'prevue' AND cal_uid IS NOT NULL AND slot > ? ORDER BY slot LIMIT 60").all(now() - 36e5)) await calSuivre(v); };
 setInterval(calSuivreTout, 10 * 60e3).unref();
-const droitsVisio = (u) => q("SELECT a.id, a.quoi FROM achats a WHERE a.user_id = ? AND (a.quoi = 'analyse' OR a.quoi LIKE 'proche:%') AND NOT EXISTS (SELECT 1 FROM visios v WHERE v.achat_id = a.id AND v.status <> 'annulee') ORDER BY a.created_at").all(u.id);
-const nomAchat = (quoi) => (quoi === 'analyse' ? 'Mon arbre' : `Avec ${q('SELECT name FROM people WHERE id = ?').get(Number(quoi.slice(7)))?.name || 'mon proche'}`);
+const droitsVisio = (u) => q("SELECT a.id, a.quoi FROM achats a WHERE a.user_id = ? AND a.visio = 1 AND NOT EXISTS (SELECT 1 FROM visios v WHERE v.achat_id = a.id AND v.status <> 'annulee') ORDER BY a.created_at").all(u.id);
+const nomAchat = (quoi) => (!quoi.startsWith('proche:') ? 'Mon arbre' : `Avec ${q('SELECT name FROM people WHERE id = ?').get(Number(quoi.slice(7)))?.name || 'mon proche'}`);
 app.get('/api/visio', auth, wrap(async (req, res) => {
   const mail = q('SELECT email FROM visios WHERE user_id = ? AND email IS NOT NULL ORDER BY id DESC LIMIT 1').get(req.user.id)?.email || '';
   for (const v of q("SELECT * FROM visios WHERE user_id = ? AND status = 'prevue' AND cal_uid IS NOT NULL AND slot > ? LIMIT 3").all(req.user.id, now())) await calSuivre(v);
   const visios = q("SELECT v.id, v.slot, v.question, v.status, v.url, v.conseil, v.cal_uid, a.quoi FROM visios v JOIN achats a ON a.id = v.achat_id WHERE v.user_id = ? AND v.status <> 'annulee' ORDER BY v.slot DESC").all(req.user.id).map(({ cal_uid, ...v }) => ({ ...v, nom: nomAchat(v.quoi), url: v.url || (cal_uid ? null : reglage('visio_url')), modifiable: v.status === 'prevue' && v.slot > now() + DAY })), droits = droitsVisio(req.user).map((x) => ({ id: x.id, nom: nomAchat(x.quoi) }));
-  let l = [], panne = null; if (droits.length || visios.some((v) => v.modifiable)) try { l = await libresVisio(); } catch (e) { panne = e.message; }
-  res.json({ droits, visios, creneaux: l, panne, cal: !!calCpt(), email: mail });
+  let l = [], panne = null; try { l = sansTenus(await libresVisio(), req.user.id); } catch (e) { panne = e.message; }
+  res.json({ droits, visios, creneaux: l, panne, cal: !!calCpt(), email: mail, duree: dureeVisio(), prix: prix('visio').montant, pret: paiementPret() });
 }));
-app.post('/api/visio', auth, wrap(async (req, res) => {
-  const { date, heure, id } = req.body || {}, u = req.user, slot = validDate(date) && validTime(heure) ? creneau(date, heure) : 0, question = String(req.body?.question || '').trim().slice(0, 300), c = calCpt(), PRIS = 'Ce moment vient d’être pris. Choisissez-en un autre.';
+const PRIS = 'Ce moment vient d’être pris. Choisissez-en un autre.', questionDe = (b) => String(b?.question || '').trim().slice(0, 300);
+// Un moment en cours de paiement reste gardé vingt minutes pour la personne qui paie.
+const tenus = (uid) => new Set(q("SELECT rdv, MAX(created_at) AS t FROM payments WHERE rdv IS NOT NULL AND applied = 0 AND status IN ('initiated', 'pending') AND user_id <> ? AND created_at > ? GROUP BY user_id").all(uid, now() - 20 * 60e3).map((x) => JSON.parse(x.rdv).slot));
+const sansTenus = (l, uid) => { const t = tenus(uid); return t.size ? l.map((x) => ({ ...x, heures: x.heures.filter((h) => !t.has(creneau(x.date, h))) })).filter((x) => x.heures.length) : l; };
+async function libreOuErreur(date, heure, uid) { if (!validDate(date) || !validTime(heure)) throw new HttpError(400, 'Choisissez d’abord le jour et l’heure.'); if (!sansTenus(await libresVisio(), uid).some((x) => x.date === date && x.heures.includes(heure))) throw new HttpError(409, PRIS); }
+function mailVisio(e) { const m = String(e || '').trim().toLowerCase(); if (calCpt() && !/^[^\s@<>"]{1,64}@[^\s@<>"]+\.[^\s@<>"]{2,}$/.test(m)) throw new HttpError(400, 'Écrivez votre adresse e-mail pour recevoir l’invitation.'); return m; }
+app.post('/api/visio', auth, wrap(async (req, res) => { await reserverVisio(req.user, req.body || {}); res.json({ ok: true }); }));
+async function reserverVisio(u, b) {
+  const { date, heure, id } = b, slot = validDate(date) && validTime(heure) ? creneau(date, heure) : 0, question = questionDe(b), c = calCpt();
   const v = id ? q("SELECT * FROM visios WHERE id = ? AND user_id = ? AND status = 'prevue'").get(Number(id), u.id) : null;
   if (id && !v) throw new HttpError(404, 'Rendez-vous introuvable.');
   if (v && v.slot < now() + DAY) throw new HttpError(409, 'Le rendez-vous ne peut plus être déplacé la veille.');
-  const email = String(req.body?.email || v?.email || '').trim().toLowerCase();
-  if (c && slot && !v && !droitsVisio(u).length) throw new HttpError(402, 'La consultation est comprise dans l’analyse complète.');
-  if (c && !v?.cal_uid && !/^[^\s@<>"]{1,64}@[^\s@<>"]+\.[^\s@<>"]{2,}$/.test(email)) throw new HttpError(400, 'Écrivez votre adresse e-mail pour recevoir l’invitation.');
-  if (!(await libresVisio()).some((x) => x.date === date && x.heures.includes(heure))) throw new HttpError(409, PRIS);
+  if (!v && !droitsVisio(u).length) throw new HttpError(402, 'Choisissez votre moment, puis payez votre consultation.');
+  const email = v?.cal_uid ? v.email : c ? mailVisio(b.email || v?.email) : String(b.email || '').trim().toLowerCase();
+  await libreOuErreur(date, heure, u.id);
   let ligne = v?.id;
   // La place est d'abord prise ici : un double appui ne crée jamais deux rendez-vous dans l'agenda.
   try {
     if (v) q('UPDATE visios SET slot = ?, question = ?, rappel = 0 WHERE id = ?').run(slot, question || v.question, v.id);
-    else { const d = droitsVisio(u), a = d.find((x) => x.id === Number(req.body.achat)) || d[0]; if (!a) throw new HttpError(402, 'La consultation est comprise dans l’analyse complète.'); ligne = Number(q('INSERT INTO visios (user_id, achat_id, slot, question, created_at) VALUES (?, ?, ?, ?, ?)').run(u.id, a.id, slot, question, now()).lastInsertRowid); }
+    else { const d = droitsVisio(u), a = d.find((x) => x.id === Number(b.achat)) || d[0]; if (!a) throw new HttpError(402, 'Choisissez votre moment, puis payez votre consultation.'); ligne = Number(q('INSERT INTO visios (user_id, achat_id, slot, question, created_at) VALUES (?, ?, ?, ?, ?)').run(u.id, a.id, slot, question, now()).lastInsertRowid); }
   } catch (e) { if (/UNIQUE/.test(e.message)) throw new HttpError(409, PRIS); throw e; }
   if (c || v?.cal_uid) {
     const k = v?.cal_uid ? calDe(v) : c;
-    try { const b = v?.cal_uid ? await cal.deplacer(k, v.cal_uid, slot, v.email) : await cal.reserver(k, { slot, nom: u.name, email, tel: u.phone, tz: u.tz, question: question || v?.question }); q('UPDATE visios SET cal_uid = ?, cal_cpt = ?, url = ?, email = ? WHERE id = ?').run(b.uid, JSON.stringify(k), b.url, email, ligne); } catch (e) {
+    try { const x = v?.cal_uid ? await cal.deplacer(k, v.cal_uid, slot, v.email) : await cal.reserver(k, { slot, nom: u.name, email, tel: u.phone, tz: u.tz, question: question || v?.question }); q('UPDATE visios SET cal_uid = ?, cal_cpt = ?, url = ?, email = ? WHERE id = ?').run(x.uid, JSON.stringify(k), x.url, email, ligne); } catch (e) {
       if (v) q('UPDATE visios SET slot = ?, question = ?, rappel = ? WHERE id = ?').run(v.slot, v.question, v.rappel, v.id); else q('DELETE FROM visios WHERE id = ?').run(ligne);
       console.error('cal réservation', e.message);
       throw /not available|already|no available|conflict/i.test(e.message) ? new HttpError(409, PRIS) : new HttpError(502, 'La réservation n’a pas abouti. Réessayez dans un instant.');
     } finally { calVu.t = 0; }
   }
-  res.json({ ok: true });
-}));
+}
+// L'agenda par défaut vient du serveur (VISIO_CAL). « Débrancher » dans le pilotage le coupe pour de bon.
+async function calParDefaut() {
+  const c = cal.lireAdresse(process.env.VISIO_CAL); if (!c?.slug || reglage('visio_cal') !== null) return;
+  try { const x = (await cal.rendezvous(c)).find((y) => y.slug === c.slug); if (x && !x.payant && !x.champs.length && reglage('visio_cal') === null) { regler('visio_cal', JSON.stringify({ ...c, choix: x.choix, titre: x.titre, duree: x.duree })); calVu.t = 0; } } catch (e) { console.error('cal défaut', e.message); }
+}
+calParDefaut(); setInterval(calParDefaut, 5 * 60e3).unref();
 
 // ---------- Notifications ----------
 app.get('/api/push/key', (_req, res) => res.json({ key: vapid.publicKey }));
@@ -517,16 +570,16 @@ app.post('/api/admin/entrer', wrap((req, res) => {
 app.post('/api/admin/code', admin, wrap((req, res) => { if (!checkPin(String(req.body?.actuel || ''), reglage('admin_pin'))) throw new HttpError(401, 'Code actuel incorrect.'); if (!validAdminPin(req.body?.pin)) throw new HttpError(400, 'Choisissez un code de 6 à 12 chiffres.'); regler('admin_pin', hashPin(String(req.body.pin))); q('DELETE FROM admin_sessions WHERE token <> ?').run(cookie(req, 'shem_adm')); journal('Code changé'); res.json({ ok: true }); }));
 app.post('/api/admin/sortir', (req, res) => { q('DELETE FROM admin_sessions WHERE token = ?').run(cookie(req, 'shem_adm') || ''); res.clearCookie('shem_adm', { path: '/' }); res.json({ ok: true }); });
 const n = (sql, ...a) => q(sql).get(...a).n || 0;
-const nomQuoi = (k) => (k === 'analyse' ? 'Analyse complète' : k.startsWith('proche:') ? 'Analyse d’un proche' : k.startsWith('annee:') ? `Année ${k.slice(6)}` : OFFRES[k]?.nom || k);
+const nomQuoi = (k) => (k === 'analyse' ? 'Analyse et visio' : k === 'livre' ? 'Livre PDF' : k.startsWith('visio') ? 'Visio' : k.startsWith('proche:') ? 'Livre d’un proche' : k.startsWith('annee:') ? `Année ${k.slice(6)}` : OFFRES[k]?.nom || k);
 app.get('/api/admin/vue', admin, wrap((_req, res) => {
   const t = now(), d = t - 28 * DAY, pay = q('SELECT quoi, amount, created_at FROM payments WHERE applied = 1').all(), r = pay.filter((p) => p.created_at >= d), som = (l) => l.reduce((s, p) => s + p.amount, 0), g = (f) => { const l = r.filter((p) => f(p.quoi)); return { n: l.length, total: som(l) }; };
   res.json({
-    total: som(pay), encaisse: som(r), paiements: r.length, analyses: g((k) => k === 'analyse' || k.startsWith('proche:')), annees: g((k) => k.startsWith('annee:')), plus: g((k) => OFFRES[k]?.genre === 'plus'),
+    total: som(pay), encaisse: som(r), paiements: r.length, livres: g((k) => k === 'livre' || k.startsWith('proche:')), consultations: g((k) => k === 'visio' || k === 'analyse'), annees: g((k) => k.startsWith('annee:')), plus: g((k) => OFFRES[k]?.genre === 'plus'),
     abonnes: n('SELECT COUNT(*) AS n FROM users WHERE plus_until > ?', t), membres: n('SELECT COUNT(*) AS n FROM users'), nouveaux: n('SELECT COUNT(*) AS n FROM users WHERE created_at >= ?', d), actifs: n('SELECT COUNT(*) AS n FROM users WHERE last_seen >= ?', t - 7 * DAY), push: n('SELECT COUNT(DISTINCT user_id) AS n FROM push_subs'),
     visios: n("SELECT COUNT(*) AS n FROM visios WHERE status = 'prevue' AND slot > ?", t), semaines: Array.from({ length: 4 }, (_, i) => { const a = t - (4 - i) * 7 * DAY, l = pay.filter((p) => p.created_at >= a && p.created_at < a + 7 * DAY); return { debut: a, total: som(l), n: l.length }; }),
-    parcours: [['Ont vu leur arbre', n("SELECT COUNT(*) AS n FROM etapes WHERE quoi = 'arbre' AND created_at >= ?", d)], ['Ont lu leur sphère', n("SELECT COUNT(*) AS n FROM etapes WHERE quoi = 'sphere' AND created_at >= ?", d)], ['Ont ouvert l’offre', n("SELECT COUNT(*) AS n FROM etapes WHERE quoi = 'offre' AND created_at >= ?", d)], ['Ont payé', n('SELECT COUNT(DISTINCT user_id) AS n FROM payments WHERE applied = 1 AND created_at >= ?', d)]],
+    parcours: [['Ont vu leur arbre', n("SELECT COUNT(*) AS n FROM etapes WHERE quoi = 'arbre' AND created_at >= ?", d)], ['Ont ouvert leur analyse', n("SELECT COUNT(*) AS n FROM etapes WHERE quoi = 'analyse' AND created_at >= ?", d)], ['Ont tout lu', n("SELECT COUNT(*) AS n FROM etapes WHERE quoi = 'fini' AND created_at >= ?", d)], ['Ont ouvert l’offre', n("SELECT COUNT(*) AS n FROM etapes WHERE quoi = 'offre' AND created_at >= ?", d)], ['Ont payé', n('SELECT COUNT(DISTINCT user_id) AS n FROM payments WHERE applied = 1 AND created_at >= ?', d)]],
     aFaire: [
-      ...q("SELECT u.id, u.name FROM achats a JOIN users u ON u.id = a.user_id WHERE (a.quoi = 'analyse' OR a.quoi LIKE 'proche:%') AND a.created_at < ? AND NOT EXISTS (SELECT 1 FROM visios v WHERE v.achat_id = a.id AND v.status <> 'annulee') LIMIT 10").all(t - 36e5).map((x) => ({ quoi: 'Visio sans horaire choisi', ...x })),
+      ...q("SELECT u.id, u.name FROM achats a JOIN users u ON u.id = a.user_id WHERE a.visio = 1 AND a.created_at < ? AND NOT EXISTS (SELECT 1 FROM visios v WHERE v.achat_id = a.id AND v.status <> 'annulee') LIMIT 10").all(t - 36e5).map((x) => ({ quoi: 'Visio sans horaire choisi', ...x })),
       ...(reglage('visio_url') ? [] : q("SELECT u.id, u.name FROM visios v JOIN users u ON u.id = v.user_id WHERE v.status = 'prevue' AND v.url IS NULL AND v.slot > ? LIMIT 10").all(t).map((x) => ({ quoi: 'Visio sans lien', visio: true, ...x }))),
       ...q("SELECT u.id, u.name FROM payments p JOIN users u ON u.id = p.user_id WHERE p.applied = 0 AND p.status = 'pending' AND p.created_at BETWEEN ? AND ? LIMIT 10").all(t - 2 * DAY, t - 10 * 60e3).map((x) => ({ quoi: 'Paiement en attente', paiement: true, ...x })),
     ], pret: paiementPret(), live: process.env.PAWAPAY_MODE === 'live',
@@ -535,7 +588,8 @@ app.get('/api/admin/vue', admin, wrap((_req, res) => {
 app.get('/api/admin/membres', admin, wrap((req, res) => {
   const s = String(req.query.q || '').trim(), f = String(req.query.f || ''), page = Math.max(0, Number(req.query.page) || 0), w = ['1 = 1'], a = [];
   if (s) { w.push('(u.name LIKE ? OR u.phone LIKE ?)'); a.push(`%${s}%`, `%${s.replace(/\s/g, '')}%`); }
-  if (f === 'analyse') w.push("EXISTS (SELECT 1 FROM achats x WHERE x.user_id = u.id AND x.quoi = 'analyse')");
+  if (f === 'livre') w.push("EXISTS (SELECT 1 FROM achats x WHERE x.user_id = u.id AND (x.quoi IN ('livre', 'analyse') OR x.quoi LIKE 'proche:%'))");
+  if (f === 'visio') w.push('EXISTS (SELECT 1 FROM achats x WHERE x.user_id = u.id AND x.visio = 1)');
   if (f === 'annee') w.push("EXISTS (SELECT 1 FROM achats x WHERE x.user_id = u.id AND x.quoi LIKE 'annee:%')");
   if (f === 'plus') { w.push('u.plus_until > ?'); a.push(now()); }
   if (f === 'gratuit') { w.push('(u.plus_until IS NULL OR u.plus_until <= ?) AND NOT EXISTS (SELECT 1 FROM achats x WHERE x.user_id = u.id)'); a.push(now()); }
@@ -548,20 +602,20 @@ app.get('/api/admin/membres/:id', admin, wrap((req, res) => {
   const u = unMembre(req), b = JSON.parse(u.birth);
   journal('Fiche ouverte', { membre: u.id });
   res.json({ id: u.id, name: u.name, phone: u.phone, naissance: b, created_at: u.created_at, last_seen: u.last_seen, disabled: !!u.disabled, plus: estPlus(u), plus_until: u.plus_until, push: n('SELECT COUNT(*) AS n FROM push_subs WHERE user_id = ?', u.id), sphere: principale(themeDe(u.birth)), annee: anneeOfferte(),
-    achats: q('SELECT quoi, source, created_at FROM achats WHERE user_id = ?').all(u.id).map((a) => ({ cle: a.quoi, nom: nomQuoi(a.quoi), offert: a.source === 'offert', created_at: a.created_at })), proches: q('SELECT id, name, lien FROM people WHERE user_id = ?').all(u.id).map((p) => ({ ...p, lien: LIENS[p.lien], complete: achete(u, `proche:${p.id}`) })),
+    achats: q('SELECT quoi, source, created_at FROM achats WHERE user_id = ?').all(u.id).map((a) => ({ cle: a.quoi, nom: nomQuoi(a.quoi), offert: a.source === 'offert', created_at: a.created_at })), proches: q('SELECT id, name, lien FROM people WHERE user_id = ?').all(u.id).map((p) => ({ ...p, lien: LIENS[p.lien], livre: achete(u, `proche:${p.id}`) })), avancee: (({ faits, total }) => ({ faits, total }))(avancee(u)),
     paiements: q('SELECT quoi, amount, status, created_at FROM payments WHERE user_id = ? ORDER BY created_at DESC LIMIT 20').all(u.id).map((p) => ({ ...p, quoi: nomQuoi(p.quoi) })), visios: q('SELECT slot, status, conseil FROM visios WHERE user_id = ? ORDER BY slot DESC').all(u.id) });
 }));
 app.get('/api/admin/membres/:id/arbre', admin, wrap((req, res) => {
   const u = unMembre(req), p = req.query.proche ? q('SELECT * FROM people WHERE id = ? AND user_id = ?').get(Number(req.query.proche), u.id) : null;
   journal('Arbre consulté', { membre: u.id });
-  res.json({ name: p ? p.name : u.name, arbre: lecture(themeDe(p ? p.birth : u.birth), true), relation: p ? lien(themeDe(u.birth), themeDe(p.birth), p.name, p.lien, true) : null });
+  res.json({ name: p ? p.name : u.name, arbre: lecture(themeDe(p ? p.birth : u.birth), true), relation: p ? lien(themeDe(u.birth), themeDe(p.birth), p.name, p.lien) : null });
 }));
 app.post('/api/admin/membres/:id', admin, wrap(async (req, res) => {
   const u = unMembre(req), b = req.body || {}; let envoi;
   if (b.supprimer) { await effacer(u); journal('Compte supprimé', { membre: u.id }); return res.json({ ok: true }); }
   if (b.offrir) {
-    const k = String(b.offrir), ok = k === 'analyse' || k === `annee:${anneeOfferte()}` || (/^proche:\d+$/.test(k) && q('SELECT 1 FROM people WHERE id = ? AND user_id = ?').get(Number(k.slice(7)), u.id));
-    if (!ok) throw new HttpError(400, 'Accès inconnu.'); ouvrir(u.id, k, 'offert'); journal('Accès offert', { membre: u.id, quoi: nomQuoi(k) });
+    const k = String(b.offrir), ok = k === 'livre' || k === 'visio' || k === `annee:${anneeOfferte()}` || (/^proche:\d+$/.test(k) && q('SELECT 1 FROM people WHERE id = ? AND user_id = ?').get(Number(k.slice(7)), u.id));
+    if (!ok) throw new HttpError(400, 'Accès inconnu.'); if (k === 'visio' && droitsVisio(u).length) throw new HttpError(409, 'Cette personne a déjà une visio à placer.'); ouvrir(u.id, k, 'offert'); journal('Accès offert', { membre: u.id, quoi: nomQuoi(k) });
   } else if (b.retirer) { const a = q("SELECT id FROM achats WHERE user_id = ? AND quoi = ? AND source = 'offert'").get(u.id, String(b.retirer)); if (!a) throw new HttpError(409, 'Un accès payé ne se retire pas ici.'); for (const v of q("SELECT * FROM visios WHERE achat_id = ? AND status = 'prevue'").all(a.id)) await calAnnuler(v).catch((e) => console.error('cal', e.message)); q("UPDATE visios SET status = 'annulee' WHERE achat_id = ? AND status = 'prevue'").run(a.id); q('DELETE FROM achats WHERE id = ?').run(a.id); journal('Accès retiré', { membre: u.id, quoi: nomQuoi(String(b.retirer)) }); }
   else if (b.jours) { const j = Math.round(Number(b.jours)); if (!(j > 0 && j <= 3650)) throw new HttpError(400, 'Nombre de jours non valable.'); prolonger(u.id, j); journal('Shem+ offert', { membre: u.id, jours: j }); }
   else if (b.arreterPlus) { q('UPDATE users SET plus_until = NULL WHERE id = ?').run(u.id); journal('Shem+ arrêté', { membre: u.id }); }
@@ -574,7 +628,7 @@ app.post('/api/admin/membres/:id', admin, wrap(async (req, res) => {
 app.get('/api/admin/visios', admin, wrap(async (_req, res) => {
   await calSuivreTout(); const H = horaires(), t = now(), libres = await libresVisio().catch(() => null);
   res.json({ horaires: H, bloques: bloques().filter((d) => d >= horloge(TZ_VISIO).date), url: reglage('visio_url', ''), cal: calCpt(), libres: libres && libres.reduce((s, c) => s + c.heures.length, 0),
-    list: q("SELECT v.*, u.name, a.quoi FROM visios v JOIN users u ON u.id = v.user_id JOIN achats a ON a.id = v.achat_id WHERE v.status <> 'annulee' ORDER BY v.status = 'faite', CASE WHEN v.status = 'faite' THEN -v.slot ELSE v.slot END LIMIT 100").all().map((v) => ({ id: v.id, membre: v.user_id, name: v.name, avec: v.quoi === 'analyse' ? null : nomAchat(v.quoi).replace('Avec ', ''), proche: v.quoi === 'analyse' ? null : Number(v.quoi.slice(7)), slot: v.slot, passe: v.slot < t, question: v.question, status: v.status, url: v.url, conseil: v.conseil })) });
+    list: q("SELECT v.*, u.name, a.quoi FROM visios v JOIN users u ON u.id = v.user_id JOIN achats a ON a.id = v.achat_id WHERE v.status <> 'annulee' ORDER BY v.status = 'faite', CASE WHEN v.status = 'faite' THEN -v.slot ELSE v.slot END LIMIT 100").all().map((v) => ({ id: v.id, membre: v.user_id, name: v.name, avec: v.quoi.startsWith('proche:') ? nomAchat(v.quoi).replace('Avec ', '') : null, proche: v.quoi.startsWith('proche:') ? Number(v.quoi.slice(7)) : null, slot: v.slot, passe: v.slot < t, question: v.question, status: v.status, url: v.url, conseil: v.conseil })) });
 }));
 const lienVisio = (s) => { const v = String(s || '').trim(); if (v && !/^https:\/\/[^\s"<>]+$/.test(v)) throw new HttpError(400, 'Le lien doit commencer par https://'); return v || null; };
 app.post('/api/admin/visios/reglages', admin, wrap((req, res) => {
@@ -586,7 +640,7 @@ app.post('/api/admin/visios/reglages', admin, wrap((req, res) => {
   journal('Horaires modifiés'); res.json({ ok: true });
 }));
 app.post('/api/admin/visios/cal', admin, wrap(async (req, res) => {
-  if (req.body?.debrancher) { q("DELETE FROM settings WHERE k = 'visio_cal'").run(); journal('Cal.com débranché'); return res.json({ ok: true }); }
+  if (req.body?.debrancher) { regler('visio_cal', 'null'); calVu.t = 0; journal('Cal.com débranché'); return res.json({ ok: true }); }
   const c = cal.lireAdresse(req.body?.adresse); if (!c) throw new HttpError(400, 'Collez l’adresse de votre rendez-vous, comme cal.com/votre-nom/visio.');
   let l; try { l = await cal.rendezvous(c); } catch (e) { if (e.cal !== 404) throw new HttpError(502, 'Cal.com ne répond pas. Réessayez.'); l = []; }
   if (!c.slug) { if (!l.length) throw new HttpError(404, 'Aucun rendez-vous public à ce nom dans Cal.com.'); return res.json({ choix: l.map((x) => ({ adresse: `cal.${c.eu ? 'eu' : 'com'}/${c.nom}/${x.slug}`, titre: x.titre, duree: x.duree })) }); }
@@ -616,8 +670,8 @@ app.get('/api/admin/paiements.csv', admin, wrap((_req, res) => {
   const l = q('SELECT p.*, u.name, u.phone FROM payments p LEFT JOIN users u ON u.id = p.user_id WHERE p.applied = 1 ORDER BY p.created_at').all().map((p) => [new Date(p.created_at).toISOString().slice(0, 16).replace('T', ' '), p.name, (p.phone || '').replace('+', '00'), nomQuoi(p.quoi), p.amount, p.devise, p.id].map(cell).join(';'));
   journal('Paiements exportés'); res.set({ 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': 'attachment; filename="shem-paiements.csv"' }).send(`\ufeffDate UTC;Membre;Téléphone;Offre;Montant;Devise;Référence\n${l.join('\n')}`);
 }));
-const CIBLES = { tous: 'Tous les membres', sans: 'Sans analyse', plus: 'Shem+', inactifs: 'Inactifs depuis 14 jours' };
-const dansCible = (u, c) => c === 'tous' || (c === 'sans' && !achete(u, 'analyse')) || (c === 'plus' && estPlus(u)) || (c === 'inactifs' && (!u.last_seen || u.last_seen < now() - 14 * DAY));
+const CIBLES = { tous: 'Tous les membres', sans: 'Sans livre ni visio', plus: 'Shem+', inactifs: 'Inactifs depuis 14 jours' };
+const dansCible = (u, c) => c === 'tous' || (c === 'sans' && !aLivre(u)) || (c === 'plus' && estPlus(u)) || (c === 'inactifs' && (!u.last_seen || u.last_seen < now() - 14 * DAY));
 const cible = (c) => q('SELECT * FROM users WHERE disabled = 0').all().filter((u) => dansCible(u, c));
 app.get('/api/admin/annonces', admin, wrap((_req, res) => res.json({ cibles: Object.entries(CIBLES).map(([k, nom]) => { const l = cible(k); return { k, nom, n: l.length, push: l.filter((u) => q('SELECT 1 FROM push_subs WHERE user_id = ?').get(u.id)).length }; }), annonces: q('SELECT * FROM announcements ORDER BY created_at DESC LIMIT 40').all(), promos: q('SELECT * FROM promos ORDER BY created_at DESC LIMIT 40').all(), offres: Object.fromEntries(Object.entries(OFFRES).map(([k, o]) => [k, { nom: k === 'annee' ? `Mon année ${anneeOfferte()}` : o.nom, montant: o.montant }])), journal: q('SELECT * FROM admin_log ORDER BY created_at DESC LIMIT 40').all() })));
 app.post('/api/admin/annonces', admin, wrap((req, res) => {
@@ -631,7 +685,7 @@ app.post('/api/admin/annonces', admin, wrap((req, res) => {
 }));
 app.post('/api/admin/annonces/:id/arreter', admin, wrap((req, res) => { q('UPDATE announcements SET ends_at = ? WHERE id = ?').run(now(), Number(req.params.id)); journal('Annonce arrêtée'); res.json({ ok: true }); }));
 app.post('/api/admin/promos', admin, wrap((req, res) => {
-  const b = req.body || {}, code = String(b.code || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 20) || null, percent = Math.round(Number(b.percent)), target = ['tout', 'analyse', 'proche', 'annee', 'plus'].includes(b.cible) ? b.cible : 'tout', fin = validDate(b.fin) ? Date.parse(`${b.fin}T23:59:59+01:00`) : 0;
+  const b = req.body || {}, code = String(b.code || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 20) || null, percent = Math.round(Number(b.percent)), target = ['tout', 'livre', 'visio', 'proche', 'annee', 'plus'].includes(b.cible) ? b.cible : 'tout', fin = validDate(b.fin) ? Date.parse(`${b.fin}T23:59:59+01:00`) : 0;
   if (!(percent >= 5 && percent <= 90)) throw new HttpError(400, 'La réduction va de 5 à 90 %.');
   if (fin <= now()) throw new HttpError(400, 'Choisissez une date de fin à venir.');
   if (code && q('SELECT 1 FROM promos WHERE code = ? AND active = 1 AND ends_at > ?').get(code, now())) throw new HttpError(409, 'Ce code existe déjà.');

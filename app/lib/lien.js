@@ -28,7 +28,7 @@ function exercices(moi, lui, { pa, pb, oa, ob, dur }) {
   const de = (t, n) => t.planetes.find((p) => p.nom === n), g = [];
   g.push({ cle: 'boucle', titre: 'Cassez la boucle qui vous piège', source: pa === pb ? `Vous travaillez ${pa} tous les deux` : `Vous travaillez ${pa}, {X} travaille ${pb}`,
     pourquoi: `Sous tension, ${BOUCLE_MOI[pa][0]}. ${BOUCLE_LUI[pb][0]}. Chacun croit répondre à l’autre, et la boucle recommence.`, faire: [BOUCLE_MOI[pa][1], BOUCLE_LUI[pb][1]], signe: BOUCLE_LUI[pb][2] });
-  if (dur) g.push({ cle: 'noeud', titre: 'Desserrez votre nœud principal', source: `${cap(art(dur.p))} chez vous, face à ${art(dur.q)} chez {X}`, pourquoi: RENCONTRE[dur.k][1], faire: [NOEUD[`${dur.p}>${dur.q}`][0]], signe: NOEUD[`${dur.p}>${dur.q}`][1] });
+  if (dur) g.push({ cle: 'noeud', titre: 'Desserrez votre nœud principal', source: `${cap(art(dur.p))} chez vous, face ${dur.q === 'Soleil' ? 'au Soleil' : `à ${art(dur.q)}`} chez {X}`, pourquoi: RENCONTRE[dur.k][1], faire: [NOEUD[`${dur.p}>${dur.q}`][0]], signe: NOEUD[`${dur.p}>${dur.q}`][1] });
   const la = de(moi, 'Lune').signe, lb = de(lui, 'Lune').signe;
   g.push({ cle: 'lune', titre: 'Donnez ce qui apaise vraiment {X}', source: `Sa Lune en ${lb}, la vôtre en ${la}`, pourquoi: la === lb ? `Vous vous calmez de la même façon : ${LUNE[lb][0]}. Ce qui marche pour vous marche pour {X}. Le risque : attendre tous les deux que l’autre commence.` : `Ce qui apaise {X} : ${LUNE[lb][0]}. Vous, c’est autre chose : ${LUNE[la][0]}. Vous lui offrez donc souvent ce qui vous calmerait, vous.`, faire: [LUNE[lb][1]], signe: LUNE[lb][2] });
   const ma = element(de(moi, 'Mars').signe), mb = element(de(lui, 'Mars').signe), dis = DISPUTE[`${ma}-${mb}`] || DISPUTE[`${mb}-${ma}`];

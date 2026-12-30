@@ -160,7 +160,8 @@ app.set('trust proxy', 1); app.disable('x-powered-by');
 app.use(express.json({ limit: '32kb' }));
 app.use((req, res, next) => {
   res.set({ 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'strict-origin-when-cross-origin', 'X-Frame-Options': 'SAMEORIGIN' });
-  if (req.path.startsWith('/api/')) res.set('Cache-Control', 'no-store');
+  // Les livres sont personnels : sans cet en-tête, Cloudflare garde les .pdf et peut servir celui d'un autre membre.
+  if (/^\/(api|livre)\//i.test(req.path)) res.set({ 'Cache-Control': 'private, no-store', 'CDN-Cache-Control': 'no-store' });
   if (req.path.startsWith('/api/') && ['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method) && !req.is('application/json')) return next(new HttpError(415, 'Format non pris en charge.'));
   next();
 });

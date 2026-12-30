@@ -33,3 +33,12 @@ test('renforcer le lien : tous les textes existent et chaque couple a les siens'
   for (const s of S) assert.ok(T.BOUCLE_MOI[s] && T.BOUCLE_LUI[s] && T.TROC[s]); assert.equal(Object.keys(T.LUNE).length, 12); assert.equal(Object.keys(T.DISPUTE).length, 10); for (const l of Object.keys(LIENS)) assert.ok(T.INVITER[l]);
   const vus = new Set(); for (let i = 0; i < 60; i++) { const t = theme({ date: `${1960 + i}-${String(1 + (i * 5) % 12).padStart(2, '0')}-${String(1 + (i * 11) % 28).padStart(2, '0')}`, heure: '09:00', lat: 6.36, lon: 2.42, tz: 'Africa/Porto-Novo' }); vus.add(JSON.stringify(lien(awa, t, 'Koffi', 'partenaire').gestes)); } assert.equal(vus.size, 60);
 });
+test('la lecture riche de l’année est complète pour toutes les naissances', () => {
+  const vide = (x, c = 'année') => { if (typeof x === 'string') { assert.ok(x.trim(), c); assert.ok(!/undefined|null|NaN|\{n\}|\[object/.test(x), `${c} : ${x}`); } else if (x && typeof x === 'object') for (const [k, v] of Object.entries(x)) { assert.notEqual(v, undefined, `${c}.${k}`); vide(v, `${c}.${k}`); } else if (typeof x === 'number') assert.ok(Number.isFinite(x), c); };
+  for (let i = 0; i < 120; i++) {
+    const date = new Date(Date.UTC(1950 + (i * 7) % 60, i % 12, 1 + (i * 5) % 28)).toISOString().slice(0, 10), t = theme({ date, heure: `${String((i * 5) % 24).padStart(2, '0')}:20`, sansHeure: i % 3 === 0, lat: 6.3654, lon: 2.4183, tz: 'Africa/Porto-Novo' }), a = anneeDe(t, date, 2027, true);
+    vide(a); for (const d of a.domaines) { assert.equal(d.plan.length, 4); assert.equal(d.scenes.length, 3); assert.ok(d.terrain.force && d.question); for (let k = 1; k < 4; k++) assert.ok(d.plan[k].mois >= d.plan[k - 1].mois, `${date} ${d.id}`); }
+    assert.ok(a.fil.chance.length && a.fil.chantier.length); assert.equal(Object.keys(a.spheres).length, 10); for (const m of a.mois) assert.ok(m.lunes.length >= 2 && m.action && m.posture); for (const x of a.temps) assert.equal(x.gestes.length, 3);
+  }
+  const g = anneeDe(awa, '1990-05-14', 2027, false), brut = JSON.stringify(g); assert.equal(g.fil, undefined); assert.equal(g.spheres, undefined); for (const k of ['terrain', 'scenes', 'plan', 'gestes', 'evenements']) assert.ok(!brut.includes(`"${k}"`), k);
+});

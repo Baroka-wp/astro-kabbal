@@ -20,6 +20,17 @@ export function longitude(p, date) {
   if (p === 'Lune') return A.EclipticGeoMoon(date).lon;
   return A.Ecliptic(A.GeoVector(CORPS[p], A.MakeTime(date), true)).elon;
 }
+// Nouvelles et pleines lunes d'une année : [{ pleine, date, lon }]. La date est celle de l'heure d'Afrique de l'Ouest (UTC+1).
+export function lunaisons(annee) {
+  const out = [];
+  for (const phase of [0, 180]) for (let t = new Date(Date.UTC(annee, 0, 1) - 36e5); ;) {
+    const m = A.SearchMoonPhase(phase, t, 40); if (!m) break;
+    const d = new Date(m.date.getTime() + 36e5); if (d.getUTCFullYear() > annee) break;
+    if (d.getUTCFullYear() === annee) out.push({ pleine: phase === 180, date: d.toISOString().slice(0, 10), lon: longitude('Lune', m.date) });
+    t = new Date(m.date.getTime() + 864e5 * 20);
+  }
+  return out.sort((a, b) => a.date.localeCompare(b.date));
+}
 export const signeDe = (l) => SIGNES[Math.floor(norm(l) / 30)];
 export const sphereDe = (l) => SPHERE_DU_SIGNE[Math.floor(norm(l) / 30)];
 

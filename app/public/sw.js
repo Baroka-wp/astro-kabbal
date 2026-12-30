@@ -1,5 +1,5 @@
 // Service worker Shem : coquille hors ligne + notifications push.
-const CACHE = 'shem-v8';
+const CACHE = 'shem-v9';
 const SHELL = ['/', '/manifest.webmanifest', '/icons/icon-192.png'];
 
 self.addEventListener('install', (e) => {

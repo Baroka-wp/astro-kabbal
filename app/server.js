@@ -59,6 +59,7 @@ CREATE TABLE IF NOT EXISTS pratiques (user_id INTEGER NOT NULL, sphere TEXT NOT 
 CREATE TABLE IF NOT EXISTS pratique_jours (user_id INTEGER NOT NULL, sphere TEXT NOT NULL, date TEXT NOT NULL, PRIMARY KEY (user_id, sphere, date));
 CREATE TABLE IF NOT EXISTS lecons (user_id INTEGER NOT NULL, etape TEXT NOT NULL, note TEXT NOT NULL DEFAULT '', fait_at INTEGER, PRIMARY KEY (user_id, etape));
 CREATE TABLE IF NOT EXISTS etapes (quoi TEXT NOT NULL, qui TEXT NOT NULL, created_at INTEGER NOT NULL, PRIMARY KEY (quoi, qui));
+CREATE TABLE IF NOT EXISTS annee_suivi (user_id INTEGER NOT NULL, annee INTEGER NOT NULL, cle TEXT NOT NULL, v TEXT NOT NULL, PRIMARY KEY (user_id, annee, cle));
 CREATE TABLE IF NOT EXISTS push_subs (endpoint TEXT PRIMARY KEY, user_id INTEGER NOT NULL, json TEXT NOT NULL, created_at INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS announcements (id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT NOT NULL, body TEXT NOT NULL, audience TEXT NOT NULL, push INTEGER NOT NULL, banner INTEGER NOT NULL, ends_at INTEGER NOT NULL, sent INTEGER NOT NULL DEFAULT 0, created_at INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS promos (id INTEGER PRIMARY KEY AUTOINCREMENT, code TEXT, percent INTEGER NOT NULL, target TEXT NOT NULL, ends_at INTEGER NOT NULL, max_uses INTEGER, uses INTEGER NOT NULL DEFAULT 0, active INTEGER NOT NULL DEFAULT 1, created_at INTEGER NOT NULL);
@@ -162,6 +163,8 @@ app.use((req, res, next) => {
   res.set({ 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'strict-origin-when-cross-origin', 'X-Frame-Options': 'SAMEORIGIN' });
   // Les livres sont personnels : sans cet en-tête, Cloudflare garde les .pdf et peut servir celui d'un autre membre.
   if (/^\/(api|livre)\//i.test(req.path)) res.set({ 'Cache-Control': 'private, no-store', 'CDN-Cache-Control': 'no-store' });
+  // L'app ouvre les livres sans « .pdf » : Cloudflare met en cache d'après l'extension. Les anciennes adresses restent valables.
+  if (/^\/livre\/[\w/-]+$/.test(req.path)) req.url = req.url.replace(/^[^?]+/, '$&.pdf');
   if (req.path.startsWith('/api/') && ['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method) && !req.is('application/json')) return next(new HttpError(415, 'Format non pris en charge.'));
   next();
 });
@@ -279,7 +282,7 @@ app.put('/api/moi/reglages', auth, wrap((req, res) => { const b = req.body || {}
 async function effacer(u) {
   for (const v of q("SELECT * FROM visios WHERE user_id = ? AND status = 'prevue' AND slot > ?").all(u.id, now())) await calAnnuler(v).catch((e) => console.error('cal', e.message));
   for (const p of q('SELECT birth FROM people WHERE user_id = ?').all(u.id)) q('DELETE FROM cartes WHERE birth = ?').run(p.birth);
-  for (const t of ['sessions', 'appareils', 'push_subs', 'people', 'jours', 'pratiques', 'pratique_jours', 'lecons', 'achats', 'visios']) q(`DELETE FROM ${t} WHERE user_id = ?`).run(u.id);
+  for (const t of ['sessions', 'appareils', 'push_subs', 'people', 'jours', 'pratiques', 'pratique_jours', 'lecons', 'annee_suivi', 'achats', 'visios']) q(`DELETE FROM ${t} WHERE user_id = ?`).run(u.id);
   q('DELETE FROM cartes WHERE birth = ?').run(u.birth); q('DELETE FROM users WHERE id = ?').run(u.id);
 }
 app.delete('/api/moi', auth, wrap(async (req, res) => {
@@ -348,7 +351,19 @@ app.put('/api/proches/:id', auth, wrap((req, res) => { const p = proche(req), g 
 app.delete('/api/proches/:id', auth, wrap((req, res) => { const p = proche(req); if (achete(req.user, `proche:${p.id}`)) throw new HttpError(409, 'Vous avez acheté son livre : ce proche reste dans votre espace.'); q('DELETE FROM people WHERE id = ?').run(p.id); res.json({ ok: true }); }));
 
 // ---------- Mon année ----------
-app.get('/api/annee', visiteur, wrap((req, res) => { const m = moiDe(req), a = anneeOfferte(); const achetee = !!req.user && achete(req.user, `annee:${a}`); res.json({ name: m.name, achetee, ...anneeDe(themeDe(m.birth), JSON.parse(m.birth).date, a, achetee || (!!req.user && estPlus(req.user))) }); }));
+app.get('/api/annee', visiteur, wrap((req, res) => { const m = moiDe(req), a = anneeOfferte(); const achetee = !!req.user && achete(req.user, `annee:${a}`); res.json({ name: m.name, achetee, ...anneeDe(themeDe(m.birth), JSON.parse(m.birth).date, a, achetee || (!!req.user && estPlus(req.user))), suivi: req.user ? suiviDe(req.user, a) : {} }); }));
+// Ce que la personne écrit, coche et mesure dans son année. La première note de chaque domaine est gardée comme point de départ.
+const suiviDe = (u, a) => Object.fromEntries(q('SELECT cle, v FROM annee_suivi WHERE user_id = ? AND annee = ?').all(u.id, a).map((x) => [x.cle, x.v]));
+const CLE_SUIVI = /^(?:(?:note|score):(?:identite|argent|relations|profession|sante|energie)|pas:(?:identite|argent|relations|profession|sante|energie):[0-3]|temps:[0-3]:[0-2]|mois:(?:[0-9]|1[01])|fait:(?:[0-9]|1[01]))$/;
+app.put('/api/annee/suivi', auth, wrap((req, res) => {
+  const u = req.user, a = anneeOfferte(), cle = String(req.body?.cle || ''), v = String(req.body?.v ?? '').trim().slice(0, 1000);
+  if (!achete(u, `annee:${a}`)) reserve(u, `Mon année ${a}`);
+  if (!CLE_SUIVI.test(cle) || (cle.startsWith('score:') && !/^[1-5]$/.test(v))) throw new HttpError(400, 'Réponse non valable.');
+  const garder = (k, x) => q('INSERT INTO annee_suivi (user_id, annee, cle, v) VALUES (?, ?, ?, ?) ON CONFLICT (user_id, annee, cle) DO UPDATE SET v = excluded.v').run(u.id, a, k, x);
+  if (!v) q('DELETE FROM annee_suivi WHERE user_id = ? AND annee = ? AND cle = ?').run(u.id, a, cle); else garder(cle, v);
+  if (cle.startsWith('score:')) q('INSERT OR IGNORE INTO annee_suivi (user_id, annee, cle, v) VALUES (?, ?, ?, ?)').run(u.id, a, cle.replace('score', 'depart'), v);
+  res.json({ suivi: suiviDe(u, a) });
+}));
 
 // ---------- Livres PDF ----------
 const envoyer = (res, doc, nom) => { res.set({ 'Content-Type': 'application/pdf', 'Content-Disposition': `inline; filename*=UTF-8''${encodeURIComponent(nom)}.pdf` }); doc.pipe(res); };

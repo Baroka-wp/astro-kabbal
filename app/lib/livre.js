@@ -22,6 +22,7 @@ function atelier(titre) {
   const page = (fond) => { doc.addPage(); if (fond) { doc.rect(0, 0, W, H).fill(fond); plein.add(doc.bufferedPageRange().count - 1); } y = 52; };
   const place = (h) => { if (y + h > BAS) page(); };
   const texte = (s, { font = 'r', size = 12.5, color = C.body, gap = 11, lead = 4.6, w = IW, x = M, align = 'left', garde = true } = {}) => {
+    s = String(s).replace(/ ([:?!;»])/g, '\u00a0$1').replace(/« /g, '«\u00a0');
     doc.font(font).fontSize(size); const h = doc.heightOfString(s, { width: w, lineGap: lead, align });
     if (garde) place(Math.min(h, BAS - 60)); doc.fillColor(color).text(s, x, y, { width: w, lineGap: lead, align }); y += h + gap;
   };
@@ -158,20 +159,38 @@ function roue(a, ciel, t, cx, cy, R) {
 export function livreAnnee({ nom, naissance, theme: t, annee: an }) {
   const a = atelier(`L’année ${an.annee} ${de(nom)}`), { doc } = a, pages = [], occ = an.arbre;
   couverture(a, `L’année ${an.annee}`, de(nom), 'Argent, relations, profession, santé, identité, énergie', occ);
-  const ecrire = sommaire(a, 'Votre année en quatre lectures', ['Lisez d’abord Yod Hé Vav Hé, les quatre temps. Revenez ensuite aux six domaines quand une question se pose.'], pages);
+  const ecrire = sommaire(a, 'Votre année, mois après mois', ['Lisez d’abord le fil de l’année et les quatre temps. Ouvrez ensuite le mois en cours, et un domaine quand une question se pose.'], pages);
   a.page(); pages.push(['L’année sur votre arbre', a.numero()]); a.h1(an.titre); a.texte(an.resume); a.arbre(W / 2 - 122, a.y + 2, 244, occ); a.y += 366;
   a.page(); a.h1('Comment lire cette année'); a.texte(`Les planètes lentes de ${an.annee} se posent sur les mêmes sphères que votre ciel de naissance. Elles traversent vos maisons et touchent vos planètes : ce sont vos moments.`); a.texte('Une date indique un temps fort, pas un événement certain. Préparez-vous, puis décidez librement.');
   a.encart('Santé et argent', 'Cette lecture ne remplace ni un médecin, ni un conseiller financier. Elle vous aide à poser les bonnes questions.'); if (an.sansHeure) a.encart('Votre heure de naissance', 'Elle n’est pas connue. Les domaines sont lus à partir de votre signe solaire : c’est une approche plus large.');
-  a.page(); pages.push(['Yod Hé Vav Hé (Les quatre temps)', a.numero()]); a.h1('Yod Hé Vav Hé (Les quatre temps)'); a.y -= 6;
-  for (const x of an.temps) { a.place(98); a.h2(`${x.lettre}, ${x.nom.toLowerCase()} : ${x.dates}`); a.texte(x.court, { font: 'b', color: C.plum, gap: 4 }); a.texte(x.long); }
+  const lignes = (n = 99) => { while (n-- > 0 && a.y + 34 < BAS) { doc.moveTo(M, a.y + 26).lineTo(W - M, a.y + 26).lineWidth(1).strokeColor('#B9A9C2').stroke(); a.y += 34; } }, fort = (s, gap = 3) => a.texte(s, { font: 'b', color: C.ink, gap });
+  const he = (s, x, yy, size, color) => { doc.font('h').fontSize(size).fillColor(color); doc.text(s, x - doc.widthOfString(s), yy, { lineBreak: false }); };
+  const cases = (l) => { for (const s of l) { doc.font('r').fontSize(12.5); a.place(doc.heightOfString(s, { width: IW - 28, lineGap: 4 })); doc.roundedRect(M, a.y + 1, 14, 14, 3).lineWidth(1.2).strokeColor(C.plum).stroke(); a.texte(s, { x: M + 28, w: IW - 28, gap: 9, lead: 4 }); } };
+  const rencontre = (e, lie) => { doc.font('r').fontSize(12.5); a.place(Math.min(300, 52 + doc.heightOfString(e.texte + lie + (e.ici || ''), { width: IW - 18, lineGap: 4.6 }) + 24)); doc.circle(M + 4, a.y + 9, 4).fill(e.porte ? C.moon : '#B0579A'); a.texte(e.titre, { font: 'b', color: C.ink, x: M + 18, w: IW - 18, gap: 1 }); a.texte(`${e.quand}, ${e.porte ? 'vous porte' : 'demande un effort'}`, { size: 11.5, color: C.mute, x: M + 18, w: IW - 18, gap: 3 }); a.texte(e.ici ? `${e.texte} ${lie} ${e.ici[0].toLowerCase()}${e.ici.slice(1)}` : e.texte, { x: M + 18, w: IW - 18, gap: 13 }); };
+  a.page(); pages.push(['Le fil de l’année', a.numero()]); a.h1('Le fil de l’année'); a.texte('Deux planètes donnent le rythme. Jupiter montre où l’on vous ouvre la porte, Saturne montre ce que vous construisez.');
+  for (const [t, l] of [['Votre chance, avec Jupiter', an.fil.chance], ['Votre chantier, avec Saturne', an.fil.chantier]]) { a.h2(t); for (const x of l) { fort(x.quand[0].toUpperCase() + x.quand.slice(1), 2); a.texte(x.texte); } }
+  a.page(); pages.push(['Yod Hé Vav Hé (Les quatre temps)', a.numero()]); a.h1('Yod Hé Vav Hé (Les quatre temps)'); a.texte('Les quatre lettres du Nom rythment votre année, d’un anniversaire à l’autre. Chaque lettre a son élément, son travail et sa question.'); a.y += 4;
+  for (const x of an.temps) { he(x.he, M + 44, a.y - 6, 40, C.plum); a.texte(`${x.lettre}, ${x.nom.toLowerCase()}`, { font: 't', size: 16, color: C.ink, x: M + 66, w: IW - 66, gap: 2, lead: 1 }); a.texte(x.dates, { color: C.mute, x: M + 66, w: IW - 66, gap: 2 }); a.texte(x.court, { x: M + 66, w: IW - 66, gap: 24 }); }
+  an.temps.forEach((x) => {
+    a.page();
+    he(x.he, W - M, a.y - 4, 44, C.plum); a.texte(`${x.lettre}, ${x.nom.toLowerCase()}`, { font: 't', size: 21, color: C.ink, w: IW - 70, gap: 2, lead: 1 }); a.texte(x.dates, { color: C.mute, w: IW - 70, gap: 12 });
+    fort(x.court, 6); a.texte(x.sens); a.texte(x.long); a.texte(x.natal); if (x.fort) a.texte(`Le domaine le plus touché pendant ce temps : ${x.fort.nom}. Placez-y votre effort principal.`); a.page(); a.h1(`Trois gestes pour ${x.nom.toLowerCase()}`); cases(x.gestes); a.y += 6; a.encart('La question de la lettre', x.question); a.h2('Ma réponse'); lignes();
+  });
   an.domaines.forEach((d, i) => {
+    const t2 = d.terrain;
     a.page('#6F2358'); if (!i) pages.push(['Vos six domaines', a.numero()]);
     doc.font('t').fontSize(90).fillColor(C.moon).text(String(i + 1), M, 80, { lineBreak: false }); let z = 44; do { z -= 2; doc.font('t').fontSize(z); } while (doc.widthOfString(d.nom) > IW && z > 24); doc.fillColor('#FFFFFF').text(d.nom, M, 390, { width: IW }); doc.font('r').fontSize(16).fillColor(C.rose).text(d.sous, M, doc.y + 6, { width: IW, lineGap: 3 });
-    a.page(); a.h1(d.titre); a.texte(`${art(d.planete)[0].toUpperCase()}${art(d.planete).slice(1)} mène ce domaine. Votre appui : ${d.sphere}.`, { font: 'b', color: C.plum }); a.texte(d.texte); a.encart('Votre geste', d.geste); a.h2('À éviter'); a.texte(d.evite);
-    a.page(); a.h1('Vos moments'); for (const m of d.moments) { a.texte(m.quand, { font: 'b', color: C.ink, gap: 1 }); a.texte(m.texte, { gap: 8 }); } a.h2('Ce que je décide');
-    while (a.y + 34 < BAS) { doc.moveTo(M, a.y + 26).lineTo(W - M, a.y + 26).lineWidth(1).strokeColor('#B9A9C2').stroke(); a.y += 34; }
+    a.page(); a.h1(d.titre); a.texte(`${art(d.planete)[0].toUpperCase()}${art(d.planete).slice(1)} mène ce domaine. Votre appui : ${d.sphere}.`, { font: 'b', color: C.plum }); a.texte(d.texte); a.h2('À quoi vous le reconnaîtrez'); for (const s of d.scenes) a.puce(s); a.y += 6; a.encart('Votre geste', `${d.geste} À éviter : ${d.evite[0].toLowerCase()}${d.evite.slice(1)}`);
+    a.page(); a.h1('Chez vous, depuis toujours'); a.texte(`Votre porte d’entrée est en ${t2.signe}, sur ${t2.sphere}. ${t2.force}`); for (const p of t2.planetes) a.puce(`${p.nom} y vit : ${p.sens}.`); a.h2('Ce qui vous coûte'); a.texte(t2.piege); a.h2(`${t2.ange.nom}, ange de ce domaine`); a.texte(t2.ange.don); a.encart('À lui confier', `${t2.ange.question} Il garde le degré de votre ${t2.ange.planete}.`);
+    a.page(); a.h1('Vos rencontres'); if (!d.evenements.length) a.texte('Aucune planète lente ne touche une planète clé de ce domaine. L’année y est libre : c’est votre choix qui compte.'); for (const e of d.evenements) rencontre(e, 'Dans ce domaine :');
+    a.page(); a.h1('Votre plan en quatre pas'); cases(d.plan.map((p) => `${p.titre}. ${p.quand}. ${p.texte}`)); a.h2('Ma note, de 1 à 5'); a.texte('En janvier : ........      En juin : ........      En décembre : ........'); a.h2(d.question); lignes();
   });
-  an.mois.forEach((m, i) => { if (i % 3 === 0) { a.page(); if (!i) pages.push(['Mois par mois', a.numero()]); a.h1(['Janvier à mars', 'Avril à juin', 'Juillet à septembre', 'Octobre à décembre'][i / 3]); } a.h2(m.nom[0].toUpperCase() + m.nom.slice(1)); a.texte(`Le mois éclaire ${m.terrain}.`, { gap: 4 }); a.texte(`${m.sphere} : ${m.conseil}`, { font: 'b', color: C.plum, gap: m.passages.length ? 4 : 10 }); if (m.passages.length) a.texte(`${liste(m.passages)}.`, { gap: 10 }); });
+  an.mois.forEach((m, i) => {
+    a.page(); if (!i) pages.push(['Mois par mois', a.numero()]); a.h1(`${m.nom[0].toUpperCase()}${m.nom.slice(1)} ${an.annee}`); a.texte(m.conseil, { font: 'b', color: C.plum }); a.texte(m.posture); a.texte(`Le Soleil éclaire ${m.terrain}. ${m.scene}`);
+    if (m.rencontres.length) { a.h2('Les rencontres du mois'); for (const e of m.rencontres) a.puce(`${e.quand} : ${e.titre}. ${e.ici || e.texte}`); }
+    a.h2('Les lunes du mois'); for (const l of m.lunes) a.puce(`${l.pleine ? 'Pleine lune' : 'Nouvelle lune'} en ${l.signe}, le ${l.quand}. ${l.texte}`); a.y += 6;
+    a.encart('L’action du mois', `${m.action} Le signe que cela marche : ${m.signe[0].toLowerCase()}${m.signe.slice(1)}`); if (a.y + 130 < BAS) { a.h2('Ce que je retiens'); lignes(4); }
+  });
   a.page(); a.h1('Mon intention pour l’année'); a.texte('Écrivez une seule phrase. Relisez-la à chaque changement de temps.'); for (let i = 0; i < 8; i++) { doc.moveTo(M, a.y + 40).lineTo(W - M, a.y + 40).lineWidth(1).strokeColor('#B9A9C2').stroke(); a.y += 44; }
   ecrire(); return a.fin(`L’année ${an.annee} ${de(nom)}`);
 }

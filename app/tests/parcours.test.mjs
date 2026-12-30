@@ -1,0 +1,62 @@
+// Le parcours entier contre un vrai serveur ; pawaPay et la recherche de villes sont remplacés par un faux service local.
+import test, { after } from 'node:test'; import assert from 'node:assert/strict'; import http from 'node:http'; import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import { spawn } from 'node:child_process';
+const depots = new Map(), dir = fs.mkdtempSync(path.join(os.tmpdir(), 'shem-'));
+const faux = http.createServer((q, r) => { let b = ''; q.on('data', (c) => (b += c)); q.on('end', () => { r.setHeader('content-type', 'application/json');
+  if (q.url === '/v2/paymentpage') { const d = JSON.parse(b); depots.set(d.depositId, { ...d, status: 'PROCESSING' }); assert.ok(d.customerMessage.length >= 4 && d.customerMessage.length <= 22); return r.end(JSON.stringify({ redirectUrl: 'https://exemple.test/payer' })); }
+  if (q.url.startsWith('/v2/deposits/')) { const d = depots.get(q.url.split('/').pop()); return r.end(JSON.stringify(d ? { status: 'FOUND', data: { status: d.status, currency: 'XOF', amount: d.paye || d.amountDetails.amount, metadata: d.metadata } } : { status: 'NOT_FOUND' })); }
+  r.end(JSON.stringify({ results: [{ name: 'Cotonou', admin1: 'Littoral', country: 'Bénin', latitude: 6.36, longitude: 2.41, timezone: 'Africa/Porto-Novo' }] })); }); });
+await new Promise((k) => faux.listen(0, '127.0.0.1', k));
+const F = `http://127.0.0.1:${faux.address().port}`, PORT = 20000 + Math.floor(Math.random() * 9000), B = `http://127.0.0.1:${PORT}`;
+const srv = spawn(process.execPath, ['--disable-warning=ExperimentalWarning', 'server.js'], { env: { ...process.env, PORT, DATA_DIR: dir, PAWAPAY_API: F, VILLES_API: F, PAWAPAY_API_TOKEN: 'test', ADMIN_EMAIL: 'admin@exemple.test' }, stdio: ['ignore', 'pipe', 'inherit'] });
+await new Promise((k) => srv.stdout.once('data', k)); after(() => { srv.kill(); faux.close(); });
+const client = () => { const j = {}; const f = async (m, u, b) => { const r = await fetch(B + u, { method: m, redirect: 'manual', headers: { cookie: Object.entries(j).map(([k, v]) => `${k}=${v}`).join('; '), ...(b || m !== 'GET' ? { 'content-type': 'application/json' } : {}) }, body: m === 'GET' ? undefined : JSON.stringify(b || {}) }); for (const c of r.headers.getSetCookie()) { const [k, v] = c.split(';')[0].split('='); j[k] = v; } const t = r.headers.get('content-type') || ''; return { s: r.status, l: r.headers.get('location'), d: t.includes('json') ? await r.json() : Buffer.from(await r.arrayBuffer()) }; }; return f; };
+const NE = { place: 'Cotonou, Bénin', lat: 6.3654, lon: 2.4183, tz: 'Africa/Porto-Novo' }, AWA = { name: 'Awa', date: '1990-05-14', heure: '08:35', ...NE }, KOFFI = { name: 'Koffi', date: '1987-11-02', heure: '14:20', ...NE };
+const a = client(), adm = client(), z = client();
+async function payer(c, corps, status = 'COMPLETED', plus = {}) { const r = await c('POST', '/api/payer', corps); assert.equal(r.s, 200, JSON.stringify(r.d)); Object.assign(depots.get(r.d.id), { status }, plus); return { id: r.d.id, statut: (await c('GET', `/api/paiement/${r.d.id}`)).d.statut }; }
+test('visite sans compte, puis inscription', async () => {
+  assert.equal((await a('GET', '/api/arbre')).s, 401); assert.equal((await a('GET', '/api/villes?q=coto')).d.list[0].tz, 'Africa/Porto-Novo');
+  assert.equal((await a('POST', '/api/arbre', { ...AWA, date: '1990-02-31' })).s, 400); assert.equal((await a('POST', '/api/arbre', AWA)).s, 200);
+  const r = (await a('GET', '/api/arbre')).d; assert.equal(r.complete, false); assert.equal(r.spheres.filter((s) => s.essence).length, 1);
+  assert.equal((await a('POST', '/api/payer', { offre: 'analyse' })).s, 401); assert.equal((await a('POST', '/api/inscription', { phone: '0197000001', pin: '12' })).s, 400);
+  assert.equal((await a('POST', '/api/inscription', { phone: '0197000001', pin: '1234', tz: 'Africa/Porto-Novo' })).s, 201); assert.equal((await a('GET', '/api/moi')).d.membre, true);
+  const j = (await a('GET', '/api/aujourdhui')).d; assert.equal(j.ouvert, true); assert.ok(j.ange.message);
+  assert.equal((await a('POST', '/api/jour', { engage: true })).s, 200); assert.equal((await a('GET', '/api/aujourdhui')).d.engage, true); assert.equal((await a('GET', '/api/calendrier')).d.jours.length, 3);
+});
+test('rien ne s’ouvre sans paiement vérifié', async () => {
+  assert.equal((await a('GET', '/livre/arbre.pdf')).s, 402); assert.equal((await a('POST', '/api/visio', { date: '2030-01-01', heure: '09:00' })).s, 409); assert.equal((await a('POST', '/api/pratique', { sphere: 'Binah' })).s, 402);
+  assert.equal((await payer(a, { offre: 'analyse' }, 'PROCESSING')).statut, 'pending'); assert.equal((await payer(a, { offre: 'analyse' }, 'FAILED')).statut, 'failed'); assert.equal((await payer(a, { offre: 'analyse' }, 'COMPLETED', { paye: '100' })).statut, 'failed');
+  assert.equal((await payer(a, { offre: 'analyse' }, 'COMPLETED', { metadata: { userId: '999' } })).statut, 'failed'); assert.equal((await a('GET', '/api/arbre')).d.complete, false);
+});
+test('analyse payée : arbre, livre, visio, et une seule fois', async () => {
+  const p = await payer(a, { offre: 'analyse' }); assert.equal(p.statut, 'success'); assert.equal(depots.get(p.id).amountDetails.amount, '15000');
+  await a('POST', '/api/pawapay/callback', { depositId: p.id }); const m = (await a('GET', '/api/moi')).d; assert.equal(m.analyse, true); assert.ok(m.plusUntil < Date.now() + 30.1 * 864e5);
+  assert.equal((await a('GET', '/api/arbre')).d.spheres.filter((s) => s.essence).length, 10); assert.equal((await a('GET', '/livre/arbre.pdf')).d.subarray(0, 5).toString(), '%PDF-'); assert.equal((await a('POST', '/api/payer', { offre: 'analyse' })).s, 409);
+  assert.match((await a('GET', `/paiement?depositId=${p.id}`)).l, /^\/#\/verification/);
+  const v = (await a('GET', '/api/visio')).d; assert.equal(v.droits.length, 1); const c = v.creneaux[2], h = c.heures[0]; assert.equal((await a('POST', '/api/visio', { date: c.date, heure: h, question: 'Finir ?' })).s, 200);
+  assert.equal((await a('POST', '/api/visio', { date: c.date, heure: c.heures[1] })).s, 402); const w = (await a('GET', '/api/visio')).d; assert.ok(!w.creneaux.find((x) => x.date === c.date)?.heures.includes(h));
+  assert.equal((await a('POST', '/api/visio', { id: w.visios[0].id, date: c.date, heure: c.heures[1] })).s, 200); assert.equal((await a('GET', '/api/calendrier')).d.jours.length, 72);
+});
+test('proche et année', async () => {
+  const id = (await a('POST', '/api/proches', { ...KOFFI, lien: 'partenaire' })).d.id; let p = (await a('GET', `/api/proches/${id}`)).d; assert.equal(p.relation.aider, undefined); assert.equal((await a('GET', `/livre/proche/${id}.pdf`)).s, 402);
+  assert.equal((await payer(a, { offre: 'proche', proche: id })).statut, 'success'); p = (await a('GET', `/api/proches/${id}`)).d; assert.ok(p.relation.aider); assert.equal((await a('GET', `/livre/proche/${id}.pdf`)).s, 200); assert.equal((await a('DELETE', `/api/proches/${id}`)).s, 409);
+  assert.equal((await a('GET', '/api/annee')).d.domaines[0].texte, undefined); assert.equal((await payer(a, { offre: 'annee' })).statut, 'success'); const y = (await a('GET', '/api/annee')).d; assert.equal(y.mois.length, 12); assert.equal((await a('GET', `/livre/annee-${y.annee}.pdf`)).s, 200);
+  await z('POST', '/api/arbre', KOFFI); await z('POST', '/api/inscription', { phone: '0197000002', pin: '4321' }); assert.equal((await z('GET', `/api/proches/${id}`)).s, 404); assert.equal((await z('GET', `/livre/proche/${id}.pdf`)).s, 404);
+});
+test('pilotage', async () => {
+  for (const u of ['vue', 'membres', 'membres/1', 'visios', 'paiements', 'annonces', 'paiements.csv']) assert.equal((await a('GET', `/api/admin/${u}`)).s, 401, u);
+  assert.equal((await adm('POST', '/api/admin/entrer', { email: 'autre@exemple.test', pin: '123456' })).s, 401); assert.equal((await adm('POST', '/api/admin/entrer', { email: 'admin@exemple.test', pin: '123456' })).s, 200); assert.equal((await z('POST', '/api/admin/entrer', { email: 'admin@exemple.test', pin: '654321' })).s, 401);
+  const v = (await adm('GET', '/api/admin/vue')).d; assert.equal(v.encaisse, 40000); assert.equal(v.analyses.n, 2); assert.deepEqual(v.parcours.map((x) => x[1]), [2, 0, 0, 1]);
+  assert.equal((await adm('GET', '/api/admin/membres?f=analyse')).d.total, 1); assert.equal((await adm('GET', '/api/admin/membres?q=koffi')).d.total, 1);
+  assert.equal((await adm('POST', '/api/admin/membres/2', { offrir: 'analyse' })).s, 200); assert.equal((await z('GET', '/api/moi')).d.analyse, true); assert.equal((await adm('POST', '/api/admin/membres/2', { retirer: 'analyse' })).s, 200); assert.equal((await adm('POST', '/api/admin/membres/1', { retirer: 'analyse' })).s, 409);
+  assert.equal((await adm('POST', '/api/admin/promos', { percent: 20, cible: 'analyse', code: 'janvier', fin: '2099-01-31', max: 1 })).s, 200); const o = (await z('GET', '/api/offres?code=janvier')).d; assert.equal(o.codeValide, true); assert.equal(o.offres.analyse.montant, 12000); assert.equal((await z('GET', '/api/offres')).d.offres.analyse.montant, 15000);
+  assert.equal((await payer(z, { offre: 'analyse', code: 'JANVIER' })).statut, 'success'); assert.equal((await z('GET', '/api/offres?code=janvier')).d.codeValide, false);
+  assert.equal((await adm('POST', '/api/admin/annonces', { titre: 'Bonjour', message: 'Texte', cible: 'tous', banner: true, jours: 3 })).s, 200); assert.equal((await z('GET', '/api/aujourdhui')).d.annonces[0].title, 'Bonjour');
+  const vs = (await adm('GET', '/api/admin/visios')).d; assert.equal(vs.list.length, 1); assert.equal((await adm('POST', '/api/admin/visios/reglages', { url: 'javascript:alert(1)' })).s, 400); await adm('POST', '/api/admin/visios/reglages', { url: 'https://meet.exemple.test/a' }); assert.equal((await a('GET', '/api/visio')).d.visios[0].url, 'https://meet.exemple.test/a');
+  await adm('POST', `/api/admin/visios/${vs.list[0].id}`, { conseil: 'Une priorité' }); assert.equal((await a('GET', '/api/visio')).d.visios[0].conseil, 'Une priorité');
+  assert.match((await adm('GET', '/api/admin/paiements.csv')).d.toString(), /Awa/); await adm('POST', '/api/admin/membres/2', { desactive: true }); assert.equal((await z('GET', '/api/aujourdhui')).s, 401); assert.equal((await z('POST', '/api/connexion', { phone: '0197000002', pin: '4321' })).s, 403);
+});
+test('code oublié, blocage des essais, suppression', async () => {
+  const b = client(); assert.equal((await b('POST', '/api/code-oublie', { phone: '0197000001', date: '1990-05-14', heure: '08:36', pin: '9999' })).s, 401); assert.equal((await b('POST', '/api/code-oublie', { phone: '0197000001', date: '1990-05-14', heure: '08:35', pin: '9999' })).s, 200); assert.equal((await a('GET', '/api/aujourdhui')).s, 401);
+  const c = client(); for (let i = 0; i < 5; i++) await c('POST', '/api/connexion', { phone: '0197000001', pin: '0000' }); assert.equal((await c('POST', '/api/connexion', { phone: '0197000001', pin: '9999' })).s, 429);
+  assert.equal((await fetch(`${B}/api/connexion`, { method: 'POST', body: 'x' })).status, 415); const h = await (await fetch(B)).text(); assert.match(h, /\/v\/[0-9a-f]{10}\/js\/app\.js/); assert.equal((await fetch(B + h.match(/\/v\/[^"]+app\.js/)[0])).status, 200);
+});

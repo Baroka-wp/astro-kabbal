@@ -1,0 +1,149 @@
+// Le livre personnel (A5) : grande police simple, une idée par page.
+import PDFDocument from 'pdfkit';
+import { fileURLToPath } from 'node:url';
+import { SPHERES, norm } from './ciel.js';
+import { lecture, occupants, angeDuJour, plusJours, art, liste } from './lecture.js';
+// Polices libres (licence OFL), au format TTF : pdfkit ne sait pas découper les woff2.
+const f = (n) => fileURLToPath(new URL(`../fonts/${n}.ttf`, import.meta.url));
+const FONTS = { r: f('texte'), b: f('texte-gras'), t: f('titre'), h: f('hebreu'), g: f('signes'), g2: f('soleil') };
+const C = { ink: '#21152B', body: '#463A50', mute: '#6B5F75', line: '#E5DCE9', tint: '#F3ECF5', plum: '#8B2F6F', night: '#24122F', soft: '#CDBBD6', moon: '#F4B860', rose: '#F0DCE9' };
+const W = 419.53, H = 595.28, M = 42, IW = W - 2 * M, BAS = H - 62;
+export const POS = { Keter: [150, 32], Chokmah: [246, 84], Binah: [54, 84], Chesed: [246, 176], Geburah: [54, 176], Tiferet: [150, 222], Netzach: [246, 290], Hod: [54, 290], Yesod: [150, 330], Malkuth: [150, 400] };
+const LIENS = 'Keter-Chokmah Keter-Binah Keter-Tiferet Chokmah-Binah Chokmah-Tiferet Chokmah-Chesed Binah-Tiferet Binah-Geburah Chesed-Geburah Chesed-Tiferet Chesed-Netzach Geburah-Tiferet Geburah-Hod Tiferet-Netzach Tiferet-Yesod Tiferet-Hod Netzach-Hod Netzach-Yesod Netzach-Malkuth Hod-Yesod Hod-Malkuth Yesod-Malkuth'.split(' ').map((x) => x.split('-'));
+const GLYPHE = { Soleil: '☉', Lune: '☽', Mercure: '☿', Vénus: '♀', Mars: '♂', Jupiter: '♃', Saturne: '♄', Uranus: '♅', Neptune: '♆', Pluton: '♇' }, ZOD = '♈♉♊♋♌♍♎♏♐♑♒♓';
+const de = (n) => (/^[aeiouyhéèêâîôû]/i.test(n) ? `d’${n}` : `de ${n}`);
+const jourLong = (iso, o = { day: 'numeric', month: 'long', year: 'numeric' }) => new Intl.DateTimeFormat('fr-FR', { ...o, timeZone: 'UTC' }).format(new Date(`${iso}T00:00:00Z`)).replace(/^1 /, '1er ');
+
+function atelier(titre) {
+  const doc = new PDFDocument({ size: [W, H], margin: 0, autoFirstPage: false, bufferPages: true, info: { Title: titre, Author: 'Shem', Subject: 'Votre carte du ciel posée sur l’Arbre de Vie' }, lang: 'fr-FR' });
+  for (const [k, v] of Object.entries(FONTS)) doc.registerFont(k, v);
+  let y = 0; const plein = new Set();
+  const page = (fond) => { doc.addPage(); if (fond) { doc.rect(0, 0, W, H).fill(fond); plein.add(doc.bufferedPageRange().count - 1); } y = 52; };
+  const place = (h) => { if (y + h > BAS) page(); };
+  const texte = (s, { font = 'r', size = 12.5, color = C.body, gap = 11, lead = 4.6, w = IW, x = M, align = 'left', garde = true } = {}) => {
+    doc.font(font).fontSize(size); const h = doc.heightOfString(s, { width: w, lineGap: lead, align });
+    if (garde) place(Math.min(h, BAS - 60)); doc.fillColor(color).text(s, x, y, { width: w, lineGap: lead, align }); y += h + gap;
+  };
+  const glyphe = (p, x, yy, size, color) => { doc.font(p === 'Soleil' ? 'g2' : 'g').fontSize(size).fillColor(color); const s = GLYPHE[p] || p, w = doc.widthOfString(s); doc.text(s, x - w / 2, yy - size * (p === 'Soleil' ? 0.72 : 0.94), { lineBreak: false }); };
+  const o = {
+    doc, page, place, texte, glyphe, get y() { return y; }, set y(v) { y = v; },
+    h1: (s, c = C.ink) => texte(s, { font: 't', size: 25, color: c, lead: 1, gap: 14 }),
+    h2: (s) => { place(96); y += 5; texte(s, { font: 't', size: 16, color: C.ink, lead: 1, gap: 7 }); },
+    puce: (s) => { doc.font('r').fontSize(12.5); place(doc.heightOfString(s, { width: IW - 18, lineGap: 4 })); doc.circle(M + 4, y + 8, 2.4).fill(C.plum); texte(s, { x: M + 18, w: IW - 18, gap: 6, lead: 4 }); },
+    encart: (t, s) => { doc.font('r').fontSize(12.5); const h = doc.heightOfString(s, { width: IW - 36, lineGap: 4.4 }) + 58; place(h); doc.roundedRect(M, y, IW, h, 14).fill(C.tint); const y0 = y; y += 17; texte(t, { font: 't', size: 15, color: C.ink, x: M + 18, w: IW - 36, gap: 6, lead: 1, garde: false }); texte(s, { x: M + 18, w: IW - 36, color: C.ink, lead: 4.4, garde: false }); y = y0 + h + 14; },
+    citation: (s) => { doc.font('t').fontSize(17); place(doc.heightOfString(s, { width: IW, lineGap: 3 }) + 10); y += 6; texte(s, { font: 't', size: 17, color: C.plum, lead: 3 }); },
+    arbre(ox, oy, w, occ, { sombre = false, noms = true, actif = null } = {}) {
+      const k = w / 300, X = (v) => ox + v * k, Y = (v) => oy + v * k;
+      for (const [a, b] of LIENS) doc.moveTo(X(POS[a][0]), Y(POS[a][1])).lineTo(X(POS[b][0]), Y(POS[b][1])).lineWidth(2 * k).strokeColor(sombre ? '#5B3F6B' : '#D9CCDF').stroke();
+      for (const id of SPHERES) {
+        const [cx, cy] = [X(POS[id][0]), Y(POS[id][1])], l = occ[id] || [], on = id === actif, n = l.length > 2 ? 2 : l.length ? 1 : 0;
+        const fond = on ? C.moon : sombre ? [C.night, '#5B3F6B', C.plum][n] : ['#FFFFFF', '#E9C6DD', C.plum][n], enc = on ? C.night : sombre || n === 2 ? '#FFFFFF' : C.ink;
+        doc.circle(cx, cy, 28 * k).lineWidth(1.5 * k).fillAndStroke(fond, sombre ? '#A98CB8' : C.plum);
+        if (noms) { doc.font('b').fontSize(10.5 * k).fillColor(enc); const lw = doc.widthOfString(id); doc.text(id, cx - lw / 2, cy - (l.length ? 14 : 6) * k, { lineBreak: false }); }
+        const pas = l.length > 3 ? 11 : 15; l.forEach((p, i) => { const gx = cx + (i - (l.length - 1) / 2) * pas * k, gy = cy + (noms ? 9 : 0) * k; if (p === 'AC') { doc.font('b').fontSize(10 * k).fillColor(enc); doc.text('AC', gx - doc.widthOfString('AC') / 2, gy - 6 * k, { lineBreak: false }); } else glyphe(p, gx, gy, (l.length > 3 ? 13 : 15) * k, enc); });
+      }
+    },
+    fin(pied) { const r = doc.bufferedPageRange(); for (let i = 1; i < r.count; i++) { if (plein.has(i)) continue; doc.switchToPage(i); doc.font('r').fontSize(9.5).fillColor(C.mute).text(pied, M, H - 38, { lineBreak: false }); const n = String(i + 1); doc.text(n, W - M - doc.widthOfString(n), H - 38, { lineBreak: false }); } doc.end(); return doc; },
+    numero: () => doc.bufferedPageRange().count,
+  };
+  return o;
+}
+function couverture(a, l1, nom, sous, occ) {
+  a.page(C.night); const { doc } = a;
+  doc.font('t').fontSize(18).fillColor('#FFFFFF').text('Shem', M, 44, { lineBreak: false });
+  a.arbre(W / 2 - 100, 100, 200, occ, { sombre: true, noms: false });
+  const t = `${l1}\n${nom}`; let size = 40; do { size -= 2; doc.font('t').fontSize(size); } while (size > 20 && (doc.widthOfString(nom) > IW || doc.widthOfString(l1) > IW));
+  doc.fillColor('#FFFFFF').text(t, M, 425, { width: IW, lineGap: -2 });
+  const h = doc.heightOfString(t, { width: IW, lineGap: -2 });
+  doc.font('r').fontSize(13).fillColor(C.soft).text(sous, M, 425 + h + 10, { width: IW, lineGap: 3 });
+}
+function sommaire(a, titre, notes, lignes) {
+  const { doc } = a, i = a.numero(); a.page(); return () => {
+    doc.switchToPage(i); a.y = 52; a.h1(titre); a.y += 4;
+    for (const [t, p] of lignes) { const y = a.y; doc.font('b').fontSize(14).fillColor(C.ink).text(t, M, y, { lineBreak: false }); doc.font('r').fontSize(13).fillColor(C.mute); const s = String(p); doc.text(s, W - M - doc.widthOfString(s), y, { lineBreak: false }); doc.moveTo(M, y + 27).lineTo(W - M, y + 27).lineWidth(0.7).strokeColor(C.line).stroke(); a.y = y + 40; }
+    a.y += 6; for (const n of notes) a.texte(n, { garde: false });
+  };
+}
+const occDe = (t) => { const o = Object.fromEntries(Object.entries(occupants(t)).map(([k, v]) => [k, v.map((p) => p.nom)])); if (!t.sansHeure) o.Malkuth = [...o.Malkuth, 'AC']; return o; };
+const neLe = (n) => `${jourLong(n.date)}${n.sansHeure ? '' : ` à ${n.heure}`}, ${n.place.split(',')[0]}`;
+
+export function livreArbre({ nom, naissance, theme: t, date }) {
+  const a = atelier(`L’Arbre de Vie ${de(nom)}`), { doc } = a, l = lecture(t, true), occ = occDe(t), S = Object.fromEntries(l.spheres.map((s) => [s.id, s])), P = S[l.principale.id], pages = [];
+  couverture(a, 'L’Arbre de Vie', de(nom), neLe(naissance), occ);
+  const ecrireSommaire = sommaire(a, 'Votre livre en sept temps', ['Lisez une sphère à la fois. Faites sa pratique avant de passer à la suivante.'], pages);
+  const chap = (t2) => pages.push([t2, a.numero()]);
+
+  a.page(); chap('L’essentiel sur vous'); a.h1('L’essentiel sur vous');
+  a.texte(`Votre sphère à travailler est ${P.id} : ${l.principale.accroche}.`, { font: 'b', color: C.ink, size: 14 }); a.texte(l.principale.annonce);
+  a.h2(l.colonnes.titre); a.texte(l.colonnes.texte);
+  a.h2('Votre porte d’entrée'); a.texte(S.Malkuth.phrase);
+  a.page(); a.h1('Se servir de ce livre');
+  a.texte('Ce livre pose votre carte du ciel sur l’Arbre de Vie. Chaque planète se place sur la sphère qui gouverne son signe : c’est la règle enseignée par Kabaleb.');
+  a.puce('Chaque jour, lisez l’ange du jour et faites son geste.'); a.puce('Chaque semaine, avancez dans une seule pratique.'); a.puce('À la fin d’une pratique, relisez les signes et voyez ce qui a changé.'); a.y += 6;
+  a.encart('Ce que ce livre n’est pas', 'Il ne prédit rien et ne remplace ni un médecin, ni un psychologue, ni votre propre jugement. Gardez ce qui vous éclaire, laissez le reste.');
+
+  a.page(); chap('Votre ciel posé sur l’Arbre'); a.h1('Votre carte du ciel'); roue(a, l.ciel, t, W / 2, a.y + 130, 126); a.y += 274;
+  a.texte(t.sansHeure ? 'Sans l’heure de naissance, la carte n’a ni Ascendant ni maisons, et la Lune est approchée.' : `Au centre, vos planètes. Autour, les douze signes. L’Ascendant, ${t.ascendant}, est à gauche.`);
+  a.page(); a.h1('Où se pose chaque planète'); a.y += 2;
+  for (const p of l.ciel.planetes) { const y = a.y; a.glyphe(p.nom, M + 9, y + 8, 16, C.plum); doc.font('b').fontSize(13).fillColor(C.ink).text(p.nom, M + 30, y, { lineBreak: false }); doc.font('r').fillColor(C.body).text(`${p.signe}${p.maison ? `, maison ${p.maison}` : ''}`, M + 100, y, { lineBreak: false }); doc.font('b').fillColor(C.plum); doc.text(p.sphere, W - M - doc.widthOfString(p.sphere), y, { lineBreak: false }); doc.moveTo(M, y + 25).lineTo(W - M, y + 25).lineWidth(0.7).strokeColor(C.line).stroke(); a.y = y + 35; }
+  a.page(); a.h1('Votre arbre en une page'); a.arbre(W / 2 - 145, a.y + 2, 290, occ); a.y += 436;
+
+  a.page(); chap('Vos trois colonnes'); a.h1('Vos trois colonnes'); a.texte('L’arbre a trois piliers. Compter vos planètes sur chacun montre de quel côté vous penchez.');
+  for (const c of ['Rigueur', 'Équilibre', 'Miséricorde']) { const n = l.colonnes.compte[c], y = a.y; doc.font('b').fontSize(13.5).fillColor(C.ink).text(c, M, y, { lineBreak: false }); const s = `${n} planète${n > 1 ? 's' : ''}`; doc.font('r'); doc.text(s, W - M - doc.widthOfString(s), y, { lineBreak: false }); doc.roundedRect(M, y + 23, IW, 9, 4.5).fill(C.tint); if (n) doc.roundedRect(M, y + 23, (IW * n) / 10, 9, 4.5).fill(C.plum); a.y = y + 50; }
+  a.h2(l.colonnes.titre); a.texte(l.colonnes.texte);
+
+  const habitees = l.spheres.filter((s) => s.planetes.length || s.id === 'Malkuth'), repos = l.spheres.filter((s) => !s.planetes.length && s.id !== 'Malkuth');
+  const ordre = (x) => x.sort((p, q) => (q.id === P.id) - (p.id === P.id));
+  [[ordre(habitees), 'Vos sphères habitées'], [ordre(repos), 'Vos sphères sans planète']].forEach(([list2, titre]) => list2.forEach((s, i) => { if (!i) pages.push([titre, a.numero() + 1]); chapitre(a, s, s.id === P.id ? l.principale.accroche : s.titre.toLowerCase()); }));
+
+  if (l.tensions.length) { a.page(); chap('Vos tensions et leurs anges'); a.h1('Vos tensions et leurs anges'); a.texte('Deux planètes qui se heurtent demandent un travail. L’ange qui garde le degré de la seconde vous aide à les accorder.'); for (const x of l.tensions) { const h = 178; a.place(h); a.h2(x.titre); a.texte(x.texte); a.texte(`${x.ange.nom}, ${x.ange.theme.toLowerCase()}. ${x.ange.geste}`, { font: 'b', color: C.plum, gap: 16 }); } }
+
+  a.page(); chap('Votre année avec les anges'); a.h1('Votre année avec les anges'); a.texte('Votre cycle commence à votre anniversaire. Un ange garde chaque jour, et les 72 anges passent cinq fois dans l’année.');
+  const j0 = angeDuJour(naissance.date, date); a.texte(j0.tourTexte, { font: 'b', color: C.ink }); a.y += 2;
+  for (let i = 0; i < 72; i++) { const x = angeDuJour(naissance.date, plusJours(date, i)); a.place(27); const y = a.y; doc.font('r').fontSize(11).fillColor(C.mute).text(jourLong(x.date, { day: 'numeric', month: 'short' }), M, y + 1, { lineBreak: false }); doc.font('h').fontSize(15).fillColor(C.plum).text(x.he, M + 62, y - 3, { width: 34, align: 'center', lineBreak: false }); doc.font('b').fontSize(12).fillColor(C.ink).text(x.nom, M + 108, y, { lineBreak: false }); doc.font('r').fillColor(C.body).text(x.theme, M + 196, y, { lineBreak: false }); doc.moveTo(M, y + 19).lineTo(W - M, y + 19).lineWidth(0.5).strokeColor(C.line).stroke(); a.y = y + 27; }
+  ecrireSommaire(); return a.fin(`L’Arbre de Vie ${de(nom)}`);
+}
+function chapitre(a, s, sous) {
+  const { doc } = a; a.page('#6F2358');
+  doc.font('h').fontSize(108).fillColor(C.moon).text(s.he, M, 92, { lineBreak: false });
+  doc.font('t').fontSize(52).fillColor('#FFFFFF').text(s.id, M, 390, { lineBreak: false });
+  doc.font('r').fontSize(18).fillColor(C.rose).text(sous[0].toUpperCase() + sous.slice(1), M, 458, { width: IW });
+  doc.fontSize(13).text(s.habitee, M, doc.y + 8, { width: IW, lineGap: 3 });
+  a.page(); a.h1('Ce qui se joue chez vous'); a.texte(s.essence); if (s.chezVous !== s.essence) a.texte(s.chezVous);
+  for (const h of s.habitants) { a.h2(`${h.nom} ${h.ou}`); a.texte(h.texte, { color: C.ink }); a.texte(h.detail); }
+  if (s.maitre) { a.h2(s.maitre.sphere === s.id ? 'Sa planète est chez elle' : 'Où est partie sa planète'); a.texte(`${s.maitre.nom} ${s.maitre.ou}, sur ${s.maitre.sphere}. ${s.maitre.texte}`); if (s.maitre.dignite) a.texte(s.maitre.dignite); }
+  a.h2('Vous le reconnaissez à'); s.signes.forEach(a.puce); a.y += 4;
+  a.page(); a.h1(s.reparer.titre); a.texte(s.reparer.texte); a.encart(`Votre pratique, ${s.pratique.jours} jours`, s.pratique.texte);
+  a.h2('Ce que vous devriez remarquer'); for (const e of s.pratique.etapes) a.texte(`Jour ${e.jour} : ${e.texte}`, { gap: 7 });
+  a.page(); a.h1('Pour vous poser'); a.texte(s.meditation); a.citation(`${s.psaume.ref} : ${s.psaume.sens}.`);
+  a.h2('Vos sept premiers jours'); a.texte('Une ligne par jour suffit.', { gap: 0 }); a.y -= 8;
+  for (let i = 1; i <= 7; i++) { doc.font('r').fontSize(12).fillColor(C.mute).text(`Jour ${i}`, M, a.y + 16, { lineBreak: false }); doc.moveTo(M, a.y + 34).lineTo(W - M, a.y + 34).lineWidth(1).strokeColor('#B9A9C2').stroke(); a.y += 35; }
+}
+function roue(a, ciel, t, cx, cy, R) {
+  const { doc } = a, asc = t.sansHeure ? 0 : ciel.asc, P = (l, r) => { const x = ((180 + l - asc) * Math.PI) / 180; return [cx + r * Math.cos(x), cy - r * Math.sin(x)]; };
+  doc.circle(cx, cy, R).lineWidth(1.2).strokeColor(C.plum).stroke(); doc.circle(cx, cy, R * 0.77).lineWidth(0.8).strokeColor('#CDBBD6').stroke();
+  for (let i = 0; i < 12; i++) { doc.moveTo(...P(i * 30, R * 0.77)).lineTo(...P(i * 30, R)).lineWidth(0.8).strokeColor('#CDBBD6').stroke(); const [x, y] = P(i * 30 + 15, R * 0.885); doc.font('g').fontSize(15).fillColor(C.plum); doc.text(ZOD[i], x - doc.widthOfString(ZOD[i]) / 2, y - 13.5, { lineBreak: false }); }
+  if (!t.sansHeure) { doc.moveTo(...P(asc, R * 0.77)).lineTo(...P(asc + 180, R * 0.77)).lineWidth(0.8).strokeColor(C.mute).stroke(); doc.moveTo(...P(t.mc, R * 0.77)).lineTo(...P(t.mc + 180, R * 0.77)).stroke(); doc.font('b').fontSize(9).fillColor(C.ink).text('AC', cx - R - 17, cy - 5, { lineBreak: false }); }
+  const pl = [], RAY = [0.64, 0.49, 0.34, 0.2]; for (const p of [...ciel.planetes].sort((x, y) => x.lon - y.lon)) { let k = 0; while (k < 3 && pl.some((q) => q.k === k && Math.min(norm(q.lon - p.lon), norm(p.lon - q.lon)) < [13, 18, 26, 40][k])) k++; pl.push({ ...p, k }); }
+  for (const p of pl) { const [x, y] = P(p.lon, R * RAY[p.k]), [u, v] = P(p.lon, R * 0.77), [u2, v2] = P(p.lon, R * 0.73); doc.moveTo(u, v).lineTo(u2, v2).lineWidth(1).strokeColor(C.plum).stroke(); doc.circle(x, y, 9.5).fill('#FFFFFF'); a.glyphe(p.nom, x, y, 17, C.ink); }
+}
+export function livreAnnee({ nom, naissance, theme: t, annee: an }) {
+  const a = atelier(`L’année ${an.annee} ${de(nom)}`), { doc } = a, pages = [], occ = an.arbre;
+  couverture(a, `L’année ${an.annee}`, de(nom), 'Argent, relations, profession, santé, identité, énergie', occ);
+  const ecrire = sommaire(a, 'Votre année en quatre lectures', ['Lisez d’abord les quatre temps. Revenez ensuite aux six domaines quand une question se pose.'], pages);
+  a.page(); pages.push(['L’année sur votre arbre', a.numero()]); a.h1(an.titre); a.texte(an.resume); a.arbre(W / 2 - 122, a.y + 2, 244, occ); a.y += 366;
+  a.page(); a.h1('Comment lire cette année'); a.texte(`Les planètes lentes de ${an.annee} se posent sur les mêmes sphères que votre ciel de naissance. Elles traversent vos maisons et touchent vos planètes : ce sont vos moments.`); a.texte('Une date indique un temps fort, pas un événement certain. Préparez-vous, puis décidez librement.');
+  a.encart('Santé et argent', 'Cette lecture ne remplace ni un médecin, ni un conseiller financier. Elle vous aide à poser les bonnes questions.'); if (an.sansHeure) a.encart('Votre heure de naissance', 'Elle n’est pas connue. Les domaines sont lus à partir de votre signe solaire : c’est une approche plus large.');
+  a.page(); pages.push(['Les quatre temps', a.numero()]); a.h1('Vos quatre temps'); a.y -= 6;
+  for (const x of an.temps) { a.place(98); a.h2(`${x.nom} · ${x.dates}`); a.texte(x.court, { font: 'b', color: C.plum, gap: 4 }); a.texte(x.long); }
+  an.domaines.forEach((d, i) => {
+    a.page('#6F2358'); if (!i) pages.push(['Vos six domaines', a.numero()]);
+    doc.font('t').fontSize(90).fillColor(C.moon).text(String(i + 1), M, 80, { lineBreak: false }); let z = 44; do { z -= 2; doc.font('t').fontSize(z); } while (doc.widthOfString(d.nom) > IW && z > 24); doc.fillColor('#FFFFFF').text(d.nom, M, 390, { width: IW }); doc.font('r').fontSize(16).fillColor(C.rose).text(d.sous, M, doc.y + 6, { width: IW, lineGap: 3 });
+    a.page(); a.h1(d.titre); a.texte(`${art(d.planete)[0].toUpperCase()}${art(d.planete).slice(1)} mène ce domaine. Votre appui : ${d.sphere}.`, { font: 'b', color: C.plum }); a.texte(d.texte); a.encart('Votre geste', d.geste); a.h2('À éviter'); a.texte(d.evite);
+    a.page(); a.h1('Vos moments'); for (const m of d.moments) { a.texte(m.quand, { font: 'b', color: C.ink, gap: 1 }); a.texte(m.texte, { gap: 8 }); } a.h2('Ce que je décide');
+    while (a.y + 34 < BAS) { doc.moveTo(M, a.y + 26).lineTo(W - M, a.y + 26).lineWidth(1).strokeColor('#B9A9C2').stroke(); a.y += 34; }
+  });
+  an.mois.forEach((m, i) => { if (i % 3 === 0) { a.page(); if (!i) pages.push(['Mois par mois', a.numero()]); a.h1(['Janvier à mars', 'Avril à juin', 'Juillet à septembre', 'Octobre à décembre'][i / 3]); } a.h2(m.nom[0].toUpperCase() + m.nom.slice(1)); a.texte(`Le mois éclaire ${m.terrain}.`, { gap: 4 }); a.texte(`${m.sphere} : ${m.conseil}`, { font: 'b', color: C.plum, gap: m.passages.length ? 4 : 10 }); if (m.passages.length) a.texte(`${liste(m.passages)}.`, { gap: 10 }); });
+  a.page(); a.h1('Mon intention pour l’année'); a.texte('Écrivez une seule phrase. Relisez-la à chaque changement de temps.'); for (let i = 0; i < 8; i++) { doc.moveTo(M, a.y + 40).lineTo(W - M, a.y + 40).lineWidth(1).strokeColor('#B9A9C2').stroke(); a.y += 44; }
+  ecrire(); return a.fin(`L’année ${an.annee} ${de(nom)}`);
+}

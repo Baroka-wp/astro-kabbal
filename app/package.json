@@ -1,0 +1,25 @@
+{
+  "name": "shem",
+  "version": "2.0.0",
+  "private": true,
+  "description": "Shem : votre carte du ciel posée sur l'Arbre de Vie.",
+  "type": "module",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "start": "node --disable-warning=ExperimentalWarning server.js",
+    "test": "node --disable-warning=ExperimentalWarning --test tests/*.test.mjs"
+  },
+  "dependencies": {
+    "@fontsource/bricolage-grotesque": "^6.0.3",
+    "@fontsource/frank-ruhl-libre": "^6.0.1",
+    "@fontsource/instrument-sans": "^6.0.1",
+    "@fontsource/noto-sans-symbols": "^6.0.1",
+    "@fontsource/noto-sans-symbols-2": "^6.0.1",
+    "astronomy-engine": "^2.1.19",
+    "express": "^4.21.2",
+    "pdfkit": "^0.17.1",
+    "web-push": "^3.6.7"
+  }
+}

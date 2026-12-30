@@ -12,7 +12,7 @@ test('200 naissances, avec et sans heure : aucun texte manquant', () => {
   for (let i = 0; i < 200; i++) {
     const d = new Date(Date.UTC(1950 + (i % 60), i % 12, 1 + (i * 7) % 28)).toISOString().slice(0, 10), t = theme({ date: d, heure: `${String((i * 5) % 24).padStart(2, '0')}:10`, sansHeure: i % 9 === 0, lat: -30 + (i * 3) % 85, lon: -100 + (i * 11) % 200, tz: 'UTC' });
     const l = lecture(t, true); rien(l); assert.equal(l.spheres.filter((s) => s.chezVous && s.vie.length === 3).length, 10); const e = parcours(l); rien(e); rien(plan(l)); assert.ok(e.length >= 14 && e[0].id === 'essentiel' && e.at(-1).id === 'plan' && e.filter((x) => x.travail).length === 1); vus[l.principale.id] = (vus[l.principale.id] || 0) + 1;
-    for (const ty of Object.keys(LIENS)) { const r = lien(awa, t, i % 2 ? 'Awa' : 'Koffi', ty, i); rien(r); assert.ok(r.affinites.length && r.eviter.length === 3 && r.gestes.length === 7 && r.gestes.some((g) => g.cle === r.semaine)); assert.equal(new Set(r.gestes.map((g) => g.cle)).size, 7); }
+    for (const ty of Object.keys(LIENS)) { const r = lien(awa, t, i % 2 ? 'Awa' : 'Koffi', ty, i); rien(r); assert.ok(r.affinites.length && r.eviter.length === 3 && r.gestes.length >= 4 && r.gestes.some((g) => g.cle === r.semaine)); assert.equal(new Set(r.gestes.map((g) => g.cle)).size, r.gestes.length); for (const g of r.gestes) assert.ok(g.titre && g.source && g.pourquoi.length > 20 && g.faire.length && g.faire.every((f) => f.length > 20) && g.signe && !/\{/.test([g.titre, g.source, g.pourquoi, ...g.faire, g.signe].join())); }
     if (i < 40) { const a = anneeDe(t, d, 2027, true); rien(a); assert.equal(a.mois.length, 12); for (const x of a.domaines) assert.ok(x.moments.length, `${d} ${x.id}`); }
   }
   assert.ok(Object.keys(vus).length >= 6, JSON.stringify(vus));
@@ -24,4 +24,11 @@ test('les anges du jour', () => {
   assert.equal(anniversaire('1992-02-29', 2027), '2027-02-28'); assert.equal(anniversaire('1992-02-29', 2028), '2028-02-29');
   for (let i = 0, prev = 0; i < 800; i++) { const d = new Date(Date.UTC(2027, 0, 1 + i)).toISOString().slice(0, 10), n = angeDuJour('1992-02-29', d).n; assert.notEqual(n, prev, d); prev = n; }
   assert.equal(quatreTemps('1990-05-14', 2027)[0].dates, '14 mai au 13 août');
+});
+
+test('renforcer le lien : tous les textes existent et chaque couple a les siens', async () => {
+  const T = await import('../lib/textes-geste.js'), P = ['Soleil', 'Lune', 'Mercure', 'Vénus', 'Mars'], S = ['Binah', 'Chesed', 'Geburah', 'Tiferet', 'Netzach', 'Hod', 'Yesod'];
+  for (const p of P) for (const q of P) assert.equal(T.NOEUD[`${p}>${q}`]?.length, 2, `${p}>${q}`);
+  for (const s of S) assert.ok(T.BOUCLE_MOI[s] && T.BOUCLE_LUI[s] && T.TROC[s]); assert.equal(Object.keys(T.LUNE).length, 12); assert.equal(Object.keys(T.DISPUTE).length, 10); for (const l of Object.keys(LIENS)) assert.ok(T.INVITER[l]);
+  const vus = new Set(); for (let i = 0; i < 60; i++) { const t = theme({ date: `${1960 + i}-${String(1 + (i * 5) % 12).padStart(2, '0')}-${String(1 + (i * 11) % 28).padStart(2, '0')}`, heure: '09:00', lat: 6.36, lon: 2.42, tz: 'Africa/Porto-Novo' }); vus.add(JSON.stringify(lien(awa, t, 'Koffi', 'partenaire').gestes)); } assert.equal(vus.size, 60);
 });

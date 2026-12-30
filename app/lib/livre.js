@@ -121,8 +121,12 @@ function croisee(a, { r, nom, moi, chap, occ, occMoi }) {
   a.page(); a.h1('Là où ça peut coincer'); suite(r.frictions);
   a.page(); a.h1(`Comment parler à ${nom}`); a.texte(r.parler.maniere); a.citation(r.parler.phrase); a.texte(r.parler.moment); a.h2('Ce qui l’aide'); a.texte(r.aider); a.h2('Ce que vous recevez'); a.texte(r.recevoir);
   a.page(); a.h1('Son signal d’alerte'); a.texte(r.alerte.signal, { font: 'b', color: C.ink }); a.encart('Que faire', r.alerte.reponse); a.h2('À éviter'); r.eviter.forEach(a.puce);
-  a.page(); a.h1('Renforcer votre lien'); a.texte('Choisissez un geste à la fois. Cochez quand c’est fait.');
-  for (const g of r.gestes) { doc.font('r').fontSize(12.5); a.place(doc.heightOfString(g.texte, { width: IW - 32, lineGap: 4 }) + 8); doc.roundedRect(M, a.y, 16, 16, 4).lineWidth(1.4).strokeColor(C.plum).stroke(); a.texte(g.texte, { x: M + 32, w: IW - 32, gap: 14, lead: 4 }); }
+  a.page(); a.h1('Renforcer votre lien'); a.texte('Ces exercices viennent de vos deux cartes. Ils changent avec chaque proche.'); a.texte(r.inviter);
+  a.h2(r.gestes.length === 6 ? 'Vos six exercices' : `Vos ${r.gestes.length === 5 ? 'cinq' : 'quatre'} exercices`); r.gestes.forEach((g) => a.puce(g.titre));
+  for (const g of r.gestes) {
+    a.page(); a.h1(g.titre); a.texte(g.source, { font: 'b', color: C.plum }); a.texte(g.pourquoi); a.h2('À faire'); g.faire.forEach(a.puce); a.y += 10; a.encart('Le signe que cela marche', g.signe);
+    if (a.y < 420) { a.h2('Ce que nous avons remarqué'); for (let i = 0; i < 6 && a.y < 520; i++) { a.y += 26; doc.moveTo(M, a.y).lineTo(W - M, a.y).lineWidth(0.7).strokeColor(C.line).stroke(); } }
+  }
   a.page(); a.h1('Vos deux arbres'); const c2 = M + 88, c3 = M + 212, L = 118; doc.font('b').fontSize(12).fillColor(C.plum); let y = a.y; doc.text(moi, c2, y, { width: L, ellipsis: true, height: 16 }); doc.text(nom, c3, y, { width: L, ellipsis: true, height: 16 }); a.y = y + 26;
   for (const x of r.table) { doc.font('r').fontSize(12); const m = x.moi.join(', ') || 'Au repos', n = x.lui.join(', ') || 'Au repos', h = Math.max(doc.heightOfString(m, { width: L }), doc.heightOfString(n, { width: L })) + 18; a.place(h); y = a.y; doc.moveTo(M, y).lineTo(W - M, y).lineWidth(0.7).strokeColor(C.line).stroke(); doc.font('b').fillColor(C.ink).text(x.sphere, M, y + 9, { lineBreak: false }); doc.font('r').fillColor(C.body).text(m, c2, y + 9, { width: L }); doc.text(n, c3, y + 9, { width: L }); a.y = y + h; }
 }

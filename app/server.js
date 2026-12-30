@@ -1,4 +1,4 @@
-// Shem — serveur : comptes prénom + date de naissance + PIN, arbre, proches, année, ange du jour, pawaPay, visio, pilotage, notifications.
+// Shem — serveur : comptes numéro de téléphone + PIN, arbre, proches, année, ange du jour, pawaPay, visio, pilotage, notifications.
 import express from 'express';
 import webpush from 'web-push';
 import crypto from 'node:crypto';
@@ -89,7 +89,7 @@ const hashPin = (pin, salt = crypto.randomBytes(16).toString('hex')) => `${salt}
 const checkPin = (pin, stored) => { const [salt, hash] = stored.split(':'); return crypto.timingSafeEqual(Buffer.from(hash, 'hex'), crypto.scryptSync(pin, salt, 32)); };
 const sameSecret = (a, b) => crypto.timingSafeEqual(crypto.createHash('sha256').update(String(a)).digest(), crypto.createHash('sha256').update(String(b)).digest());
 // Numéro international, avec l'indicatif du pays : +229…, +228…, +33…
-function normPhone(p) { const s = String(p || '').replace(/[\s.\-()]/g, '').replace(/^00/, '+'); return /^\+[1-9]\d{7,14}$/.test(s) ? s : null; }
+function normPhone(p) { const s = String(p || '').replace(/[\s.\-()]/g, '').replace(/^00/, '+'); return /^\+[1-9]\d{7,14}$/.test(s) ? s.replace(/^\+229(?=\d{8}$)/, '+22901') : null; }
 const validPin = (p) => /^\d{4}$/.test(String(p || ''));
 const validDate = (d) => /^\d{4}-\d{2}-\d{2}$/.test(String(d || '')) && !Number.isNaN(Date.parse(d)) && new Date(d).toISOString().slice(0, 10) === d;
 const validTime = (t) => /^([01]\d|2[0-3]):[0-5]\d$/.test(String(t || ''));
@@ -198,27 +198,29 @@ app.get('/api/carte.svg', visiteur, wrap(async (req, res) => {
 }));
 app.post('/api/etape', visiteur, wrap((req, res) => { if (['sphere', 'offre'].includes(req.body?.quoi)) marquer(req.body.quoi, req); res.json({ ok: true }); }));
 
-// Le compte s'ouvre avec la naissance déjà saisie et un PIN, rien d'autre.
+// Le compte s'ouvre avec la naissance déjà saisie, un numéro et un PIN.
 app.post('/api/inscription', wrap((req, res) => {
   const t = cookie(req, 'shem_visite'), v = t && q('SELECT * FROM visites WHERE token = ?').get(t);
   guard(`inscr:${ipDe(req)}`, 40, 60).fail();
+  const tel = normPhone(req.body?.phone);
+  if (!tel) throw new HttpError(400, 'Ce numéro n’est pas valable. Vérifiez le pays choisi.');
   if (!validPin(req.body?.pin)) throw new HttpError(400, 'Le PIN doit contenir 4 chiffres.');
   if (!v) throw new HttpError(410, 'Votre saisie a expiré. Recommencez votre carte, cela prend une minute.');
   const { name, birth } = JSON.parse(v.birth), tz = validTz(req.body?.tz) ? req.body.tz : 'Africa/Porto-Novo', cle = cleDe(name, JSON.parse(birth).date), pin = String(req.body.pin);
-  const memes = q('SELECT pin_hash FROM users WHERE cle = ?').all(cle);
-  // Avec la même identité, chaque essai compte : ce chemin ne doit pas servir à deviner un PIN.
-  if (memes.length) { guard(`inscr:${cle}`, 6, 24 * 60).fail(); if (memes.some((u) => checkPin(pin, u.pin_hash))) throw new HttpError(409, 'Choisissez un autre PIN, ou connectez-vous si vous avez déjà un espace.'); }
-  const r = q('INSERT INTO users (cle, pin_hash, name, birth, tz, last_seen, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)').run(cle, hashPin(pin), name, birth, tz, now(), now());
+  if (q('SELECT 1 FROM users WHERE phone = ?').get(tel)) throw new HttpError(409, 'Ce numéro a déjà un espace. Connectez-vous avec votre PIN.');
+  const r = q('INSERT INTO users (phone, cle, pin_hash, name, birth, tz, last_seen, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)').run(tel, cle, hashPin(pin), name, birth, tz, now(), now());
   q('DELETE FROM visites WHERE token = ?').run(t);
   ouvrirSession(req, res, Number(r.lastInsertRowid)); res.clearCookie('shem_visite', { path: '/' });
   res.status(201).json({ ok: true });
 }));
+// Sur un appareil connu, le PIN suffit. Ailleurs : numéro et PIN. Les comptes sans numéro gardent prénom et date de naissance.
 app.post('/api/connexion', wrap((req, res) => {
-  const { pin } = req.body || {}, ip = guard(`ip:${ipDe(req)}`, 30, 15), ici = req.body?.appareil ? connu(req) : null, name = ici ? ici.name : req.body?.name, date = ici ? JSON.parse(ici.birth).date : req.body?.date;
-  if (req.body?.appareil && !ici) throw new HttpError(410, 'Cet appareil ne vous reconnaît plus. Écrivez votre prénom et votre date de naissance.');
-  if (!String(name || '').trim() || !validDate(date) || !validPin(pin)) { ip.fail(); throw new HttpError(400, ici ? 'Écrivez votre PIN de 4 chiffres.' : 'Remplissez votre prénom, votre date de naissance et votre PIN.'); }
-  const cle = cleDe(name, date), g = guard(`cle:${cle}`, 5, 15), u = q('SELECT * FROM users WHERE cle = ?').all(cle).find((x) => (!ici || x.id === ici.id) && checkPin(String(pin), x.pin_hash));
-  if (!u) { ip.fail(); const left = g.fail(); throw new HttpError(401, left > 0 ? `${ici ? 'PIN incorrect.' : 'Ces informations ne correspondent pas.'} ${left} essai${left > 1 ? 's' : ''} restant${left > 1 ? 's' : ''}.` : 'Trop d’essais. Réessayez dans 15 minutes.'); }
+  const { pin, name, date, appareil, phone } = req.body || {}, ip = guard(`ip:${ipDe(req)}`, 30, 15), ici = appareil ? connu(req) : null, parNom = !appareil && phone === undefined, tel = normPhone(phone);
+  if (appareil && !ici) throw new HttpError(410, 'Cet appareil ne vous reconnaît plus. Écrivez votre numéro.');
+  if (!validPin(pin) || (!ici && (parNom ? !String(name || '').trim() || !validDate(date) : !tel))) { ip.fail(); throw new HttpError(400, ici ? 'Écrivez votre PIN de 4 chiffres.' : parNom ? 'Remplissez votre prénom, votre date de naissance et votre PIN.' : 'Vérifiez votre numéro, son pays et votre PIN.'); }
+  const l = ici ? [ici] : parNom ? q('SELECT * FROM users WHERE cle = ? AND phone IS NULL').all(cleDe(name, date)) : q('SELECT * FROM users WHERE phone = ?').all(tel);
+  const g = guard(ici || l.length === 1 ? `pin:${(ici || l[0]).id}` : `pin:${tel || cleDe(name, date)}`, 5, 15), u = l.find((x) => checkPin(String(pin), x.pin_hash));
+  if (!u) { ip.fail(); const left = g.fail(); throw new HttpError(401, left > 0 ? `${ici ? 'PIN incorrect.' : parNom ? 'Ces informations ne correspondent pas.' : 'Numéro ou PIN incorrect.'} ${left} essai${left > 1 ? 's' : ''} restant${left > 1 ? 's' : ''}.` : 'Trop d’essais. Réessayez dans 15 minutes.'); }
   if (u.disabled) throw new HttpError(403, 'Ce compte est désactivé. Écrivez-nous pour le rouvrir.');
   g.ok(); ouvrirSession(req, res, u.id); res.json({ ok: true });
 }));
@@ -241,7 +243,7 @@ app.get('/api/moi', wrap((req, res) => {
     analyse: achete(u, 'analyse'), anneeAchetee: achete(u, `annee:${anneeOfferte()}`), plus: estPlus(u), plusUntil: estPlus(u) ? u.plus_until : null, annee: anneeOfferte() });
 }));
 app.put('/api/moi/naissance', auth, wrap((req, res) => { const { name, birth } = lireNaissance(req.body); themeDe(birth); q('UPDATE users SET name = ?, birth = ?, cle = ? WHERE id = ?').run(name, birth, cleDe(name, JSON.parse(birth).date), req.user.id); res.json({ ok: true }); }));
-// Facultatif : un numéro, de n'importe quel pays, pour retrouver son PIN.
+// Changer de numéro, ou en ajouter un à un ancien compte.
 app.put('/api/moi/telephone', auth, wrap((req, res) => {
   const p = normPhone(req.body?.phone); guard(`tel:${req.user.id}`, 10, 60).fail();
   if (!p) throw new HttpError(400, 'Ce numéro n’est pas valable. Vérifiez le pays choisi.');

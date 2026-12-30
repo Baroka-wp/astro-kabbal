@@ -33,8 +33,8 @@ test('visite sans compte, puis inscription', async () => {
   const r = (await a('GET', '/api/arbre')).d; assert.equal(r.complete, false); assert.equal(r.spheres.filter((s) => s.essence).length, 1);
   assert.equal((await a('POST', '/api/payer', { offre: 'livre' })).s, 401); assert.equal((await a('POST', '/api/inscription', { phone: '+2290190000001', pin: '12' })).s, 400); assert.equal((await a('POST', '/api/inscription', { phone: '0190000001', pin: '1234' })).s, 400);
   assert.equal((await a('POST', '/api/inscription', { phone: '+2290190000001', pin: '1234', tz: 'Africa/Porto-Novo' })).s, 201); assert.equal((await a('GET', '/api/moi')).d.membre, true);
-  const j = (await a('GET', '/api/aujourdhui')).d; assert.equal(j.ouvert, true); assert.ok(j.ange.message);
-  assert.equal((await a('POST', '/api/jour', { engage: true })).s, 200); assert.equal((await a('GET', '/api/aujourdhui')).d.engage, true); assert.equal((await a('GET', '/api/calendrier')).d.jours.length, 3);
+  const j = (await a('GET', '/api/aujourdhui')).d; assert.ok(j.ange.message); assert.equal(j.plus, true); assert.ok(Math.abs(j.essai - Date.now() - 7 * 864e5) < 6e4); assert.equal((await a('GET', '/api/moi')).d.essai, true);
+  assert.equal((await a('POST', '/api/jour', { engage: true })).s, 200); assert.equal((await a('GET', '/api/aujourdhui')).d.engage, true); assert.equal((await a('GET', '/api/calendrier')).d.jours.length, 72);
 });
 test('analyse complète gratuite, étape par étape', async () => {
   assert.equal((await client()('GET', '/api/analyse')).s, 401); let d = (await a('GET', '/api/analyse')).d; assert.equal(d.lecture.spheres.filter((s) => s.essence).length, 10); assert.equal(d.faits, 0); assert.equal(d.suite, 'essentiel'); assert.equal(d.livre, false);
@@ -49,7 +49,7 @@ test('rien ne s’ouvre sans paiement vérifié', async () => {
 });
 test('livre payé, une seule fois', async () => {
   const p = await payer(a, { offre: 'livre' }); assert.equal(p.statut, 'success'); assert.equal(depots.get(p.id).amountDetails.amount, '5000'); await a('POST', '/api/pawapay/callback', { depositId: p.id });
-  const m = (await a('GET', '/api/moi')).d; assert.equal(m.livre, true); assert.equal(m.plus, false); assert.equal((await a('GET', '/livre/arbre.pdf')).d.subarray(0, 5).toString(), '%PDF-'); assert.equal((await a('POST', '/api/payer', { offre: 'livre' })).s, 409); assert.equal((await a('GET', '/api/visio')).d.droits.length, 0);
+  const m = (await a('GET', '/api/moi')).d; assert.equal(m.livre, true); assert.equal(m.essai, true); assert.equal((await a('GET', '/livre/arbre.pdf')).d.subarray(0, 5).toString(), '%PDF-'); assert.equal((await a('POST', '/api/payer', { offre: 'livre' })).s, 409); assert.equal((await a('GET', '/api/visio')).d.droits.length, 0);
   assert.match((await a('GET', `/paiement?depositId=${p.id}`)).l, /^\/#\/verification/);
 });
 test('visio : on choisit sa date, on paie, le rendez-vous est pris', async () => {
@@ -60,12 +60,12 @@ test('visio : on choisit sa date, on paie, le rendez-vous est pris', async () =>
   Object.assign(depots.get(att.d.id), { status: 'COMPLETED' }); const deux = await Promise.all([a('POST', '/api/pawapay/callback', { depositId: att.d.id }), a('GET', `/api/paiement/${att.d.id}`)]); assert.equal(deux[1].d.statut, 'success'); assert.equal(deux[1].d.montant, 15000);
   const w = (await a('GET', '/api/visio')).d; assert.equal(w.visios.length, 1); assert.equal(w.droits.length, 0); assert.equal(w.visios[0].question, 'Finir ?'); assert.ok(!w.creneaux.find((x) => x.date === c.date)?.heures.includes(h));
   assert.equal((await a('POST', '/api/visio', { date: c.date, heure: c.heures[1] })).s, 402); assert.equal((await a('POST', '/api/visio', { id: w.visios[0].id, date: c.date, heure: c.heures[1] })).s, 200);
-  assert.ok((await a('GET', '/api/moi')).d.plus); assert.equal((await a('GET', '/api/calendrier')).d.jours.length, 72); await autre('DELETE', '/api/moi', { pin: '4321' });
+  assert.equal((await a('GET', '/api/moi')).d.essai, false); assert.equal((await a('GET', '/api/moi')).d.plus, true); assert.equal((await a('GET', '/api/calendrier')).d.jours.length, 72); await autre('DELETE', '/api/moi', { pin: '4321' });
 });
 test('proche et année', async () => {
   const id = (await a('POST', '/api/proches', { ...KOFFI, lien: 'partenaire' })).d.id; let p = (await a('GET', `/api/proches/${id}`)).d; assert.ok(p.relation.aider && p.relation.alerte.signal); assert.equal(p.arbre.spheres.filter((s) => s.essence).length, 10); assert.equal(p.livre, false); const g = p.relation.gestes[4].cle; assert.equal((await a('PUT', `/api/proches/${id}`, { geste: g, fait: true })).s, 200); assert.equal((await a('PUT', `/api/proches/${id}`, { geste: 'x', fait: true })).s, 400); assert.equal((await a('GET', `/livre/proche/${id}.pdf`)).s, 402);
   assert.equal((await payer(a, { offre: 'proche', proche: id })).statut, 'success'); p = (await a('GET', `/api/proches/${id}`)).d; assert.equal(p.livre, true); assert.deepEqual(p.faits, [g]); assert.equal((await a('GET', '/api/visio')).d.droits.length, 0); assert.equal((await a('GET', `/livre/proche/${id}.pdf`)).s, 200); assert.equal((await a('DELETE', `/api/proches/${id}`)).s, 409);
-  assert.equal((await a('GET', '/api/annee')).d.domaines[0].texte, undefined); assert.equal((await payer(a, { offre: 'annee' })).statut, 'success'); const y = (await a('GET', '/api/annee')).d; assert.equal(y.mois.length, 12); assert.equal((await a('GET', `/livre/annee-${y.annee}.pdf`)).s, 200);
+  { const y0 = (await a('GET', '/api/annee')).d; assert.ok(y0.domaines[0].texte); assert.equal(y0.achetee, false); assert.equal((await a('GET', `/livre/annee-${y0.annee}.pdf`)).s, 402); } assert.equal((await payer(a, { offre: 'annee' })).statut, 'success'); const y = (await a('GET', '/api/annee')).d; assert.equal(y.mois.length, 12); assert.equal((await a('GET', `/livre/annee-${y.annee}.pdf`)).s, 200);
   await z('POST', '/api/arbre', KOFFI); await z('POST', '/api/inscription', { phone: '+22890000002', pin: '4321' }); assert.equal((await z('GET', `/api/proches/${id}`)).s, 404); assert.equal((await z('GET', `/livre/proche/${id}.pdf`)).s, 404);
 });
 test('pilotage', async () => {
@@ -81,6 +81,16 @@ test('pilotage', async () => {
   const vs = (await adm('GET', '/api/admin/visios')).d; assert.equal(vs.list.length, 1); assert.equal((await adm('POST', '/api/admin/visios/reglages', { url: 'javascript:alert(1)' })).s, 400); await adm('POST', '/api/admin/visios/reglages', { url: 'https://meet.exemple.test/a' }); assert.equal((await a('GET', '/api/visio')).d.visios[0].url, 'https://meet.exemple.test/a');
   await adm('POST', `/api/admin/visios/${vs.list[0].id}`, { conseil: 'Une priorité' }); assert.equal((await a('GET', '/api/visio')).d.visios[0].conseil, 'Une priorité');
   assert.match((await adm('GET', '/api/admin/paiements.csv')).d.toString(), /Awa/); await adm('POST', `/api/admin/membres/${Z}`, { desactive: true }); assert.equal((await z('GET', '/api/aujourdhui')).s, 401); assert.equal((await z('POST', '/api/connexion', { phone: '+228 90 00 00 02', pin: '4321' })).s, 403);
+});
+test('après la semaine offerte : proches, année et calendrier se ferment, le message reste', async () => {
+  const c = client(); await c('POST', '/api/arbre', { ...KOFFI, name: 'Sena' }); await c('POST', '/api/inscription', { phone: '+22890000044', pin: '4444' }); const N = { ...AWA, lien: 'ami' };
+  const i1 = (await c('POST', '/api/proches', N)).d.id, i2 = (await c('POST', '/api/proches', { ...N, name: 'Ayo' })).d.id; assert.ok((await c('GET', '/api/annee')).d.mois.length === 12);
+  assert.equal((await adm('GET', '/api/admin/membres?f=essai')).d.list.some((u) => u.name === 'Sena' && u.essai), true); const M = `/api/admin/membres/${(await adm('GET', '/api/admin/membres?q=sena')).d.list[0].id}`; await adm('POST', M, { arreterPlus: true });
+  const j = (await c('GET', '/api/aujourdhui')).d; assert.equal(j.plus, false); assert.ok(j.ange.message && j.ange.geste); assert.equal((await c('POST', '/api/jour', { engage: true })).s, 200); assert.equal((await c('GET', '/api/analyse')).d.lecture.spheres.filter((s) => s.essence).length, 10);
+  assert.equal((await c('GET', '/api/calendrier')).d.jours.length, 0); const y = (await c('GET', '/api/annee')).d; assert.equal(y.domaines[0].texte, undefined); assert.equal(y.complet, false);
+  assert.equal((await c('POST', '/api/proches', N)).s, 402); const f = (await c('GET', `/api/proches/${i1}`)).d; assert.equal(f.ouvert, false); assert.equal(f.arbre, undefined); assert.equal(f.relation, undefined); assert.equal((await c('PUT', `/api/proches/${i1}`, { lien: 'parent' })).s, 402);
+  await payer(c, { offre: 'proche', proche: i1 }); assert.ok((await c('GET', `/api/proches/${i1}`)).d.relation); assert.equal((await c('GET', `/api/proches/${i2}`)).d.ouvert, false); assert.deepEqual((await c('GET', '/api/proches')).d.list.map((p) => p.ouvert), [true, false]);
+  await payer(c, { offre: 'mois' }); assert.ok((await c('GET', `/api/proches/${i2}`)).d.relation); assert.equal((await c('GET', '/api/calendrier')).d.jours.length, 72); assert.equal((await c('GET', '/api/moi')).d.essai, false); assert.equal((await c('DELETE', `/api/proches/${i2}`)).s, 200); await c('DELETE', '/api/moi', { pin: '4444' });
 });
 test('code oublié, blocage des essais, suppression', async () => {
   const b = client(), T = '+33612345678'; assert.equal((await a('PUT', '/api/moi/telephone', { phone: '0612345678' })).s, 400); assert.equal((await a('PUT', '/api/moi/telephone', { phone: '+33 6 12 34 56 78' })).s, 200); assert.equal((await b('POST', '/api/connexion', { phone: T, pin: '1234' })).s, 200); assert.equal((await client()('POST', '/api/connexion', { name: 'Awa', date: AWA.date, pin: '1234' })).s, 401);

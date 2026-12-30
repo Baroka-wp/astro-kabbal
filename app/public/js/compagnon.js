@@ -24,7 +24,7 @@ async function dessiner(z, o) {
   const e = await etat(); if (!z.isConnected && !o.neuf) return 0;
   const l = [];
   if (!e.installe) l.push(`<div class="etape"><div><b>Installer Shem</b><p>L’icône sur votre écran, sans passer par un magasin d’applications.</p></div>${invite ? '<button type="button" class="bt mini" data-installer>Installer</button>' : `<details><summary>Voir comment faire</summary><div>${comment()}</div></details>`}</div>`);
-  if (e.notif === 'non') l.push('<div class="etape"><div><b>Activer les notifications</b><p>Le message de votre ange, chaque matin à l’heure choisie.</p></div><button type="button" class="bt mini" data-activer>Activer</button></div>');
+  if (e.notif === 'non') l.push('<div class="etape"><div><b>Activer les notifications</b><p>Le message de votre ange, chaque matin à l’heure choisie. C’est gratuit.</p></div><button type="button" class="bt mini" data-activer>Activer</button></div>');
   if (e.notif === 'apres') l.push('<div class="etape"><div><b>Activer les notifications</b><p>Sur iPhone, ouvrez d’abord Shem depuis son icône. Le bouton vous y attend.</p></div></div>');
   if (o.reglage && e.notif === 'bloque') l.push('<p class="petit">Les notifications sont bloquées. Autorisez Shem dans les réglages de votre navigateur.</p>');
   if (o.reglage && e.notif === 'impossible') l.push('<p class="petit">Ce navigateur ne reçoit pas les notifications.</p>');

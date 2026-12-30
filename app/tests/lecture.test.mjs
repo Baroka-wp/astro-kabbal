@@ -18,7 +18,8 @@ test('200 naissances, avec et sans heure : aucun texte manquant', () => {
   assert.ok(Object.keys(vus).length >= 6, JSON.stringify(vus));
 });
 test('le lien se lit en entier', () => { const r = lien(awa, koffi, 'Koffi', 'partenaire'); assert.ok(r.affinites.length > 1 && r.aider && r.alerte.signal && r.parler.phrase); });
-test('l’année gratuite ne livre pas les textes', () => { const a = anneeDe(awa, '1990-05-14', 2027, false); assert.ok(a.domaines.every((d) => !d.texte && !d.titre)); assert.equal(a.mois, undefined); });
+test('l’année gratuite ne livre pas les textes', () => { const a = anneeDe(awa, '1990-05-14', 2027, false); assert.ok(a.domaines.every((d) => !d.texte && !d.titre)); assert.equal(a.mois, undefined); assert.ok(a.domaines.every((d) => !d.mois)); });
+test('les graphiques de l’année ont douze mois mesurés par domaine', () => { for (const t of [awa, koffi]) { const a = anneeDe(t, '1990-05-14', 2027, true); assert.equal(a.domaines.length, 6); for (const d of a.domaines) { assert.equal(d.mois.length, 12); assert.ok(d.mois.every((m) => m.porte >= 0 && m.effort >= 0 && Number.isFinite(m.porte + m.effort))); assert.ok(d.mois.some((m) => m.porte + m.effort > 0), d.id); } } });
 test('les anges du jour', () => {
   assert.equal(angeDuJour('1990-05-14', '2026-05-14').n, 1); assert.equal(angeDuJour('1990-05-14', '2026-05-13').tour, null);
   assert.equal(anniversaire('1992-02-29', 2027), '2027-02-28'); assert.equal(anniversaire('1992-02-29', 2028), '2028-02-29');

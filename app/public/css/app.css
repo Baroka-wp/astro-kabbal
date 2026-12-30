@@ -125,3 +125,13 @@ details{border-top:1px solid var(--line)}details>div{padding:0 0 18px;display:fl
 .encart .ligne .lien{flex:none;white-space:nowrap}
 select{appearance:none;-webkit-appearance:none;text-overflow:ellipsis;padding-right:46px!important;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' fill='none' stroke='%2382346b' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 8 5 5 5-5'/%3E%3C/svg%3E")!important;background-repeat:no-repeat!important;background-position:right 16px center!important}
 details form{padding-top:8px}
+/* Mon année en images */
+.graphe{scroll-margin-top:16px;gap:12px}.graphe h3{font-size:20px}.graphe .fiche{gap:12px}
+.nuitee{background:var(--night);border-radius:28px;padding:18px 14px;color:#fff}.nuitee svg{display:block;width:100%;max-width:420px;margin:0 auto}
+.nuitee text{font:600 16px Texte,sans-serif;fill:var(--soft)}.nuitee g{cursor:pointer;outline:0}.nuitee .fond{fill:#3A2348}.nuitee .plein{fill:#B0579A;transition:fill .2s}
+.nuitee g:hover .fond{fill:#4A2F5A}.nuitee g[aria-pressed=true] .plein{fill:#fff}.nuitee g[aria-pressed=true] text{fill:#fff;font-weight:700}.nuitee g:focus-visible .fond{stroke:var(--moon);stroke-width:3}
+.mois12,.mini12{display:grid;grid-template-columns:repeat(12,1fr);gap:2px}.mois12 button,.mini12 button{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0;min-height:44px;padding:4px 0;border:0;border-radius:10px;background:none}
+.mois12 small,.mini12 small{font-size:14px;font-weight:600;color:var(--soft)}.mini12 small{color:var(--mute)}.mois12 button:hover{background:#3A2348}.mini12 button:hover{background:var(--tint)}.mois12 button[aria-pressed=true]{background:#4A2F5A}.mois12 button[aria-pressed=true] small{color:#fff}
+.tour{display:flex;flex-direction:column-reverse;gap:2px;width:60%;max-width:18px}.tour i{display:block;border-radius:2px}.tour i:last-child{border-radius:4px 4px 2px 2px}
+i.porte{background:var(--moon)}i.effort{background:#B0579A}
+.cle{display:flex;flex-wrap:wrap;gap:4px 18px;justify-content:center;font-size:15px}.cle span{display:flex;align-items:center;gap:8px}.cle i{width:12px;height:12px;border-radius:3px}.nuitee .cle{color:var(--soft);margin-top:12px}

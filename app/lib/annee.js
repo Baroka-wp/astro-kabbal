@@ -38,6 +38,17 @@ function exacts(jours, p, lon) {
   }
   return out;
 }
+// Le mouvement d'un domaine, mois par mois. Une influence vous porte (Jupiter, Soleil, trigone, sextile) ou demande un effort (les autres).
+// Uranus, Neptune et Pluton restent des années dans une maison : leur présence compte peu, leurs aspects à moins de trois degrés comptent pleinement. La seconde maison d'un domaine compte pour moitié.
+function mouvement(t, jours, cfg, points) {
+  const m = Array.from({ length: 12 }, () => ({ porte: 0, effort: 0, n: 0 })), natal = [...points].map((n) => t.planetes.find((x) => x.nom === n).lon);
+  for (const j of jours) {
+    const c = m[Number(j.date.slice(5, 7)) - 1]; c.n++;
+    for (const p of [...LENTES, 'Mars', 'Soleil']) { const h = cfg.m.indexOf(maisonDe(j[p], t.pointes)); if (h >= 0) c[p === 'Jupiter' || p === 'Soleil' ? 'porte' : 'effort'] += ({ Jupiter: 2.4, Saturne: 1.6, Mars: 1.3, Soleil: 1.3 }[p] || 0.6) / (h + 1); }
+    for (const p of LENTES) for (const lon of natal) for (const [a, nom] of ANGLES) { const o = Math.abs(Math.abs(ecart(j[p], lon)) - a); if (o < 3) c[nom === 'trigone' || nom === 'sextile' || (nom === 'conjonction' && p === 'Jupiter') ? 'porte' : 'effort'] += VERBES[nom][1] * (1 - o / 3); }
+  }
+  return m.map(({ porte, effort, n }) => ({ porte: Math.round((porte / n) * 100) / 100, effort: Math.round((effort / n) * 100) / 100 }));
+}
 export function domaine(t, annee, id) {
   const jours = ciel(annee), cfg = CFG[id], points = new Set(cfg.p), dernier = jours[jours.length - 1].date;
   points.add(maitreDe(t.pointes[cfg.m[0]]));
@@ -59,7 +70,7 @@ export function domaine(t, annee, id) {
   if (x) moments.push({ date: x.debut, quand: `Du ${jm(x.debut)} au ${jm(x.fin)}`, texte: `Le Soleil éclaire ${MOIS_MAISON[x.maison - 1]} : le bon moment pour agir.`, f: 1 });
   const choix = moments.sort((a, b) => b.f - a.f).filter((m) => !vus.has(m.texte) && vus.add(m.texte)).slice(0, 4).sort((a, b) => a.date.localeCompare(b.date)).map(({ quand, texte }) => ({ quand, texte }));
   const signifiant = [...points][0];
-  return { id, poids, moments: choix, signifiant, sphere: t.planetes.find((x) => x.nom === signifiant).sphere };
+  return { id, poids, mois: mouvement(t, jours, cfg, points), moments: choix, signifiant, sphere: t.planetes.find((x) => x.nom === signifiant).sphere };
 }
 export const quatreTemps = (naissance, annee) => {
   const a = anniversaire(naissance, annee), b = anniversaire(naissance, annee + 1), n = Math.round((Date.parse(b) - Date.parse(a)) / 864e5), q = [0, 1, 2, 3, 4].map((i) => plusJours(a, Math.round((n * i) / 4)));
@@ -79,7 +90,7 @@ export function anneeDe(t, naissance, annee, complet) {
     pris[p] = (pris[p] || 0) + 1;
     const [nom, sous] = DOMAINES[d.id], c = CARTES[p][d.id], lieu = jours.map((j) => sphereDe(j[p]))[Math.floor(jours.length / 2)];
     const base = { id: d.id, nom, sous, sphere: d.sphere, titre: c.titre, complet: !!complet };
-    return complet ? { ...base, planete: p, planeteSphere: lieu, texte: c.texte, geste: c.geste, evite: c.evite, moments: d.moments } : { id: d.id, nom, sous, sphere: d.sphere };
+    return complet ? { ...base, planete: p, planeteSphere: lieu, texte: c.texte, geste: c.geste, evite: c.evite, moments: d.moments, mois: d.mois } : { id: d.id, nom, sous, sphere: d.sphere };
   });
   const reveil = SPHERES.filter((s) => o[s].length && !natal[s].length && MAITRE[s]), charge = SPHERES.filter((s) => o[s].length && natal[s].length > 1);
   const titre = reveil.length > 1 ? 'Des sphères au repos s’allument' : reveil.length ? `${reveil[0]} s’allume` : charge.length ? `${charge[0]} est au centre de l’année` : 'Votre arbre change de rythme';

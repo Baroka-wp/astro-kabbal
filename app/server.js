@@ -22,7 +22,7 @@ const DATA_DIR = process.env.DATA_DIR || '/data';
 const PUBLIC_URL = (process.env.PUBLIC_URL || 'https://astro.irotoribaroka.com').replace(/\/$/, '');
 const CARTE_API = (process.env.CARTE_API || 'https://astro-api.irotoribaroka.com').replace(/\/$/, '');
 const VILLES_API = process.env.VILLES_API || 'https://geocoding-api.open-meteo.com';
-const SESSION_DAYS = 180, DAY = 86400e3, JOURS_OFFERTS = 3;
+const SESSION_DAYS = 180, DAY = 86400e3, JOURS_ESSAI = 7;
 const now = () => Date.now();
 // L'année proposée : l'année suivante à partir d'octobre, sinon l'année en cours.
 const anneeOfferte = () => { const d = new Date(); return Number(process.env.ANNEE) || d.getUTCFullYear() + (d.getUTCMonth() >= 9 ? 1 : 0); };
@@ -82,6 +82,8 @@ if (!db.prepare('PRAGMA table_info(payments)').all().some((c) => c.name === 'dev
 const colonne = (t, c) => { if (db.prepare(`PRAGMA table_info(${t})`).all().some((x) => x.name === c.split(' ')[0])) return false; db.exec(`ALTER TABLE ${t} ADD COLUMN ${c}`); return true; };
 // Une consultation s'achète seule. Les anciennes analyses en comprenaient une : elles gardent ce droit.
 if (colonne('achats', 'visio INTEGER NOT NULL DEFAULT 0')) db.exec("UPDATE achats SET visio = 1 WHERE quoi = 'analyse' OR quoi LIKE 'proche:%'");
+// La semaine de Shem+ offerte à l'inscription. Les membres déjà inscrits reçoivent ce qui reste de leurs sept premiers jours.
+if (colonne('users', 'essai_fin INTEGER')) { db.exec(`UPDATE users SET essai_fin = created_at + ${JOURS_ESSAI * DAY}`); db.prepare('UPDATE users SET plus_until = essai_fin WHERE essai_fin > ? AND COALESCE(plus_until, 0) < essai_fin').run(Date.now()); }
 colonne('payments', 'rdv TEXT'); colonne('people', "gestes TEXT NOT NULL DEFAULT '[]'");
 for (const c of ['cal_uid TEXT', 'email TEXT', 'cal_cpt TEXT']) if (!db.prepare('PRAGMA table_info(visios)').all().some((x) => x.name === c.split(' ')[0])) db.exec(`ALTER TABLE visios ADD COLUMN ${c}`);
 const reglage = (k, def = null) => q('SELECT v FROM settings WHERE k = ?').get(k)?.v ?? def;
@@ -141,8 +143,8 @@ const achete = (u, quoi) => !!u && !!q('SELECT 1 FROM achats WHERE user_id = ? A
 // Le livre s'achète seul, ou vient avec la visio. « analyse » : l'ancienne offre.
 const aLivre = (u) => achete(u, 'livre') || achete(u, 'analyse');
 const estPlus = (u) => (u.plus_until || 0) > now();
-const finOfferte = (u) => plusJours(horloge(u.tz, u.created_at).date, JOURS_OFFERTS);
-const angeOuvert = (u) => estPlus(u) || horloge(u.tz).date < finOfferte(u);
+const enEssai = (u) => estPlus(u) && u.plus_until === u.essai_fin;
+const reserve = (u, quoi) => { if (!estPlus(u)) throw new HttpError(402, `${quoi} : cette fonction fait partie de Shem+.`); };
 function lireNaissance(b) {
   const name = String(b?.name || '').trim().replace(/\s+/g, ' '), place = String(b?.place || '').trim(), lat = Number(b?.lat), lon = Number(b?.lon), y = Number(String(b?.date || '').slice(0, 4));
   if (!name || name.length > 40 || /[<>{}]/.test(name)) throw new HttpError(400, 'Indiquez un prénom.');
@@ -230,7 +232,7 @@ app.post('/api/inscription', wrap((req, res) => {
   if (!v) throw new HttpError(410, 'Votre saisie a expiré. Recommencez votre carte, cela prend une minute.');
   const { name, birth } = JSON.parse(v.birth), tz = validTz(req.body?.tz) ? req.body.tz : 'Africa/Porto-Novo', cle = cleDe(name, JSON.parse(birth).date), pin = String(req.body.pin);
   if (q('SELECT 1 FROM users WHERE phone = ?').get(tel)) throw new HttpError(409, 'Ce numéro a déjà un espace. Connectez-vous avec votre PIN.');
-  const r = q('INSERT INTO users (phone, cle, pin_hash, name, birth, tz, last_seen, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)').run(tel, cle, hashPin(pin), name, birth, tz, now(), now());
+  const t0 = now(), r = q('INSERT INTO users (phone, cle, pin_hash, name, birth, tz, last_seen, created_at, plus_until, essai_fin) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)').run(tel, cle, hashPin(pin), name, birth, tz, t0, t0, t0 + JOURS_ESSAI * DAY, t0 + JOURS_ESSAI * DAY);
   q('DELETE FROM visites WHERE token = ?').run(t);
   ouvrirSession(req, res, Number(r.lastInsertRowid)); res.clearCookie('shem_visite', { path: '/' });
   res.status(201).json({ ok: true });
@@ -262,7 +264,7 @@ app.get('/api/moi', wrap((req, res) => {
   if (!u || u.disabled) { const t = cookie(req, 'shem_visite'), v = t && q('SELECT birth FROM visites WHERE token = ?').get(t); return res.json({ membre: false, visite: v ? JSON.parse(v.birth).name : null, connu: connu(req)?.name || null, annee: anneeOfferte() }); }
   const b = JSON.parse(u.birth);
   res.json({ membre: true, name: u.name, phone: u.phone ? `•• •• ${u.phone.slice(-4, -2)} ${u.phone.slice(-2)}` : null, naissance: b, tz: u.tz, notify: !!u.notify, matin: u.morning_time, push: q('SELECT COUNT(*) AS n FROM push_subs WHERE user_id = ?').get(u.id).n,
-    livre: aLivre(u), duree: dureeVisio(), avancee: (({ faits, total, suite }) => ({ faits, total, suite }))(avancee(u)), anneeAchetee: achete(u, `annee:${anneeOfferte()}`), plus: estPlus(u), plusUntil: estPlus(u) ? u.plus_until : null, annee: anneeOfferte() });
+    livre: aLivre(u), duree: dureeVisio(), avancee: (({ faits, total, suite }) => ({ faits, total, suite }))(avancee(u)), anneeAchetee: achete(u, `annee:${anneeOfferte()}`), plus: estPlus(u), essai: enEssai(u), plusUntil: estPlus(u) ? u.plus_until : null, annee: anneeOfferte() });
 }));
 app.put('/api/moi/naissance', auth, wrap((req, res) => { const { name, birth } = lireNaissance(req.body); themeDe(birth); q('UPDATE users SET name = ?, birth = ?, cle = ? WHERE id = ?').run(name, birth, cleDe(name, JSON.parse(birth).date), req.user.id); res.json({ ok: true }); }));
 // Changer de numéro, ou en ajouter un à un ancien compte.
@@ -287,13 +289,13 @@ app.delete('/api/moi', auth, wrap(async (req, res) => {
 
 // ---------- Aujourd'hui : le message de l'ange, le bilan, les pratiques ----------
 app.get('/api/aujourdhui', auth, wrap((req, res) => {
-  const u = req.user, b = JSON.parse(u.birth), date = horloge(u.tz).date, ouvert = angeOuvert(u), a = angeDuJour(b.date, date), hier = plusJours(date, -1);
+  const u = req.user, b = JSON.parse(u.birth), date = horloge(u.tz).date, a = angeDuJour(b.date, date), hier = plusJours(date, -1);
   const jh = q('SELECT * FROM jours WHERE user_id = ? AND date = ?').get(u.id, hier), jd = q('SELECT * FROM jours WHERE user_id = ? AND date = ?').get(u.id, date), mois = q('SELECT COUNT(*) AS n, SUM(bilan = 2) AS oui FROM jours WHERE user_id = ? AND date > ? AND bilan IS NOT NULL').get(u.id, plusJours(date, -30));
   const pr = q('SELECT p.sphere, p.debut, (SELECT COUNT(*) FROM pratique_jours j WHERE j.user_id = p.user_id AND j.sphere = p.sphere) AS faits, EXISTS (SELECT 1 FROM pratique_jours j WHERE j.user_id = p.user_id AND j.sphere = p.sphere AND j.date = ?) AS aujourdhui FROM pratiques p WHERE p.user_id = ? ORDER BY p.debut DESC LIMIT 3').all(date, u.id);
   const l = lecture(themeDe(u.birth), true);
   res.json({
-    date, name: u.name, ouvert, offertJusqua: estPlus(u) ? null : finOfferte(u), ange: ouvert ? a : { nom: a.nom, he: a.he, theme: a.theme }, engage: !!jd?.engage,
-    hier: ouvert && jh?.engage && jh.bilan == null ? { date: hier, geste: angeDuJour(b.date, hier).geste } : null, mois: { notes: mois.n, faits: mois.oui || 0 },
+    date, name: u.name, plus: estPlus(u), essai: enEssai(u) ? u.plus_until : null, ange: a, engage: !!jd?.engage,
+    hier: jh?.engage && jh.bilan == null ? { date: hier, geste: angeDuJour(b.date, hier).geste } : null, mois: { notes: mois.n, faits: mois.oui || 0 },
     suite: [1, 2, 3].map((i) => { const x = angeDuJour(b.date, plusJours(date, i)); return { date: x.date, nom: x.nom, theme: x.theme }; }),
     pratiques: pr.map((p) => { const s = l.spheres.find((x) => x.id === p.sphere); return { ...p, aujourdhui: !!p.aujourdhui, jours: s.pratique.jours, texte: s.pratique.texte, etape: s.pratique.etapes.find((e) => e.jour > p.faits) || null }; }),
     annonces: q('SELECT id, title, body, audience FROM announcements WHERE banner = 1 AND ends_at > ? ORDER BY created_at DESC').all(now()).filter((x) => dansCible(u, x.audience)).slice(0, 2).map(({ audience, ...x }) => x),
@@ -303,14 +305,13 @@ app.get('/api/aujourdhui', auth, wrap((req, res) => {
 }));
 app.post('/api/jour', auth, wrap((req, res) => {
   const u = req.user, d = horloge(u.tz).date, b = req.body || {};
-  if (!angeOuvert(u)) throw new HttpError(402, 'Le message quotidien fait partie de Shem+.');
   if (b.engage !== undefined) q('INSERT INTO jours (user_id, date, engage) VALUES (?, ?, ?) ON CONFLICT (user_id, date) DO UPDATE SET engage = excluded.engage').run(u.id, d, b.engage ? 1 : 0);
   if (b.bilan !== undefined) { if (![0, 1, 2].includes(b.bilan) || ![d, plusJours(d, -1)].includes(b.date)) throw new HttpError(400, 'Réponse non valable.'); q('INSERT INTO jours (user_id, date, engage, bilan) VALUES (?, ?, 1, ?) ON CONFLICT (user_id, date) DO UPDATE SET bilan = excluded.bilan').run(u.id, b.date, b.bilan); }
   res.json({ ok: true });
 }));
 app.get('/api/calendrier', auth, wrap((req, res) => {
-  const u = req.user, b = JSON.parse(u.birth), d = horloge(u.tz).date, n = estPlus(u) ? 72 : 3;
-  res.json({ plus: estPlus(u), jours: Array.from({ length: n }, (_, i) => { const x = angeDuJour(b.date, plusJours(d, i)); return { date: x.date, n: x.n, nom: x.nom, he: x.he, theme: x.theme, tour: x.tour, ...(estPlus(u) ? { don: x.don, geste: x.geste } : {}) }; }) });
+  const u = req.user, b = JSON.parse(u.birth), d = horloge(u.tz).date, n = estPlus(u) ? 72 : 0;
+  res.json({ plus: estPlus(u), jours: Array.from({ length: n }, (_, i) => { const x = angeDuJour(b.date, plusJours(d, i)); return { date: x.date, n: x.n, nom: x.nom, he: x.he, theme: x.theme, tour: x.tour, don: x.don, geste: x.geste }; }) });
 }));
 app.post('/api/pratique', auth, wrap((req, res) => {
   const u = req.user, s = lecture(themeDe(u.birth), true).spheres.find((x) => x.id === req.body?.sphere), d = horloge(u.tz).date;
@@ -323,8 +324,11 @@ app.post('/api/pratique', auth, wrap((req, res) => {
 
 // ---------- Proches ----------
 const proche = (req) => { const p = q('SELECT * FROM people WHERE id = ? AND user_id = ?').get(Number(req.params.id), req.user.id); if (!p) throw new HttpError(404, 'Ce proche n’est plus dans votre liste.'); return p; };
-app.get('/api/proches', auth, wrap((req, res) => res.json({ liens: LIENS, list: q('SELECT * FROM people WHERE user_id = ? ORDER BY created_at').all(req.user.id).map((p) => ({ id: p.id, name: p.name, lien: LIENS[p.lien], sphere: principale(themeDe(p.birth)), livre: achete(req.user, `proche:${p.id}`) })) })));
+// Un proche se lit avec Shem+, ou pour toujours une fois son livre acheté. Sans l'un ni l'autre, sa fiche est gardée, fermée.
+const procheOuvert = (u, p) => estPlus(u) || achete(u, `proche:${p.id}`);
+app.get('/api/proches', auth, wrap((req, res) => res.json({ plus: estPlus(req.user), liens: LIENS, list: q('SELECT * FROM people WHERE user_id = ? ORDER BY created_at').all(req.user.id).map((p) => ({ id: p.id, name: p.name, lien: LIENS[p.lien], sphere: principale(themeDe(p.birth)), livre: achete(req.user, `proche:${p.id}`), ouvert: procheOuvert(req.user, p) })) })));
 app.post('/api/proches', auth, wrap((req, res) => {
+  reserve(req.user, 'Ajouter un proche');
   const { name, birth } = lireNaissance(req.body);
   if (!LIENS[req.body.lien]) throw new HttpError(400, 'Choisissez votre lien avec cette personne.');
   if (q('SELECT COUNT(*) AS n FROM people WHERE user_id = ?').get(req.user.id).n >= 30) throw new HttpError(400, 'Votre liste est pleine (30 proches).');
@@ -334,15 +338,16 @@ app.post('/api/proches', auth, wrap((req, res) => {
 const relationDe = (u, p) => lien(themeDe(u.birth), themeDe(p.birth), p.name, p.lien, Math.floor(now() / (7 * DAY)));
 app.get('/api/proches/:id', auth, wrap((req, res) => {
   const p = proche(req), t = themeDe(p.birth), faits = JSON.parse(p.gestes);
-  res.json({ id: p.id, name: p.name, lien: p.lien, naissance: JSON.parse(p.birth), livre: achete(req.user, `proche:${p.id}`), liens: LIENS, arbre: lecture(t, true), relation: relationDe(req.user, p), faits });
+  if (!procheOuvert(req.user, p)) return res.json({ id: p.id, name: p.name, lien: LIENS[p.lien], ouvert: false, livre: false });
+  res.json({ id: p.id, name: p.name, ouvert: true, lien: p.lien, naissance: JSON.parse(p.birth), livre: achete(req.user, `proche:${p.id}`), liens: LIENS, arbre: lecture(t, true), relation: relationDe(req.user, p), faits });
 }));
-app.put('/api/proches/:id', auth, wrap((req, res) => { const p = proche(req), g = req.body?.geste;
+app.put('/api/proches/:id', auth, wrap((req, res) => { const p = proche(req), g = req.body?.geste; if (!procheOuvert(req.user, p)) reserve(req.user, 'Vos proches');
   if (g !== undefined) { if (!relationDe(req.user, p).gestes.some((x) => x.cle === g)) throw new HttpError(400, 'Ce geste n’existe pas.'); const f = new Set(JSON.parse(p.gestes)); if (req.body.fait) f.add(g); else f.delete(g); q('UPDATE people SET gestes = ? WHERE id = ?').run(JSON.stringify([...f]), p.id); return res.json({ ok: true }); }
   if (!LIENS[req.body?.lien]) throw new HttpError(400, 'Lien inconnu.'); q('UPDATE people SET lien = ? WHERE id = ?').run(req.body.lien, p.id); res.json({ ok: true }); }));
 app.delete('/api/proches/:id', auth, wrap((req, res) => { const p = proche(req); if (achete(req.user, `proche:${p.id}`)) throw new HttpError(409, 'Vous avez acheté son livre : ce proche reste dans votre espace.'); q('DELETE FROM people WHERE id = ?').run(p.id); res.json({ ok: true }); }));
 
 // ---------- Mon année ----------
-app.get('/api/annee', visiteur, wrap((req, res) => { const m = moiDe(req), a = anneeOfferte(); res.json({ name: m.name, ...anneeDe(themeDe(m.birth), JSON.parse(m.birth).date, a, achete(req.user, `annee:${a}`)) }); }));
+app.get('/api/annee', visiteur, wrap((req, res) => { const m = moiDe(req), a = anneeOfferte(); const achetee = !!req.user && achete(req.user, `annee:${a}`); res.json({ name: m.name, achetee, ...anneeDe(themeDe(m.birth), JSON.parse(m.birth).date, a, achetee || (!!req.user && estPlus(req.user))) }); }));
 
 // ---------- Livres PDF ----------
 const envoyer = (res, doc, nom) => { res.set({ 'Content-Type': 'application/pdf', 'Content-Disposition': `inline; filename*=UTF-8''${encodeURIComponent(nom)}.pdf` }); doc.pipe(res); };
@@ -363,7 +368,7 @@ async function pawapay(chemin, body) {
   return d;
 }
 const prolonger = (uid, jours) => { const u = q('SELECT plus_until FROM users WHERE id = ?').get(uid); if (u) q('UPDATE users SET plus_until = ? WHERE id = ?').run(Math.max(now(), u.plus_until || 0) + jours * DAY, uid); };
-// Ouvre ce qui a été payé ou offert. Une visio comprend le livre ; une visio ou une année ouvre aussi un mois du message de l'ange.
+// Ouvre ce qui a été payé ou offert. Une visio comprend le livre ; une visio ou une année ouvre aussi un mois de Shem+.
 function ouvrir(uid, quoi, source) {
   if (OFFRES[quoi]?.genre === 'plus') return prolonger(uid, OFFRES[quoi].jours);
   const visio = quoi === 'visio' || quoi === 'analyse', cle = quoi === 'visio' ? `visio:${source === 'offert' ? crypto.randomUUID() : source}` : quoi;
@@ -543,7 +548,7 @@ async function chaqueMinute() {
     for (const u of q('SELECT * FROM users u WHERE disabled = 0 AND EXISTS (SELECT 1 FROM push_subs s WHERE s.user_id = u.id)').all()) {
       try {
         const c = horloge(u.tz), m = Number(u.morning_time.slice(0, 2)) * 60 + Number(u.morning_time.slice(3));
-        if (u.notify && angeOuvert(u) && u.last_morning !== c.date && c.minutes >= m && c.minutes < m + 180) { q('UPDATE users SET last_morning = ? WHERE id = ?').run(c.date, u.id); const a = angeDuJour(JSON.parse(u.birth).date, c.date); await notifier(u.id, { title: `Le message de ${a.nom}`, body: a.message, url: '/#/aujourdhui', tag: 'ange' }); }
+        if (u.notify && u.last_morning !== c.date && c.minutes >= m && c.minutes < m + 180) { q('UPDATE users SET last_morning = ? WHERE id = ?').run(c.date, u.id); const a = angeDuJour(JSON.parse(u.birth).date, c.date); await notifier(u.id, { title: `Le message de ${a.nom}`, body: a.message, url: '/#/aujourdhui', tag: 'ange' }); }
         for (const v of q("SELECT id, slot FROM visios WHERE user_id = ? AND status = 'prevue' AND rappel = 0 AND slot BETWEEN ? AND ?").all(u.id, now(), now() + DAY)) { q('UPDATE visios SET rappel = 1 WHERE id = ?').run(v.id); await notifier(u.id, { title: 'Votre consultation approche', body: `Rendez-vous ${new Intl.DateTimeFormat('fr-FR', { weekday: 'long', hour: '2-digit', minute: '2-digit', timeZone: u.tz }).format(v.slot)}.`, url: '/#/visio', tag: 'visio' }); }
       } catch (e) { console.error('minute', u.id, e.message); }
     }
@@ -575,7 +580,7 @@ app.get('/api/admin/vue', admin, wrap((_req, res) => {
   const t = now(), d = t - 28 * DAY, pay = q('SELECT quoi, amount, created_at FROM payments WHERE applied = 1').all(), r = pay.filter((p) => p.created_at >= d), som = (l) => l.reduce((s, p) => s + p.amount, 0), g = (f) => { const l = r.filter((p) => f(p.quoi)); return { n: l.length, total: som(l) }; };
   res.json({
     total: som(pay), encaisse: som(r), paiements: r.length, livres: g((k) => k === 'livre' || k.startsWith('proche:')), consultations: g((k) => k === 'visio' || k === 'analyse'), annees: g((k) => k.startsWith('annee:')), plus: g((k) => OFFRES[k]?.genre === 'plus'),
-    abonnes: n('SELECT COUNT(*) AS n FROM users WHERE plus_until > ?', t), membres: n('SELECT COUNT(*) AS n FROM users'), nouveaux: n('SELECT COUNT(*) AS n FROM users WHERE created_at >= ?', d), actifs: n('SELECT COUNT(*) AS n FROM users WHERE last_seen >= ?', t - 7 * DAY), push: n('SELECT COUNT(DISTINCT user_id) AS n FROM push_subs'),
+    abonnes: n('SELECT COUNT(*) AS n FROM users WHERE plus_until > ? AND plus_until IS NOT essai_fin', t), essais: n('SELECT COUNT(*) AS n FROM users WHERE plus_until > ? AND plus_until IS essai_fin', t), membres: n('SELECT COUNT(*) AS n FROM users'), nouveaux: n('SELECT COUNT(*) AS n FROM users WHERE created_at >= ?', d), actifs: n('SELECT COUNT(*) AS n FROM users WHERE last_seen >= ?', t - 7 * DAY), push: n('SELECT COUNT(DISTINCT user_id) AS n FROM push_subs'),
     visios: n("SELECT COUNT(*) AS n FROM visios WHERE status = 'prevue' AND slot > ?", t), semaines: Array.from({ length: 4 }, (_, i) => { const a = t - (4 - i) * 7 * DAY, l = pay.filter((p) => p.created_at >= a && p.created_at < a + 7 * DAY); return { debut: a, total: som(l), n: l.length }; }),
     parcours: [['Ont vu leur arbre', n("SELECT COUNT(*) AS n FROM etapes WHERE quoi = 'arbre' AND created_at >= ?", d)], ['Ont ouvert leur analyse', n("SELECT COUNT(*) AS n FROM etapes WHERE quoi = 'analyse' AND created_at >= ?", d)], ['Ont tout lu', n("SELECT COUNT(*) AS n FROM etapes WHERE quoi = 'fini' AND created_at >= ?", d)], ['Ont ouvert l’offre', n("SELECT COUNT(*) AS n FROM etapes WHERE quoi = 'offre' AND created_at >= ?", d)], ['Ont payé', n('SELECT COUNT(DISTINCT user_id) AS n FROM payments WHERE applied = 1 AND created_at >= ?', d)]],
     aFaire: [
@@ -591,17 +596,18 @@ app.get('/api/admin/membres', admin, wrap((req, res) => {
   if (f === 'livre') w.push("EXISTS (SELECT 1 FROM achats x WHERE x.user_id = u.id AND (x.quoi IN ('livre', 'analyse') OR x.quoi LIKE 'proche:%'))");
   if (f === 'visio') w.push('EXISTS (SELECT 1 FROM achats x WHERE x.user_id = u.id AND x.visio = 1)');
   if (f === 'annee') w.push("EXISTS (SELECT 1 FROM achats x WHERE x.user_id = u.id AND x.quoi LIKE 'annee:%')");
-  if (f === 'plus') { w.push('u.plus_until > ?'); a.push(now()); }
+  if (f === 'plus') { w.push('u.plus_until > ? AND u.plus_until IS NOT u.essai_fin'); a.push(now()); }
+  if (f === 'essai') { w.push('u.plus_until > ? AND u.plus_until IS u.essai_fin'); a.push(now()); }
   if (f === 'gratuit') { w.push('(u.plus_until IS NULL OR u.plus_until <= ?) AND NOT EXISTS (SELECT 1 FROM achats x WHERE x.user_id = u.id)'); a.push(now()); }
   if (f === 'inactif') { w.push('(u.last_seen IS NULL OR u.last_seen < ?)'); a.push(now() - 14 * DAY); }
   const W = w.join(' AND ');
-  res.json({ page, total: q(`SELECT COUNT(*) AS n FROM users u WHERE ${W}`).get(...a).n, list: q(`SELECT u.id, u.name, u.phone, u.last_seen, u.created_at, u.disabled, u.plus_until, (SELECT GROUP_CONCAT(quoi) FROM achats x WHERE x.user_id = u.id) AS achats, (SELECT COALESCE(SUM(amount), 0) FROM payments y WHERE y.user_id = u.id AND y.applied = 1) AS paye FROM users u WHERE ${W} ORDER BY u.created_at DESC LIMIT 30 OFFSET ?`).all(...a, page * 30).map((u) => ({ ...u, plus: estPlus(u), achats: [...new Set((u.achats || '').split(',').filter(Boolean).map(nomQuoi))] })) });
+  res.json({ page, total: q(`SELECT COUNT(*) AS n FROM users u WHERE ${W}`).get(...a).n, list: q(`SELECT u.id, u.name, u.phone, u.last_seen, u.created_at, u.disabled, u.plus_until, u.essai_fin, (SELECT GROUP_CONCAT(quoi) FROM achats x WHERE x.user_id = u.id) AS achats, (SELECT COALESCE(SUM(amount), 0) FROM payments y WHERE y.user_id = u.id AND y.applied = 1) AS paye FROM users u WHERE ${W} ORDER BY u.created_at DESC LIMIT 30 OFFSET ?`).all(...a, page * 30).map((u) => ({ ...u, plus: estPlus(u), essai: enEssai(u), achats: [...new Set((u.achats || '').split(',').filter(Boolean).map(nomQuoi))] })) });
 }));
 const unMembre = (req) => { const u = q('SELECT * FROM users WHERE id = ?').get(Number(req.params.id)); if (!u) throw new HttpError(404, 'Membre introuvable.'); return u; };
 app.get('/api/admin/membres/:id', admin, wrap((req, res) => {
   const u = unMembre(req), b = JSON.parse(u.birth);
   journal('Fiche ouverte', { membre: u.id });
-  res.json({ id: u.id, name: u.name, phone: u.phone, naissance: b, created_at: u.created_at, last_seen: u.last_seen, disabled: !!u.disabled, plus: estPlus(u), plus_until: u.plus_until, push: n('SELECT COUNT(*) AS n FROM push_subs WHERE user_id = ?', u.id), sphere: principale(themeDe(u.birth)), annee: anneeOfferte(),
+  res.json({ id: u.id, name: u.name, phone: u.phone, naissance: b, created_at: u.created_at, last_seen: u.last_seen, disabled: !!u.disabled, plus: estPlus(u), essai: enEssai(u), plus_until: u.plus_until, push: n('SELECT COUNT(*) AS n FROM push_subs WHERE user_id = ?', u.id), sphere: principale(themeDe(u.birth)), annee: anneeOfferte(),
     achats: q('SELECT quoi, source, created_at FROM achats WHERE user_id = ?').all(u.id).map((a) => ({ cle: a.quoi, nom: nomQuoi(a.quoi), offert: a.source === 'offert', created_at: a.created_at })), proches: q('SELECT id, name, lien FROM people WHERE user_id = ?').all(u.id).map((p) => ({ ...p, lien: LIENS[p.lien], livre: achete(u, `proche:${p.id}`) })), avancee: (({ faits, total }) => ({ faits, total }))(avancee(u)),
     paiements: q('SELECT quoi, amount, status, created_at FROM payments WHERE user_id = ? ORDER BY created_at DESC LIMIT 20').all(u.id).map((p) => ({ ...p, quoi: nomQuoi(p.quoi) })), visios: q('SELECT slot, status, conseil FROM visios WHERE user_id = ? ORDER BY slot DESC').all(u.id) });
 }));
@@ -670,8 +676,8 @@ app.get('/api/admin/paiements.csv', admin, wrap((_req, res) => {
   const l = q('SELECT p.*, u.name, u.phone FROM payments p LEFT JOIN users u ON u.id = p.user_id WHERE p.applied = 1 ORDER BY p.created_at').all().map((p) => [new Date(p.created_at).toISOString().slice(0, 16).replace('T', ' '), p.name, (p.phone || '').replace('+', '00'), nomQuoi(p.quoi), p.amount, p.devise, p.id].map(cell).join(';'));
   journal('Paiements exportés'); res.set({ 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': 'attachment; filename="shem-paiements.csv"' }).send(`\ufeffDate UTC;Membre;Téléphone;Offre;Montant;Devise;Référence\n${l.join('\n')}`);
 }));
-const CIBLES = { tous: 'Tous les membres', sans: 'Sans livre ni visio', plus: 'Shem+', inactifs: 'Inactifs depuis 14 jours' };
-const dansCible = (u, c) => c === 'tous' || (c === 'sans' && !aLivre(u)) || (c === 'plus' && estPlus(u)) || (c === 'inactifs' && (!u.last_seen || u.last_seen < now() - 14 * DAY));
+const CIBLES = { tous: 'Tous les membres', sans: 'Sans livre ni visio', plus: 'Abonnés Shem+', essai: 'Semaine offerte en cours', gratuit: 'Sans Shem+', inactifs: 'Inactifs depuis 14 jours' };
+const dansCible = (u, c) => c === 'tous' || (c === 'sans' && !aLivre(u)) || (c === 'plus' && estPlus(u) && !enEssai(u)) || (c === 'essai' && enEssai(u)) || (c === 'gratuit' && !estPlus(u)) || (c === 'inactifs' && (!u.last_seen || u.last_seen < now() - 14 * DAY));
 const cible = (c) => q('SELECT * FROM users WHERE disabled = 0').all().filter((u) => dansCible(u, c));
 app.get('/api/admin/annonces', admin, wrap((_req, res) => res.json({ cibles: Object.entries(CIBLES).map(([k, nom]) => { const l = cible(k); return { k, nom, n: l.length, push: l.filter((u) => q('SELECT 1 FROM push_subs WHERE user_id = ?').get(u.id)).length }; }), annonces: q('SELECT * FROM announcements ORDER BY created_at DESC LIMIT 40').all(), promos: q('SELECT * FROM promos ORDER BY created_at DESC LIMIT 40').all(), offres: Object.fromEntries(Object.entries(OFFRES).map(([k, o]) => [k, { nom: k === 'annee' ? `Mon année ${anneeOfferte()}` : o.nom, montant: o.montant }])), journal: q('SELECT * FROM admin_log ORDER BY created_at DESC LIMIT 40').all() })));
 app.post('/api/admin/annonces', admin, wrap((req, res) => {

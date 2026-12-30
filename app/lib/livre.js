@@ -158,12 +158,12 @@ function roue(a, ciel, t, cx, cy, R) {
 export function livreAnnee({ nom, naissance, theme: t, annee: an }) {
   const a = atelier(`L’année ${an.annee} ${de(nom)}`), { doc } = a, pages = [], occ = an.arbre;
   couverture(a, `L’année ${an.annee}`, de(nom), 'Argent, relations, profession, santé, identité, énergie', occ);
-  const ecrire = sommaire(a, 'Votre année en quatre lectures', ['Lisez d’abord les quatre temps. Revenez ensuite aux six domaines quand une question se pose.'], pages);
+  const ecrire = sommaire(a, 'Votre année en quatre lectures', ['Lisez d’abord Yod Hé Vav Hé, les quatre temps. Revenez ensuite aux six domaines quand une question se pose.'], pages);
   a.page(); pages.push(['L’année sur votre arbre', a.numero()]); a.h1(an.titre); a.texte(an.resume); a.arbre(W / 2 - 122, a.y + 2, 244, occ); a.y += 366;
   a.page(); a.h1('Comment lire cette année'); a.texte(`Les planètes lentes de ${an.annee} se posent sur les mêmes sphères que votre ciel de naissance. Elles traversent vos maisons et touchent vos planètes : ce sont vos moments.`); a.texte('Une date indique un temps fort, pas un événement certain. Préparez-vous, puis décidez librement.');
   a.encart('Santé et argent', 'Cette lecture ne remplace ni un médecin, ni un conseiller financier. Elle vous aide à poser les bonnes questions.'); if (an.sansHeure) a.encart('Votre heure de naissance', 'Elle n’est pas connue. Les domaines sont lus à partir de votre signe solaire : c’est une approche plus large.');
-  a.page(); pages.push(['Les quatre temps', a.numero()]); a.h1('Vos quatre temps'); a.y -= 6;
-  for (const x of an.temps) { a.place(98); a.h2(`${x.nom} · ${x.dates}`); a.texte(x.court, { font: 'b', color: C.plum, gap: 4 }); a.texte(x.long); }
+  a.page(); pages.push(['Yod Hé Vav Hé (Les quatre temps)', a.numero()]); a.h1('Yod Hé Vav Hé (Les quatre temps)'); a.y -= 6;
+  for (const x of an.temps) { a.place(98); a.h2(`${x.lettre}, ${x.nom.toLowerCase()} : ${x.dates}`); a.texte(x.court, { font: 'b', color: C.plum, gap: 4 }); a.texte(x.long); }
   an.domaines.forEach((d, i) => {
     a.page('#6F2358'); if (!i) pages.push(['Vos six domaines', a.numero()]);
     doc.font('t').fontSize(90).fillColor(C.moon).text(String(i + 1), M, 80, { lineBreak: false }); let z = 44; do { z -= 2; doc.font('t').fontSize(z); } while (doc.widthOfString(d.nom) > IW && z > 24); doc.fillColor('#FFFFFF').text(d.nom, M, 390, { width: IW }); doc.font('r').fontSize(16).fillColor(C.rose).text(d.sous, M, doc.y + 6, { width: IW, lineGap: 3 });

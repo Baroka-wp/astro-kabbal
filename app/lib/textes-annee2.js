@@ -234,3 +234,177 @@ Pluton>profession|Prenez le dossier que les autres évitent : il vous donne du p
 Pluton>sante|Vous avez la force d’arrêter une habitude ancienne. Dites-le à un allié.|Vous tirez sur la corde. Posez une vraie journée de repos, sans la justifier.
 Pluton>energie|Transformez une peine en création : une lettre, un chant, un objet.|L’obsession fatigue. Alternez une heure intense et une heure légère.
 `, 2);
+// Domaine > maison éclairée par le Soleil ce mois-là : la lecture croisée du domaine et du mois | le geste.
+export const CROISE = table(`
+identite>1|C’est votre mois. On vous regarde davantage, et votre énergie revient d’un coup. Ce que vous montrez maintenant colore les onze mois suivants.|Changez une chose visible, coiffure, photo ou tenue, et notez les réactions.
+identite>2|Votre valeur se mesure à ce que vous acceptez. Vous sentez vite quand on vous paie trop peu, en argent ou en respect.|Écrivez trois choses que vous faites mieux que votre entourage.
+identite>3|On vous juge sur vos mots. Une phrase claire vous ouvre une porte, une plaisanterie de trop la referme.|Préparez votre présentation en deux phrases et dites-la à voix haute.
+identite>4|Vous vous retrouvez loin des regards. La famille vous rappelle d’où vous venez, avec sa chaleur et ses étiquettes.|Demandez à un aîné une histoire de votre enfance que vous ne connaissez pas.
+identite>5|Vous redevenez joueur, et cela vous rend attirant. Le sérieux cache ce que vous avez de meilleur.|Montrez une création ou un talent à trois personnes.
+identite>6|Votre image passe par le détail : l’heure d’arrivée, la tenue, la réponse rendue à temps.|Choisissez une habitude qui vous fait perdre du crédit, et arrêtez-la trente jours.
+identite>7|Vous vous voyez dans les yeux de l’autre. Ses reproches parlent parfois de vous, parfois de lui.|Demandez à une personne franche ce qu’elle changerait chez vous.
+identite>8|Une ancienne version de vous s’en va. Vous supportez moins les faux-semblants, les vôtres compris.|Quittez un groupe, un rôle ou un surnom qui ne vous ressemble plus.
+identite>9|Vous voyez plus grand. Une rencontre, un livre ou un voyage change l’idée que vous avez de vous.|Inscrivez-vous à une formation, même courte.
+identite>10|Vous êtes exposé. On associe votre nom à un résultat, bon ou mauvais.|Mettez en avant un seul travail terminé, celui dont vous êtes fier.
+identite>11|Vos amis vous disent qui vous devenez. Certains cercles vous grandissent, d’autres vous figent.|Passez une soirée avec quelqu’un qui a déjà fait ce que vous visez.
+identite>12|Vous avez envie de disparaître un peu. Ce retrait prépare votre prochain visage.|Gardez une heure par jour sans répondre à personne.
+argent>1|L’argent suit votre audace. On vous paie pour votre présence, à condition de l’annoncer.|Donnez votre prix avant qu’on vous le demande.
+argent>2|Les comptes sont sur la table. C’est le mois où l’on voit ce qui entre, ce qui sort et ce qui fuit.|Notez chaque dépense pendant sept jours, puis supprimez la plus inutile.
+argent>3|Un message peut rapporter. Les petites ventes, les relances et les contacts proches valent mieux qu’un grand projet.|Relancez trois personnes qui vous doivent une réponse ou une somme.
+argent>4|La maison coûte : loyer, travaux, aide à la famille. Vous donnez vite, et vous comptez après.|Fixez d’avance le montant que vous pouvez donner aux vôtres ce mois-ci.
+argent>5|Le plaisir vide la poche, mais votre créativité peut la remplir. Les deux tentations arrivent ensemble.|Fixez une enveloppe pour les sorties, et proposez une création à la vente.
+argent>6|L’argent vient du travail bien fait. Un service rendu proprement amène le client suivant.|Améliorez un détail de votre service, puis dites-le à vos clients.
+argent>7|Un accord touche vos revenus : conjoint, associé ou client. Le flou coûte plus cher que la discussion.|Écrivez qui paie quoi, et faites-le relire à l’autre.
+argent>8|Dettes, prêts et héritages demandent la vérité. Un compte réglé vous rend plus de force qu’un gain.|Appelez une personne à qui vous devez, et proposez une date.
+argent>9|Une compétence nouvelle vaut un placement. L’occasion peut venir de loin ou d’un enseignement.|Calculez ce que rapporterait la formation que vous repoussez.
+argent>10|Votre réputation fixe votre prix. Un supérieur ou un gros client peut décider maintenant.|Demandez une augmentation, ou présentez un tarif revu.
+argent>11|L’argent circule par le réseau. Une cotisation, une vente groupée ou une recommandation peut compter.|Dites à cinq contacts ce que vous vendez, en une phrase.
+argent>12|Des sommes s’en vont sans bruit : abonnements, prêts oubliés, achats de consolation.|Coupez un prélèvement que vous n’utilisez plus.
+relations>1|Vous prenez plus de place dans le lien. L’autre le reçoit comme un élan ou comme une pression.|Dites ce que vous voulez, puis demandez ce que l’autre veut.
+relations>2|On parle de ce que chacun donne : temps, argent, gestes. Le déséquilibre devient visible.|Nommez une chose que l’autre fait pour vous et que vous n’avez jamais remerciée.
+relations>3|Tout passe par la conversation. Un message mal lu peut gâcher trois jours.|Réglez les sujets sensibles de vive voix, jamais par écrit.
+relations>4|La famille entre dans le couple ou l’amitié. Chacun défend sa façon de vivre à la maison.|Choisissez ensemble une règle de maison, une seule.
+relations>5|Le désir et le jeu reviennent. Une rencontre légère peut compter, un vieux couple peut se retrouver.|Organisez une sortie comme au premier mois.
+relations>6|La fatigue du quotidien abîme le lien plus que les grands conflits.|Prenez à l’autre une corvée pendant une semaine, sans l’annoncer.
+relations>7|C’est le mois du face-à-face. Un lien s’engage, se clarifie ou se termine.|Posez la question que vous évitez, à une heure choisie ensemble.
+relations>8|Jalousie, secrets et désir profond remontent. Ce que vous taisez se sent déjà.|Avouez une peur au lieu de lancer un reproche.
+relations>9|Vous avez besoin d’air et d’horizon. Une personne d’un autre milieu ou d’un autre pays peut vous toucher.|Partez une journée ensemble dans un lieu que personne ne connaît.
+relations>10|Le travail prend la place du lien. L’autre se sent en second.|Bloquez une soirée sans travail et tenez-la quoi qu’il arrive.
+relations>11|L’amitié nourrit l’amour, et le contraire aussi. Un ami peut vous présenter quelqu’un.|Invitez ensemble deux personnes de cercles différents.
+relations>12|Une histoire ancienne revient dans vos pensées. Elle demande à être rangée, pas forcément relancée.|Écrivez une lettre que vous n’enverrez pas.
+profession>1|On remarque votre initiative. C’est le bon mois pour prendre la tête d’un sujet.|Proposez-vous pour une tâche visible, avec une date de fin.
+profession>2|Vous comparez votre effort et votre paie. La question devient sérieuse.|Listez trois résultats chiffrés avant toute négociation.
+profession>3|Réunions, appels et écrits font avancer votre place. On retient celui qui résume bien.|Envoyez un compte rendu d’une page après chaque échange important.
+profession>4|La vie de famille pèse sur le métier. Travailler depuis chez soi ou changer d’horaires peut se discuter.|Fixez une heure où le travail s’arrête, et dites-la à votre équipe.
+profession>5|Votre idée originale trouve son public. Le travail se rapproche du plaisir.|Présentez un essai, même imparfait, à la personne qui décide.
+profession>6|C’est le mois des tâches en retard. Ce qui est propre maintenant vous protège plus tard.|Terminez trois dossiers avant d’en ouvrir un nouveau.
+profession>7|Un partenaire, un client ou un rival vous oblige à préciser votre rôle.|Mettez un accord par écrit avant de commencer.
+profession>8|Un rapport de pouvoir se montre. Quelqu’un sait une chose que vous devriez savoir.|Posez une question directe à la bonne personne, en privé.
+profession>9|Un diplôme, un voyage ou un mentor élargit votre métier.|Écrivez à quelqu’un qui occupe la place que vous visez.
+profession>10|C’est votre sommet du mois : on vous évalue, on vous nomme ou on vous corrige.|Demandez un rendez-vous à votre supérieur ou à votre meilleur client.
+profession>11|Le poste suivant vient souvent d’un ancien collègue.|Reprenez contact avec deux personnes de votre passé professionnel.
+profession>12|Votre travail se fait en coulisses. On ne vous voit pas encore, et c’est utile.|Préparez en silence le projet que vous montrerez le mois prochain.
+sante>1|Votre énergie remonte. Le corps suit volontiers un nouveau rythme.|Commencez une activité physique de vingt minutes, trois fois par semaine.
+sante>2|Vous compensez par la nourriture ou les achats. Le corps réclame surtout de la régularité.|Mangez à heure fixe pendant sept jours.
+sante>3|La tête tourne trop vite, et le sommeil en souffre.|Posez le téléphone hors de la chambre, chaque soir.
+sante>4|Les émotions de famille se logent dans le ventre et le dos.|Marchez dix minutes après chaque discussion difficile.
+sante>5|Le plaisir vous soigne, l’excès vous fatigue. Les deux se ressemblent au départ.|Choisissez un sport qui vous amuse, et abandonnez celui qui vous ennuie.
+sante>6|C’est le mois du corps. Une petite gêne ignorée depuis longtemps demande un avis.|Prenez le rendez-vous de contrôle que vous repoussez.
+sante>7|Vous prenez la fatigue des autres. Leur humeur devient la vôtre.|Trouvez un partenaire de marche ou de sport.
+sante>8|Vous touchez une vieille habitude. Vous avez la force de l’arrêter, à condition de ne pas rester seul.|Dites à une personne sûre ce que vous voulez arrêter.
+sante>9|L’air, la nature et le mouvement vous réparent. Rester enfermé vous pèse.|Passez une demi-journée dehors chaque semaine.
+sante>10|Vous oubliez votre corps pour vos résultats. Il vous le rappelle par la tension.|Placez une vraie pause au milieu de la journée, dans l’agenda.
+sante>11|Le groupe vous entraîne, vers le sport ou vers les nuits courtes.|Rejoignez un groupe qui bouge, et quittez les soirées avant minuit.
+sante>12|La fatigue ancienne sort enfin. Dormir plus est ici un travail utile.|Couchez-vous une heure plus tôt pendant dix jours.
+energie>1|Votre flamme est haute. Ce que vous lancez avec envie trouve de la force.|Commencez aujourd’hui ce qui vous excite depuis des mois.
+energie>2|Vous avez besoin de beau et de bon. Un bel objet ou un bon repas vous recharge plus qu’une sortie bruyante.|Offrez-vous un plaisir simple par semaine, sans dette.
+energie>3|La curiosité vous réveille : une lecture, un trajet nouveau, une conversation.|Apprenez une chose inutile et amusante.
+energie>4|Votre énergie se refait à la maison. Un coin à vous change tout.|Aménagez un endroit où personne ne vous dérange.
+energie>5|C’est votre mois de joie. Création, amour et enfants vous rendent votre lumière.|Réservez deux heures par semaine à ce que vous aimiez à dix ans.
+energie>6|Les petites tâches mangent votre feu. L’envie s’éteint sous la liste.|Faites d’abord une chose que vous aimez, puis les corvées.
+energie>7|L’autre vous allume ou vous éteint. Vous le sentez dans l’heure qui suit la rencontre.|Notez après chaque visite si vous avez plus ou moins d’élan.
+energie>8|Une passion devient intense. Elle peut créer beaucoup, ou tout brûler.|Mettez cette intensité dans une œuvre plutôt que dans une dispute.
+energie>9|Un but lointain vous redonne du souffle. Vous avez besoin de croire à quelque chose.|Affichez l’image du lieu ou du projet qui vous fait rêver.
+energie>10|Votre énergie part dans la réussite. La joie passe après, puis disparaît.|Fêtez un résultat avant de passer au suivant.
+energie>11|Vous vous rechargez en groupe, autour d’un projet commun.|Proposez une activité à vos amis au lieu d’attendre l’invitation.
+energie>12|La flamme baisse pour se refaire. Musique, prière et silence la nourrissent.|Écoutez une musique entière sans rien faire d’autre.
+`, 2);
+// Domaine > lettre du Nom (0 Yod, 1 Hé, 2 Vav, 3 Hé final) : la lecture croisée du domaine et du temps | le geste.
+export const CROISE_TEMPS = table(`
+identite>0|Vous choisissez qui vous devenez. Une seule facette de vous mérite d’être lancée, les autres attendront.|Écrivez une phrase qui commence par « Cette année, je suis celui ou celle qui… ».
+identite>1|Votre nouvelle image est fragile. Elle a besoin de témoins bienveillants, pas de juges.|Racontez votre choix à deux personnes qui vous soutiennent.
+identite>2|Il est temps de paraître. Ce que vous avez changé en secret doit se voir.|Montrez-vous dans un lieu ou un groupe où l’on ne vous attend pas.
+identite>3|Vous récoltez une réputation. Ce que l’on dit de vous maintenant vient de vos actes de l’année.|Demandez à trois personnes un mot qui vous décrit, et comparez avec le vôtre.
+argent>0|Une source de revenus se décide ici. Mieux vaut une petite idée précise qu’un grand rêve flou.|Choisissez une somme à atteindre et la date.
+argent>1|La source a besoin de soin : clients rappelés, épargne régulière, dépenses surveillées.|Mettez de côté la même somme chaque semaine, même petite.
+argent>2|Vous vendez, vous négociez, vous annoncez vos prix. L’argent vient quand l’offre est visible.|Parlez de votre offre à une personne nouvelle chaque semaine.
+argent>3|Vous comptez ce qui est resté. Le vrai gain est ce que vous possédez encore.|Faites le total, puis placez une part avant de dépenser le reste.
+relations>0|Un lien commence, ou recommence. L’élan est là, il lui manque une parole claire.|Dites à une personne ce que vous espérez de votre relation.
+relations>1|Le lien se nourrit de petites présences. Un repas partagé compte plus qu’une grande promesse.|Fixez un moment régulier avec cette personne.
+relations>2|Le lien se montre : présentation à la famille, projet commun, engagement dit devant d’autres.|Faites ensemble une chose que vos proches verront.
+relations>3|Vous voyez quels liens ont porté du fruit. Certains se gardent, d’autres se remercient.|Remerciez une personne avec un exemple précis.
+profession>0|Une direction se choisit. Dire oui à un projet oblige à en refuser deux.|Notez le poste, le client ou le métier visé, en une ligne.
+profession>1|Vous apprenez, vous vous entourez, vous consolidez. Personne ne voit encore l’effort.|Travaillez une compétence précise trente minutes, trois fois par semaine.
+profession>2|Vos résultats sortent de l’ombre. C’est le temps des présentations et des candidatures.|Montrez un résultat chiffré à une personne qui décide.
+profession>3|On reconnaît le travail tenu, ou l’on voit ce qui manque. Les bilans servent de tremplin.|Rassemblez vos preuves de l’année dans un seul document.
+sante>0|Une bonne habitude se plante ici. Elle doit être si petite que vous ne pouvez pas la refuser.|Choisissez un geste de cinq minutes et faites-le dès demain.
+sante>1|Le corps apprend par la répétition. Le sommeil et l’eau font la moitié du travail.|Cochez chaque jour tenu sur un calendrier visible.
+sante>2|L’effet se voit, et d’autres le remarquent. Le groupe vous aide à tenir.|Bougez une fois par semaine avec quelqu’un.
+sante>3|Le corps rend son bilan. Il montre ce qui l’a servi et ce qui l’a usé.|Gardez une habitude, arrêtez-en une.
+energie>0|Une envie revient, parfois ancienne. Elle ne demande pas d’être utile.|Donnez-lui une heure cette semaine.
+energie>1|La joie grandit au calme, avec de la régularité et peu de témoins.|Protégez ce moment dans votre agenda comme un rendez-vous.
+energie>2|Votre plaisir se partage : jouer, chanter, créer ou danser devant d’autres.|Invitez quelqu’un à voir ou à faire avec vous.
+energie>3|Vous savez maintenant ce qui vous recharge vraiment, et ce qui vous vidait sous un air de fête.|Gardez une activité pour l’année suivante et lâchez la plus fatigante.
+`, 2);
+// Domaine > sphère : ce que cette sphère apporte au domaine.
+export const CROISE_ARBRE = table(`
+identite>Keter|Le sens passe avant l’image. Demandez-vous pour quoi vous voulez être connu.
+identite>Chokmah|Votre première intuition sur vous est souvent la bonne. Notez-la avant de la discuter.
+identite>Binah|Une identité se construit avec des limites. Ce que vous refusez vous dessine autant que ce que vous acceptez.
+identite>Chesed|Votre générosité vous fait connaître. On se souvient de la main que vous avez tendue.
+identite>Geburah|Votre force se voit quand vous dites non sans colère.
+identite>Tiferet|Le centre de vous-même. Ici, ce que vous montrez et ce que vous êtes se rejoignent.
+identite>Netzach|Votre charme naît de vos goûts. Ce que vous aimez sincèrement vous rend reconnaissable.
+identite>Hod|Vos mots vous présentent avant vous. Une phrase juste vaut un beau costume.
+identite>Yesod|Votre image prend racine dans l’enfance et les souvenirs. Triez ce qui vous appartient vraiment.
+identite>Malkuth|Votre identité se prouve par le corps : la voix, la tenue, les actes répétés.
+argent>Keter|À quoi sert l’argent dans votre vie ? La réponse règle la moitié de vos choix.
+argent>Chokmah|Une idée soudaine peut rapporter. Testez-la petit avant d’y mettre beaucoup.
+argent>Binah|Le budget, l’épargne, le contrat écrit. L’argent reste chez ceux qui lui donnent un cadre.
+argent>Chesed|L’abondance circule par la confiance. Donnez, mais avec un montant fixé d’avance.
+argent>Geburah|Couper une dépense demande du courage. C’est ici que les dettes se règlent.
+argent>Tiferet|Vos revenus grandissent quand votre travail vous ressemble.
+argent>Netzach|Le plaisir attire l’argent, et le dépense aussi vite. La beauté peut devenir un métier.
+argent>Hod|Le commerce, le calcul, le message bien écrit. Une bonne explication vend mieux qu’un rabais.
+argent>Yesod|Vous achetez selon l’humeur et la mémoire du manque. Dormez avant de payer.
+argent>Malkuth|Le compte en banque, la caisse, la maison. Ici, seuls les chiffres réels parlent.
+relations>Keter|Un lien tient quand deux personnes regardent plus haut qu’elles-mêmes.
+relations>Chokmah|Le coup de foudre et l’évidence naissent ici. L’élan ouvre, il ne suffit pas.
+relations>Binah|La durée, la patience, l’engagement. Un lien solide accepte le temps et les silences.
+relations>Chesed|La tendresse et le pardon. Votre bonté répare, à condition de ne pas s’épuiser.
+relations>Geburah|Les limites protègent l’amour. Une règle claire évite dix disputes.
+relations>Tiferet|L’équilibre entre donner et recevoir. Ici, chacun reste entier dans le lien.
+relations>Netzach|Le désir, l’art de plaire, la douceur des gestes. Le lien se nourrit de beauté.
+relations>Hod|La parole échangée. Beaucoup de conflits sont des phrases mal comprises.
+relations>Yesod|L’intimité et les blessures anciennes. L’autre réveille ici des peurs qui datent d’avant lui.
+relations>Malkuth|Le quotidien partagé : repas, clés, factures. L’amour y devient réel.
+profession>Keter|La vocation. Demandez-vous qui profite de votre travail quand il est bien fait.
+profession>Chokmah|L’idée neuve qui change votre façon de travailler arrive d’un seul coup.
+profession>Binah|L’expérience et la méthode. On vous confie plus quand vous tenez les délais.
+profession>Chesed|Le soutien d’un supérieur, l’occasion offerte. Acceptez l’aide et rendez-la.
+profession>Geburah|La décision difficile et la concurrence. Votre fermeté y gagne le respect.
+profession>Tiferet|La reconnaissance. Votre nom et votre œuvre se tiennent au même endroit.
+profession>Netzach|Le goût du beau travail et l’art de rassembler. Une équipe heureuse va plus loin.
+profession>Hod|Le savoir-faire, l’écrit, la technique. Votre précision est votre carte de visite.
+profession>Yesod|L’ambiance et la confiance invisible. On vous choisit aussi parce qu’on se sent bien avec vous.
+profession>Malkuth|Le résultat livré. Un travail terminé parle mieux que dix projets.
+sante>Keter|Le corps va mieux quand la vie a une direction. Le vide de sens fatigue.
+sante>Chokmah|Votre corps vous prévient par éclairs. Écoutez le premier signal, pas le dixième.
+sante>Binah|Le rythme, les os, le repos. La régularité soigne ce que l’effort ne répare pas.
+sante>Chesed|La mesure dans l’abondance. Ce qui fait du bien en petite quantité pèse en grande.
+sante>Geburah|L’effort, la chaleur, l’inflammation. Bougez pour évacuer la colère.
+sante>Tiferet|Le cœur et la vitalité. La lumière du matin vous aide plus que le café.
+sante>Netzach|Le plaisir du corps. Choisissez un mouvement que vous avez envie de refaire.
+sante>Hod|Les nerfs et la pensée qui tourne. Le silence est ici un vrai soin.
+sante>Yesod|Le sommeil, l’eau, les émotions. Une mauvaise nuit colore toute la journée.
+sante>Malkuth|Les gestes simples : manger, marcher, dormir. La santé commence par eux.
+energie>Keter|La source la plus haute : prière, silence, gratitude. Quelques minutes suffisent à la rouvrir.
+energie>Chokmah|L’étincelle. Une idée vous réveille à minuit, gardez un carnet près du lit.
+energie>Binah|L’énergie se garde en fermant des portes. Un engagement de moins rend de la force.
+energie>Chesed|Donner vous recharge, tant que vous donnez par joie et non par devoir.
+energie>Geburah|Le feu du combat. Il vous porte loin, puis il réclame du repos.
+energie>Tiferet|Votre soleil. Ce qui vous met au centre de vous-même vous rend de la lumière.
+energie>Netzach|L’amour, l’art et la nature. Votre joie se nourrit de ce qui est beau.
+energie>Hod|La curiosité. Apprendre vous réveille, trop d’informations vous éteint.
+energie>Yesod|Les rêves, l’imagination, la mémoire. Une chanson ancienne peut vous relever.
+energie>Malkuth|La terre sous vos pieds. Cuisiner, planter ou ranger vous rend présent.
+`, 1);
+// Le fil conducteur : les questions de chaque domaine. Quels mois ? | plus | moins | De quelles sphères ? | Comment gérer ?
+export const QUESTIONS = table(`
+identite|Quels mois pourrai-je m’affirmer ?|Je m’affirme le plus|On me met à l’épreuve|De quelles sphères viendra ma force ?|Comment devenir davantage moi-même ?
+argent|Quels mois l’argent viendra-t-il le plus ?|L’argent vient le plus|L’argent se tend|De quelles sphères viendra mon argent ?|Comment gérer mon argent ?
+relations|Quels mois mes liens seront-ils les plus doux ?|Les liens sont les plus doux|Les liens demandent un effort|Quelles sphères nourriront mes liens ?|Comment prendre soin de mes liens ?
+profession|Quels mois vais-je avancer dans mon travail ?|J’avance le plus|Je dois tenir bon|Quelles sphères porteront mon travail ?|Comment conduire mon travail ?
+sante|Quels mois serai-je le plus en forme ?|La meilleure forme|La forme à ménager|De quelles sphères viendra ma vitalité ?|Comment prendre soin de ma santé ?
+energie|Quels mois aurai-je le plus d’énergie ?|Le plus d’énergie|Le moins d’énergie|De quelles sphères viendra mon énergie ?|Comment gérer mon énergie ?
+`, 5);

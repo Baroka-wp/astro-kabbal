@@ -140,19 +140,19 @@ i.porte{background:var(--moon)}i.effort{background:#B0579A}
 .note5{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}.note5 .puce{padding:4px 0}
 .lettres{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.lettres button{display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:10px;min-height:104px;padding:16px 4px 10px;border:0;border-radius:18px;background:none;color:var(--soft)}.lettres button:hover{background:#3A2348}.lettres .he{font-size:46px;color:#D59AC4}.lettres small{font-size:15px;font-weight:600}
 .lettres button[aria-pressed=true]{background:#4A2F5A;color:#fff}.lettres button[aria-pressed=true] .he{color:#fff}
-.lune-m{display:flex;gap:14px}.lune-m i{flex:none;width:22px;height:22px;border-radius:50%;background:var(--night);margin-top:3px}.lune-m i.pleine{background:var(--moon)}
-/* Mon année : un graphique à la fois, lectures en fenêtres */
-.annee{gap:14px}.annee h1{font-size:24px}#graphes{display:flex;flex-direction:column;gap:14px}.vue-an{display:flex;flex-direction:column;gap:12px}.vue-an[hidden]{display:none}.vue-an>p{font-size:16px}
+/* Mon année : tout part d'un domaine, lu dans une fenêtre */
+.annee{gap:14px}.annee h1{font-size:24px}#graphes{display:flex;flex-direction:column;gap:14px}.vue-an{display:flex;flex-direction:column;gap:12px}.vue-an>p{font-size:16px}
 .vue-an .nuitee{min-height:286px;padding:10px 14px;display:flex;flex-direction:column;justify-content:center}.arbre-an{width:100%;max-width:250px;margin:0 auto}
 .tuiles{display:grid;grid-template-columns:1fr 1fr;gap:10px}.tuile{display:flex;flex-direction:column;gap:6px;text-align:left;border:1px solid var(--line);border-radius:20px;background:#fff;padding:14px 16px;color:var(--ink)}.tuile:hover{background:var(--tint)}.tuile span{font-size:15px;line-height:1.35;color:var(--mute)}.tuile .barre{margin-top:auto}
 html:has(dialog[open]){overflow:hidden}
-.modale.lecture{width:min(520px,calc(100vw - 32px));height:min(660px,calc(100dvh - 48px));padding:20px 22px 14px;overflow:hidden}.lecture[open]{gap:14px;animation:monte .2s ease-out}@keyframes monte{from{opacity:0;translate:0 24px}}
+.modale.lecture{width:min(520px,calc(100vw - 32px));height:min(760px,calc(100dvh - 48px));padding:20px 22px 0;overflow:hidden}.lecture[open]{gap:14px;animation:monte .2s ease-out}@keyframes monte{from{opacity:0;translate:0 24px}}
 .lecture header{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}.lecture h2{font-size:23px}.lecture h3{font-size:20px}.fermer{flex:none;width:44px;height:44px;display:flex;align-items:center;justify-content:center;border:0;border-radius:14px;background:var(--tint);color:var(--ink)}.fermer:hover{background:var(--line)}
-.lecture .onglets{flex:none;gap:2px;padding:4px}.lecture .onglets button{padding:4px 2px;font-size:16px}
-.lecture .corps{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:12px;padding:2px}.lecture .corps>*{flex:none}.lecture details>summary{padding:10px 0}.lecture details .petit{font-weight:400}.court{padding:16px 18px;gap:6px}
-.lecture footer{flex:none;display:flex;justify-content:space-between;border-top:1px solid var(--line);padding-top:8px}.lecture footer button{border:0;background:none;color:var(--plum);font-weight:700;min-height:44px;padding:0 4px;border-radius:10px}
-@media (max-width:560px){.modale.lecture{width:100%;height:min(720px,calc(100dvh - 32px));padding-bottom:calc(10px + env(safe-area-inset-bottom))}}
+.lecture .corps{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:14px;padding:2px 2px calc(32px + env(safe-area-inset-bottom));outline:0}.lecture .corps>*{flex:none}.lecture .corps>h3:not(:first-child){margin-top:18px;padding-top:22px;border-top:1px solid var(--line)}
+.lecture h4{margin:0;font-size:18px}.lecture .etat{flex:none}.croise{display:flex;flex-direction:column;gap:12px;background:var(--tint);border-radius:22px;padding:18px}.croise p{color:var(--ink)}.croise .geste{border-top:1px solid #dccfe2;padding-top:12px}.mini12 button[aria-pressed=true]{background:var(--rose)}.mini12 button[aria-pressed=true] small{color:var(--ink);font-weight:700}
+@media (max-width:560px){.modale.lecture{width:100%;height:calc(100dvh - 32px);padding-bottom:0}}
 @media (min-width:900px){.annee h1{font-size:36px}.annee .tuiles{grid-template-columns:1fr}.annee .tuile{padding:22px}.annee>.bt{max-width:420px}}
 @media (prefers-reduced-motion:reduce){.lecture[open]{animation:none}}
 #avis{top:auto;right:auto;margin:0;border:0}
-.lecture .pas{display:flex;gap:14px;align-items:center}.lecture .pas input{width:24px;height:24px;flex:none;accent-color:var(--plum)}.lecture .pas small{display:block}.lecture details>div{padding-bottom:12px}
+.lettres.claires button{min-height:92px;color:var(--body);background:#fff;border:2px solid var(--line)}.lettres.claires .he{color:var(--plum);font-size:40px}.lettres.claires button:hover{background:var(--tint)}.lettres.claires button[aria-pressed=true]{background:var(--rose);border-color:var(--rose);color:var(--ink)}.lettres.claires button[aria-pressed=true] .he{color:var(--night)}
+.lieux{display:flex;flex-direction:column;gap:8px}.lieux button{display:flex;align-items:baseline;text-align:left;border:2px solid var(--line);border-radius:16px;background:#fff;padding:10px 14px;min-height:46px}.lieux button[aria-pressed=true]{border-color:var(--plum)}.lieux small{display:block}.lieux .point{flex:none}
+.nb{white-space:nowrap}

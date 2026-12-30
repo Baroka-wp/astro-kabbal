@@ -2,7 +2,7 @@
 import { SIGNES, SPHERES, SPHERE_DU_SIGNE, MAITRE, longitude, sphereDe, maisonDe, norm, ecart, lunaisons } from './ciel.js';
 import { anniversaire, plusJours, art, liste, occupants, colonnes, angeDuDegre } from './lecture.js';
 import { DOMAINES, CARTES, TEMPS, MOIS_SPHERE, MOIS_MAISON } from './textes-annee.js';
-import { TERRAIN, SCENES, TOUCHE, MAISONS_ANNEE, MOIS_VIE, POSTURE, LUNES, ELEMENTS, LETTRES, PLAN, COTE } from './textes-annee2.js';
+import { TERRAIN, SCENES, TOUCHE, MAISONS_ANNEE, MOIS_VIE, POSTURE, LUNES, ELEMENTS, LETTRES, PLAN, COTE, CROISE, CROISE_TEMPS, CROISE_ARBRE, QUESTIONS } from './textes-annee2.js';
 import { POINTS } from './textes.js';
 import { SPHERE } from './textes-arbre.js';
 const LENTES = ['Jupiter', 'Saturne', 'Uranus', 'Neptune', 'Pluton'];
@@ -46,12 +46,14 @@ function exacts(jours, p, lon) {
 }
 // Le mouvement d'un domaine, mois par mois. Une influence vous porte (Jupiter, Soleil, trigone, sextile) ou demande un effort (les autres).
 // Uranus, Neptune et Pluton restent des années dans une maison : leur présence compte peu, leurs aspects à moins de trois degrés comptent pleinement. La seconde maison d'un domaine compte pour moitié.
-function mouvement(t, jours, cfg, points) {
+function mouvement(t, jours, cfg, points, sources) {
+  // Chaque influence est aussi rangée par sphère et par planète : on sait d'où elle vient, et quel mois.
+  const ajoute = (c, k, j, p, v) => { c[k] += v; const l = ((sources[k][`${sphereDe(j[p])}>${p}`]) ||= Array(12).fill(0)); l[Number(j.date.slice(5, 7)) - 1] += v; };
   const m = Array.from({ length: 12 }, () => ({ porte: 0, effort: 0, n: 0 })), natal = [...points].map((n) => t.planetes.find((x) => x.nom === n).lon);
   for (const j of jours) {
     const c = m[Number(j.date.slice(5, 7)) - 1]; c.n++;
-    for (const p of [...LENTES, 'Mars', 'Soleil']) { const h = cfg.m.indexOf(maisonDe(j[p], t.pointes)); if (h >= 0) c[p === 'Jupiter' || p === 'Soleil' ? 'porte' : 'effort'] += ({ Jupiter: 2.4, Saturne: 1.6, Mars: 1.3, Soleil: 1.3 }[p] || 0.6) / (h + 1); }
-    for (const p of LENTES) for (const lon of natal) for (const [a, nom] of ANGLES) { const o = Math.abs(Math.abs(ecart(j[p], lon)) - a); if (o < 3) c[porteuse(p, nom) ? 'porte' : 'effort'] += VERBES[nom][1] * (1 - o / 3); }
+    for (const p of [...LENTES, 'Mars', 'Soleil']) { const h = cfg.m.indexOf(maisonDe(j[p], t.pointes)); if (h >= 0) ajoute(c, p === 'Jupiter' || p === 'Soleil' ? 'porte' : 'effort', j, p, ({ Jupiter: 2.4, Saturne: 1.6, Mars: 1.3, Soleil: 1.3 }[p] || 0.6) / (h + 1)); }
+    for (const p of LENTES) for (const lon of natal) for (const [a, nom] of ANGLES) { const o = Math.abs(Math.abs(ecart(j[p], lon)) - a); if (o < 3) ajoute(c, porteuse(p, nom) ? 'porte' : 'effort', j, p, VERBES[nom][1] * (1 - o / 3)); }
   }
   return m.map(({ porte, effort, n }) => ({ porte: Math.round((porte / n) * 100) / 100, effort: Math.round((effort / n) * 100) / 100 }));
 }
@@ -84,7 +86,8 @@ export function domaine(t, annee, id) {
   if (x) moments.push({ date: x.debut, quand: `Du ${jm(x.debut)} au ${jm(x.fin)}`, texte: `Le Soleil éclaire ${MOIS_MAISON[x.maison - 1]} : le bon moment pour agir.`, f: 1 });
   const choix = moments.sort((a, b) => b.f - a.f).filter((m) => !vus.has(m.texte) && vus.add(m.texte)).slice(0, 4).sort((a, b) => a.date.localeCompare(b.date)).map(({ quand, texte }) => ({ quand, texte }));
   const signifiant = [...points][0];
-  return { id, poids, mois: mouvement(t, jours, cfg, large), evenements, moments: choix, signifiant, sphere: t.planetes.find((x) => x.nom === signifiant).sphere };
+  const sources = { porte: {}, effort: {} };
+  return { id, poids, mois: mouvement(t, jours, cfg, large, sources), sources, evenements, moments: choix, signifiant, sphere: t.planetes.find((x) => x.nom === signifiant).sphere };
 }
 const MOIS = Array.from({ length: 12 }, (_, i) => new Intl.DateTimeFormat('fr-FR', { month: 'long', timeZone: 'UTC' }).format(new Date(Date.UTC(2027, i, 15))));
 const enMois = (i) => (/^[ao]/.test(MOIS[i]) ? `d’${MOIS[i]}` : `de ${MOIS[i]}`);
@@ -94,10 +97,23 @@ function terrain(t, id, signifiant) {
   const h = CFG[id].m[0], lon = t.pointes[h], sphere = sphereDe(lon), la = t.sansHeure ? [] : t.planetes.filter((p) => maisonDe(p.lon, t.pointes) === h), g = angeDuDegre(t.planetes.find((x) => x.nom === signifiant).lon);
   return { signe: SIGNES[Math.floor(norm(lon) / 30)], sphere, force: TERRAIN[`${id}>${sphere}`][0], piege: TERRAIN[`${id}>${sphere}`][1], planetes: la.map((p) => ({ nom: p.nom, sens: POINTS[p.nom][2] })), ange: { nom: g.nom, he: g.he, theme: g.theme, don: g.don, question: g.question, planete: signifiant } };
 }
+const aide = (x) => x.porte - x.effort / 2;
+// Le mois le plus exigeant et le mois le plus porteur : les mêmes dans les réponses et dans le plan.
+const extremes = (mois) => { const dur = mois.reduce((m, x, i) => (x.effort > mois[m].effort ? i : m), 0); let bon = -1; mois.forEach((x, i) => { if (i !== dur && (bon < 0 || aide(x) > aide(mois[bon]))) bon = i; }); return [dur, bon]; };
+// Les réponses du domaine : ses mois hauts et bas, et les sphères d'où viennent la force et l'effort, avec leurs mois.
+function reponses(mois, sources) {
+  const [dur, bon] = extremes(mois), max = mois[dur].effort, tri = (l) => l.sort((a, b) => a - b);
+  const bas = max < 0.15 ? [] : tri([dur, ...mois.map((x, i) => [i, x.effort]).filter(([i, e]) => i !== dur && i !== bon && e >= Math.max(0.3, max * 0.6)).sort((a, b) => b[1] - a[1]).slice(0, 2).map((x) => x[0])]);
+  const haut = tri([bon, ...mois.map((x, i) => [i, aide(x)]).filter(([i, v]) => i !== bon && !bas.includes(i) && v >= Math.max(0.3, aide(mois[bon]) * 0.5)).sort((a, b) => b[1] - a[1]).slice(0, 2).map((x) => x[0])]);
+  const cause = (k, i) => { const [c, v] = Object.entries(sources[k]).map(([c, l]) => [c, l[i]]).sort((a, b) => b[1] - a[1])[0] || ['', 0]; return v / 30 >= 0.1 ? { sphere: c.split('>')[0], planete: c.split('>')[1] } : null; };
+  const lieux = (k) => { const s = {}; for (const [c, l] of Object.entries(sources[k])) { const [id, p] = c.split('>'), x = (s[id] ||= { sphere: id, l: Array(12).fill(0), p: [] }); l.forEach((v, i) => { x.l[i] += v / 30; }); x.p.push([p, l.reduce((a, b) => a + b, 0)]); }
+    const tous = Object.values(s).map((x) => ({ ...x, total: x.l.reduce((a, b) => a + b, 0) })).filter((x) => x.total >= 0.3).sort((a, b) => b.total - a.total);
+    return tous.filter((x) => x.total >= tous[0].total * 0.3).slice(0, 3).map((x) => { const m = Math.max(...x.l), pt = Math.max(...x.p.map((y) => y[1])); return { sphere: x.sphere, planetes: x.p.filter((y) => y[1] >= pt * 0.3).sort((a, b) => b[1] - a[1]).map((y) => y[0]), mois: x.l.map((v, i) => [i, v]).filter(([, v]) => v >= m * 0.4).map((y) => y[0]) }; }); };
+  return { haut, bas, causes: mois.map((_, i) => ({ porte: cause('porte', i), effort: cause('effort', i) })), forces: lieux('porte'), freins: lieux('effort') };
+}
 // Quatre pas datés, calés sur le mois le plus porteur et le mois le plus exigeant du domaine.
 function planDe(id, mois, c) {
-  const dur = mois.reduce((m, x, i) => (x.effort > mois[m].effort ? i : m), 0), aide = (x) => x.porte - x.effort / 2;
-  let bon = -1; mois.forEach((x, i) => { if (i !== dur && (bon < 0 || aide(x) > aide(mois[bon]))) bon = i; });
+  const [dur, bon] = extremes(mois);
   const debut = Math.min(dur, bon), garde = { mois: dur, quand: `Au mois ${enMois(dur)}`, titre: 'Tenir', texte: mois[dur].effort < 0.15 ? 'Aucune forte pression cette année sur ce domaine. Profitez-en pour consolider.' : `C’est le mois où ce domaine vous demande le plus. À éviter : ${c.evite[0].toLowerCase()}${c.evite.slice(1)}` }, agir = { mois: bon, quand: `Au mois ${enMois(bon)}`, titre: 'Avancer', texte: `${mois[bon].porte > mois[bon].effort ? 'Le ciel vous porte ici.' : 'C’est votre fenêtre la plus légère.'} ${c.geste}` };
   return [{ mois: Math.max(0, debut - 1), quand: debut ? `Avant le mois ${enMois(debut)}` : 'Dès maintenant', titre: 'Préparer', texte: PLAN[id][0] }, ...[garde, agir].sort((a, b) => a.mois - b.mois), { mois: 11, quand: 'En décembre', titre: 'Mesurer', texte: PLAN[id][1] }];
 }
@@ -137,12 +153,25 @@ export function arbreAnnee(annee) {
 export function anneeDe(t, naissance, annee, complet) {
   const o = arbreAnnee(annee), natal = occupants(t), jours = ciel(annee);
   const ids = Object.keys(DOMAINES), brut = ids.map((id) => domaine(t, annee, id)), pris = {};
+  const soleil = Array.from({ length: 12 }, (_, i) => maisonDe(jours.filter((j) => Number(j.date.slice(5, 7)) === i + 1)[14].Soleil, t.pointes));
+  // Le domaine croisé avec chaque mois : la maison que le Soleil éclaire, les rencontres du mois et les lunes qui tombent dans ce domaine.
+  const vers = (e, garder) => ({ quand: liste(e.dates.filter(garder).map(jm)), titre: e.titre, texte: e.texte, ...(e.ici ? { ici: e.ici } : {}), porte: e.porte });
+  // Croisé avec les quatre temps. Un temps qui déborde sur l'année suivante n'est mesuré que sur ses mois de l'année lue.
+  const croiserTemps = (d) => quatreTemps(naissance, annee).map((x, i) => {
+    const [texte, geste] = CROISE_TEMPS[`${d.id}>${i}`], dedans = (j) => j >= x.debut && j <= x.fin, m = d.mois.filter((_, k) => dedans(`${annee}-${String(k + 1).padStart(2, '0')}-15`));
+    return { texte, geste, ...(m.length ? { ton: m.reduce((s, y) => ({ porte: s.porte + y.porte / m.length, effort: s.effort + y.effort / m.length }), { porte: 0, effort: 0 }) } : {}), rencontres: d.evenements.filter((e) => e.dates.some(dedans)).map((e) => vers(e, dedans)) };
+  });
+  const croiser = (d) => soleil.map((h, i) => {
+    const k = `${annee}-${String(i + 1).padStart(2, '0')}`, [texte, geste] = CROISE[`${d.id}>${h}`];
+    return { texte, geste, rencontres: d.evenements.filter((e) => e.dates.some((x) => x.startsWith(k))).map((e) => vers(e, (x) => x.startsWith(k))),
+      lunes: jours.lunes.filter((l) => l.date.startsWith(k) && CFG[d.id].m.includes(maisonDe(l.lon, t.pointes))).map((l) => `${l.pleine ? 'Pleine lune' : 'Nouvelle lune'} du ${jm(l.date)} dans ce domaine : ${LUNES[maisonDe(l.lon, t.pointes)][l.pleine ? 1 : 0]}.`) };
+  });
   const domaines = brut.map((d) => {
     const [p] = Object.entries(d.poids).map(([k, v]) => [k, v * (0.55 ** (pris[k] || 0))]).sort((a, b) => b[1] - a[1])[0];
     pris[p] = (pris[p] || 0) + 1;
     const [nom, sous] = DOMAINES[d.id], c = CARTES[p][d.id], lieu = jours.map((j) => sphereDe(j[p]))[Math.floor(jours.length / 2)];
     const base = { id: d.id, nom, sous, sphere: d.sphere, titre: c.titre, complet: !!complet };
-    return complet ? { ...base, planete: p, planeteSphere: lieu, texte: c.texte, geste: c.geste, evite: c.evite, moments: d.moments, mois: d.mois, evenements: d.evenements, terrain: terrain(t, d.id, d.signifiant), scenes: SCENES[`${p}>${d.id}`][0].split(';'), question: SCENES[`${p}>${d.id}`][1], plan: planDe(d.id, d.mois, c) } : { id: d.id, nom, sous, sphere: d.sphere };
+    return complet ? { ...base, planete: p, planeteSphere: lieu, texte: c.texte, geste: c.geste, evite: c.evite, moments: d.moments, mois: d.mois, evenements: d.evenements, questions: QUESTIONS[d.id], reponses: reponses(d.mois, d.sources), croise: croiser(d), croiseTemps: croiserTemps(d), croiseArbre: Object.fromEntries(SPHERES.map((s) => [s, CROISE_ARBRE[`${d.id}>${s}`][0]])), terrain: terrain(t, d.id, d.signifiant), scenes: SCENES[`${p}>${d.id}`][0].split(';'), question: SCENES[`${p}>${d.id}`][1], plan: planDe(d.id, d.mois, c) } : { id: d.id, nom, sous, sphere: d.sphere };
   });
   const reveil = SPHERES.filter((s) => o[s].length && !natal[s].length && MAITRE[s]), charge = SPHERES.filter((s) => o[s].length && natal[s].length > 1);
   const titre = reveil.length > 1 ? 'Des sphères au repos s’allument' : reveil.length ? `${reveil[0]} s’allume` : charge.length ? `${charge[0]} est au centre de l’année` : 'Votre arbre change de rythme';

@@ -1,4 +1,4 @@
-// Shem — serveur : comptes téléphone + code, arbre, proches, année, ange du jour, pawaPay, visio, pilotage, notifications.
+// Shem — serveur : comptes prénom + date de naissance + PIN, arbre, proches, année, ange du jour, pawaPay, visio, pilotage, notifications.
 import express from 'express';
 import webpush from 'web-push';
 import crypto from 'node:crypto';
@@ -7,6 +7,7 @@ import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { fileURLToPath } from 'node:url';
 import { theme } from './lib/ciel.js';
+import { dessiner, presenter } from './lib/carte.js';
 import { lecture, angeDuJour, plusJours, principale } from './lib/lecture.js';
 import { lien } from './lib/lien.js';
 import { LIENS } from './lib/textes-lien.js';
@@ -17,6 +18,7 @@ const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const PORT = Number(process.env.PORT || 3000);
 const DATA_DIR = process.env.DATA_DIR || '/data';
 const PUBLIC_URL = (process.env.PUBLIC_URL || 'https://astro.irotoribaroka.com').replace(/\/$/, '');
+const CARTE_API = (process.env.CARTE_API || 'https://astro-api.irotoribaroka.com').replace(/\/$/, '');
 const VILLES_API = process.env.VILLES_API || 'https://geocoding-api.open-meteo.com';
 const SESSION_DAYS = 180, DAY = 86400e3, JOURS_OFFERTS = 3;
 const now = () => Date.now();
@@ -35,10 +37,11 @@ fs.mkdirSync(DATA_DIR, { recursive: true });
 const db = new DatabaseSync(path.join(DATA_DIR, 'shem.db'));
 db.exec(`
 PRAGMA journal_mode = WAL;
-CREATE TABLE IF NOT EXISTS users (id INTEGER PRIMARY KEY AUTOINCREMENT, phone TEXT UNIQUE NOT NULL, pin_hash TEXT NOT NULL, name TEXT NOT NULL, birth TEXT NOT NULL, tz TEXT NOT NULL DEFAULT 'Africa/Porto-Novo',
+CREATE TABLE IF NOT EXISTS users (id INTEGER PRIMARY KEY AUTOINCREMENT, phone TEXT UNIQUE, cle TEXT, pin_hash TEXT NOT NULL, name TEXT NOT NULL, birth TEXT NOT NULL, tz TEXT NOT NULL DEFAULT 'Africa/Porto-Novo',
   notify INTEGER NOT NULL DEFAULT 1, morning_time TEXT NOT NULL DEFAULT '07:00', last_morning TEXT, plus_until INTEGER, disabled INTEGER NOT NULL DEFAULT 0, last_seen INTEGER, created_at INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS sessions (token TEXT PRIMARY KEY, user_id INTEGER NOT NULL, expires_at INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS visites (token TEXT PRIMARY KEY, birth TEXT NOT NULL, created_at INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS cartes (birth TEXT PRIMARY KEY, svg TEXT NOT NULL, created_at INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS attempts (k TEXT PRIMARY KEY, fails INTEGER NOT NULL, locked_until INTEGER NOT NULL DEFAULT 0, updated_at INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS settings (k TEXT PRIMARY KEY, v TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS people (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL, name TEXT NOT NULL, lien TEXT NOT NULL, birth TEXT NOT NULL, created_at INTEGER NOT NULL);
@@ -59,6 +62,18 @@ CREATE TABLE IF NOT EXISTS admin_log (id INTEGER PRIMARY KEY AUTOINCREMENT, acti
 `);
 const cacheQ = new Map();
 const q = (sql) => { if (!cacheQ.has(sql)) cacheQ.set(sql, db.prepare(sql)); return cacheQ.get(sql); };
+// Première version : le téléphone était obligatoire. Il devient facultatif ; on se connecte avec prénom, date et PIN.
+const cleDe = (name, date) => `${String(name).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^\p{L}\p{N}]/gu, '')}|${date}`;
+if (!db.prepare('PRAGMA table_info(users)').all().some((c) => c.name === 'cle')) {
+  db.prepare('VACUUM INTO ?').run(path.join(DATA_DIR, `avant-pin-${Date.now()}.db`));
+  const C = 'id, phone, pin_hash, name, birth, tz, notify, morning_time, last_morning, plus_until, disabled, last_seen, created_at';
+  db.exec(`BEGIN; CREATE TABLE users_n (id INTEGER PRIMARY KEY AUTOINCREMENT, phone TEXT UNIQUE, cle TEXT, pin_hash TEXT NOT NULL, name TEXT NOT NULL, birth TEXT NOT NULL, tz TEXT NOT NULL DEFAULT 'Africa/Porto-Novo',
+    notify INTEGER NOT NULL DEFAULT 1, morning_time TEXT NOT NULL DEFAULT '07:00', last_morning TEXT, plus_until INTEGER, disabled INTEGER NOT NULL DEFAULT 0, last_seen INTEGER, created_at INTEGER NOT NULL);
+    INSERT INTO users_n (${C}) SELECT ${C} FROM users; DROP TABLE users; ALTER TABLE users_n RENAME TO users; COMMIT;`);
+  for (const u of db.prepare('SELECT id, name, birth FROM users').all()) db.prepare('UPDATE users SET cle = ? WHERE id = ?').run(cleDe(u.name, JSON.parse(u.birth).date), u.id);
+}
+db.exec('CREATE INDEX IF NOT EXISTS users_cle ON users(cle)');
+if (!db.prepare('PRAGMA table_info(payments)').all().some((c) => c.name === 'devise')) db.exec("ALTER TABLE payments ADD COLUMN devise TEXT NOT NULL DEFAULT 'XOF'");
 const reglage = (k, def = null) => q('SELECT v FROM settings WHERE k = ?').get(k)?.v ?? def;
 const regler = (k, v) => q('INSERT OR REPLACE INTO settings (k, v) VALUES (?, ?)').run(k, v);
 if (!reglage('vapid')) regler('vapid', JSON.stringify(webpush.generateVAPIDKeys()));
@@ -70,7 +85,8 @@ class HttpError extends Error { constructor(status, message) { super(message); t
 const hashPin = (pin, salt = crypto.randomBytes(16).toString('hex')) => `${salt}:${crypto.scryptSync(pin, salt, 32).toString('hex')}`;
 const checkPin = (pin, stored) => { const [salt, hash] = stored.split(':'); return crypto.timingSafeEqual(Buffer.from(hash, 'hex'), crypto.scryptSync(pin, salt, 32)); };
 const sameSecret = (a, b) => crypto.timingSafeEqual(crypto.createHash('sha256').update(String(a)).digest(), crypto.createHash('sha256').update(String(b)).digest());
-function normPhone(p) { let s = String(p || '').replace(/[\s.\-()]/g, ''); if (s.startsWith('00')) s = `+${s.slice(2)}`; else if (/^01\d{8}$/.test(s)) s = `+229${s}`; return /^\+?\d{8,15}$/.test(s) ? (s.startsWith('+') ? s : `+${s}`) : null; }
+// Numéro international, avec l'indicatif du pays : +229…, +228…, +33…
+function normPhone(p) { const s = String(p || '').replace(/[\s.\-()]/g, '').replace(/^00/, '+'); return /^\+[1-9]\d{7,14}$/.test(s) ? s : null; }
 const validPin = (p) => /^\d{4}$/.test(String(p || ''));
 const validDate = (d) => /^\d{4}-\d{2}-\d{2}$/.test(String(d || '')) && !Number.isNaN(Date.parse(d)) && new Date(d).toISOString().slice(0, 10) === d;
 const validTime = (t) => /^([01]\d|2[0-3]):[0-5]\d$/.test(String(t || ''));
@@ -162,26 +178,40 @@ app.get('/api/arbre', visiteur, wrap((req, res) => {
   const m = moiDe(req), tout = achete(req.user, 'analyse');
   res.json({ name: m.name, membre: !!req.user, complete: tout, ...lecture(themeDe(m.birth), tout) });
 }));
+// La carte du ciel d'origine, gardée en base dès le premier dessin.
+app.get('/api/carte.svg', visiteur, wrap(async (req, res) => {
+  const p = req.query.proche ? req.user && q('SELECT name, birth FROM people WHERE id = ? AND user_id = ?').get(Number(req.query.proche), req.user.id) : moiDe(req);
+  if (!p) throw new HttpError(404, 'Proche introuvable.');
+  let c = q('SELECT svg FROM cartes WHERE birth = ?').get(p.birth)?.svg;
+  if (!c) {
+    guard(`carte:${ipDe(req)}`, 60, 15).fail();
+    try { c = await dessiner(CARTE_API, JSON.parse(p.birth)); } catch (e) { console.error('carte', e.message); throw new HttpError(502, 'La carte ne répond pas. Réessayez.'); }
+    q('INSERT OR REPLACE INTO cartes (birth, svg, created_at) VALUES (?, ?, ?)').run(p.birth, c, now());
+  }
+  res.set({ 'Cache-Control': 'private, no-cache', 'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; sandbox" }).type('image/svg+xml').send(presenter(c, p.name, req.query.vue === 'roue'));
+}));
 app.post('/api/etape', visiteur, wrap((req, res) => { if (['sphere', 'offre'].includes(req.body?.quoi)) marquer(req.body.quoi, req); res.json({ ok: true }); }));
 
+// Le compte s'ouvre avec la naissance déjà saisie et un PIN, rien d'autre.
 app.post('/api/inscription', wrap((req, res) => {
-  const p = normPhone(req.body?.phone), t = cookie(req, 'shem_visite'), v = t && q('SELECT * FROM visites WHERE token = ?').get(t);
+  const t = cookie(req, 'shem_visite'), v = t && q('SELECT * FROM visites WHERE token = ?').get(t);
   guard(`inscr:${ipDe(req)}`, 40, 60).fail();
-  if (!p) throw new HttpError(400, 'Ce numéro n’est pas valable.');
-  if (!validPin(req.body?.pin)) throw new HttpError(400, 'Le code doit contenir 4 chiffres.');
-  if (!v) throw new HttpError(410, 'Votre saisie a expiré. Recommencez votre arbre, cela prend une minute.');
-  if (q('SELECT 1 FROM users WHERE phone = ?').get(p)) throw new HttpError(409, 'Ce numéro a déjà un compte. Connectez-vous avec votre code.');
-  const { name, birth } = JSON.parse(v.birth), tz = validTz(req.body?.tz) ? req.body.tz : 'Africa/Porto-Novo';
-  const r = q('INSERT INTO users (phone, pin_hash, name, birth, tz, last_seen, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)').run(p, hashPin(String(req.body.pin)), name, birth, tz, now(), now());
+  if (!validPin(req.body?.pin)) throw new HttpError(400, 'Le PIN doit contenir 4 chiffres.');
+  if (!v) throw new HttpError(410, 'Votre saisie a expiré. Recommencez votre carte, cela prend une minute.');
+  const { name, birth } = JSON.parse(v.birth), tz = validTz(req.body?.tz) ? req.body.tz : 'Africa/Porto-Novo', cle = cleDe(name, JSON.parse(birth).date), pin = String(req.body.pin);
+  const memes = q('SELECT pin_hash FROM users WHERE cle = ?').all(cle);
+  // Avec la même identité, chaque essai compte : ce chemin ne doit pas servir à deviner un PIN.
+  if (memes.length) { guard(`inscr:${cle}`, 6, 24 * 60).fail(); if (memes.some((u) => checkPin(pin, u.pin_hash))) throw new HttpError(409, 'Choisissez un autre PIN, ou connectez-vous si vous avez déjà un espace.'); }
+  const r = q('INSERT INTO users (cle, pin_hash, name, birth, tz, last_seen, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)').run(cle, hashPin(pin), name, birth, tz, now(), now());
   q('DELETE FROM visites WHERE token = ?').run(t);
   ouvrirSession(req, res, Number(r.lastInsertRowid)); res.clearCookie('shem_visite', { path: '/' });
   res.status(201).json({ ok: true });
 }));
 app.post('/api/connexion', wrap((req, res) => {
-  const p = normPhone(req.body?.phone), ip = guard(`ip:${ipDe(req)}`, 30, 15);
-  if (!p || !validPin(req.body?.pin)) { ip.fail(); throw new HttpError(400, 'Numéro ou code non valable.'); }
-  const g = guard(`phone:${p}`, 5, 15), u = q('SELECT * FROM users WHERE phone = ?').get(p);
-  if (!u || !checkPin(String(req.body.pin), u.pin_hash)) { ip.fail(); const left = g.fail(); throw new HttpError(401, left > 0 ? `Numéro ou code incorrect. ${left} essai${left > 1 ? 's' : ''} restant${left > 1 ? 's' : ''}.` : 'Trop d’essais. Réessayez dans 15 minutes.'); }
+  const { name, date, pin } = req.body || {}, ip = guard(`ip:${ipDe(req)}`, 30, 15);
+  if (!String(name || '').trim() || !validDate(date) || !validPin(pin)) { ip.fail(); throw new HttpError(400, 'Remplissez votre prénom, votre date de naissance et votre PIN.'); }
+  const cle = cleDe(name, date), g = guard(`cle:${cle}`, 5, 15), u = q('SELECT * FROM users WHERE cle = ?').all(cle).find((x) => checkPin(String(pin), x.pin_hash));
+  if (!u) { ip.fail(); const left = g.fail(); throw new HttpError(401, left > 0 ? `Ces informations ne correspondent pas. ${left} essai${left > 1 ? 's' : ''} restant${left > 1 ? 's' : ''}.` : 'Trop d’essais. Réessayez dans 15 minutes.'); }
   if (u.disabled) throw new HttpError(403, 'Ce compte est désactivé. Écrivez-nous pour le rouvrir.');
   g.ok(); ouvrirSession(req, res, u.id); res.json({ ok: true });
 }));
@@ -199,16 +229,23 @@ app.get('/api/moi', wrap((req, res) => {
   const u = membre(req);
   if (!u || u.disabled) { const t = cookie(req, 'shem_visite'), v = t && q('SELECT birth FROM visites WHERE token = ?').get(t); return res.json({ membre: false, visite: v ? JSON.parse(v.birth).name : null, annee: anneeOfferte() }); }
   const b = JSON.parse(u.birth);
-  res.json({ membre: true, name: u.name, phone: `•• •• ${u.phone.slice(-4, -2)} ${u.phone.slice(-2)}`, naissance: b, tz: u.tz, notify: !!u.notify, matin: u.morning_time, push: q('SELECT COUNT(*) AS n FROM push_subs WHERE user_id = ?').get(u.id).n,
+  res.json({ membre: true, name: u.name, phone: u.phone ? `•• •• ${u.phone.slice(-4, -2)} ${u.phone.slice(-2)}` : null, naissance: b, tz: u.tz, notify: !!u.notify, matin: u.morning_time, push: q('SELECT COUNT(*) AS n FROM push_subs WHERE user_id = ?').get(u.id).n,
     analyse: achete(u, 'analyse'), anneeAchetee: achete(u, `annee:${anneeOfferte()}`), plus: estPlus(u), plusUntil: estPlus(u) ? u.plus_until : null, annee: anneeOfferte() });
 }));
-app.put('/api/moi/naissance', auth, wrap((req, res) => { const { name, birth } = lireNaissance(req.body); themeDe(birth); q('UPDATE users SET name = ?, birth = ? WHERE id = ?').run(name, birth, req.user.id); res.json({ ok: true }); }));
+app.put('/api/moi/naissance', auth, wrap((req, res) => { const { name, birth } = lireNaissance(req.body); themeDe(birth); q('UPDATE users SET name = ?, birth = ?, cle = ? WHERE id = ?').run(name, birth, cleDe(name, JSON.parse(birth).date), req.user.id); res.json({ ok: true }); }));
+// Facultatif : un numéro, de n'importe quel pays, pour retrouver son PIN.
+app.put('/api/moi/telephone', auth, wrap((req, res) => {
+  const p = normPhone(req.body?.phone); guard(`tel:${req.user.id}`, 10, 60).fail();
+  if (!p) throw new HttpError(400, 'Ce numéro n’est pas valable. Vérifiez le pays choisi.');
+  if (q('SELECT 1 FROM users WHERE phone = ? AND id <> ?').get(p, req.user.id)) throw new HttpError(409, 'Ce numéro est déjà lié à un autre espace.');
+  q('UPDATE users SET phone = ? WHERE id = ?').run(p, req.user.id); res.json({ ok: true });
+}));
 app.put('/api/moi/reglages', auth, wrap((req, res) => { const b = req.body || {}, u = req.user; q('UPDATE users SET notify = ?, morning_time = ?, tz = ? WHERE id = ?').run(b.notify ?? !!u.notify ? 1 : 0, validTime(b.matin) ? b.matin : u.morning_time, validTz(b.tz) ? b.tz : u.tz, u.id); res.json({ ok: true }); }));
 app.delete('/api/moi', auth, wrap((req, res) => {
-  const g = guard(`phone:${req.user.phone}`, 5, 15);
-  if (!checkPin(String(req.body?.pin || ''), req.user.pin_hash)) { g.fail(); throw new HttpError(401, 'Code incorrect.'); }
+  const g = guard(`suppr:${req.user.id}`, 5, 15);
+  if (!checkPin(String(req.body?.pin || ''), req.user.pin_hash)) { g.fail(); throw new HttpError(401, 'PIN incorrect.'); }
   for (const t of ['sessions', 'push_subs', 'people', 'jours', 'pratiques', 'pratique_jours', 'achats', 'visios']) q(`DELETE FROM ${t} WHERE user_id = ?`).run(req.user.id);
-  q('DELETE FROM users WHERE id = ?').run(req.user.id); res.clearCookie('shem_sid', { path: '/' }); res.json({ ok: true });
+  q('DELETE FROM cartes WHERE birth = ?').run(req.user.birth); q('DELETE FROM users WHERE id = ?').run(req.user.id); res.clearCookie('shem_sid', { path: '/' }); res.json({ ok: true });
 }));
 
 // ---------- Aujourd'hui : le message de l'ange, le bilan, les pratiques ----------
@@ -298,7 +335,7 @@ async function verifier(id) {
   let status = 'pending', raison = null;
   if (r.status === 'NOT_FOUND') status = now() - row.created_at > 20 * 60e3 ? 'failed' : 'pending';
   else if (d.status === 'FAILED') { status = 'failed'; raison = d.failureReason?.failureCode || null; }
-  else if (d.status === 'COMPLETED') { const meta = Array.isArray(d.metadata) ? Object.assign({}, ...d.metadata) : d.metadata || {}; status = d.currency === 'XOF' && Number(d.amount) >= row.amount && String(meta.userId) === String(row.user_id) ? 'success' : 'failed'; }
+  else if (d.status === 'COMPLETED') { const meta = Array.isArray(d.metadata) ? Object.assign({}, ...d.metadata) : d.metadata || {}; status = d.currency === row.devise && Number(d.amount) >= row.amount && String(meta.userId) === String(row.user_id) ? 'success' : 'failed'; }
   q('UPDATE payments SET status = ?, raison = ? WHERE id = ? AND applied = 0').run(status, raison, row.id);
   if (status === 'success') {
     db.exec('BEGIN IMMEDIATE');
@@ -318,9 +355,13 @@ app.get('/api/offres', visiteur, wrap((req, res) => {
   const a = anneeOfferte();
   res.json({ pret: paiementPret(), annee: a, codeValide: req.query.code ? Object.keys(OFFRES).some((k) => prix(k, req.query.code).montant < prix(k).montant) : null, offres: Object.fromEntries(Object.entries(OFFRES).map(([k, o]) => [k, { nom: k === 'annee' ? `Mon année ${a}` : o.nom, ...prix(k, req.query.code) }])), achetees: { analyse: achete(req.user, 'analyse'), annee: achete(req.user, `annee:${a}`), plus: !!req.user && estPlus(req.user) } });
 }));
+// Pays où pawaPay encaisse en franc CFA. XOF et XAF ont la même valeur : le prix affiché ne change pas.
+const PAYS = { BEN: 'XOF', CIV: 'XOF', SEN: 'XOF', CMR: 'XAF', COG: 'XAF', GAB: 'XAF' };
 app.post('/api/payer', auth, wrap(async (req, res) => {
   const u = req.user, cle = String(req.body?.offre || ''), o = Object.hasOwn(OFFRES, cle) ? OFFRES[cle] : null;
   if (!o) throw new HttpError(400, 'Choisissez une offre.');
+  const pays = String(req.body?.pays || 'BEN'), devise = Object.hasOwn(PAYS, pays) ? PAYS[pays] : null;
+  if (!devise) throw new HttpError(400, 'Choisissez le pays de votre numéro.');
   let quoi = cle;
   if (cle === 'annee') quoi = `annee:${anneeOfferte()}`;
   if (cle === 'proche') { const p = q('SELECT id FROM people WHERE id = ? AND user_id = ?').get(Number(req.body.proche), u.id); if (!p) throw new HttpError(404, 'Choisissez d’abord un proche.'); quoi = `proche:${p.id}`; }
@@ -328,9 +369,9 @@ app.post('/api/payer', auth, wrap(async (req, res) => {
   if (!paiementPret()) throw new HttpError(503, 'Le paiement arrive très bientôt.');
   guard(`payer:${u.id}`, 10, 60).fail();
   const pr = prix(cle, req.body?.code), id = crypto.randomUUID();
-  q('INSERT INTO payments (id, user_id, quoi, amount, promo_id, created_at) VALUES (?, ?, ?, ?, ?, ?)').run(id, u.id, quoi, pr.montant, pr.promo?.id || null, now());
+  q('INSERT INTO payments (id, user_id, quoi, amount, promo_id, devise, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)').run(id, u.id, quoi, pr.montant, pr.promo?.id || null, devise, now());
   const court = { analyse: 'Shem analyse', proche: 'Shem proche', annee: 'Shem annee', mois: 'Shem plus 1 mois', trimestre: 'Shem plus 3 mois' }[cle];
-  const d = await pawapay('/v2/paymentpage', { depositId: id, returnUrl: `${PUBLIC_URL}/paiement`, country: 'BEN', language: 'FR', amountDetails: { amount: String(pr.montant), currency: 'XOF' }, reason: court, customerMessage: court, metadata: [{ userId: String(u.id) }, { offer: quoi }, { app: 'shem' }] });
+  const d = await pawapay('/v2/paymentpage', { depositId: id, returnUrl: `${PUBLIC_URL}/paiement`, country: pays, language: 'FR', amountDetails: { amount: String(pr.montant), currency: devise }, reason: court, customerMessage: court, metadata: [{ userId: String(u.id) }, { offer: quoi }, { app: 'shem' }] });
   const url = d.redirectUrl || d.redirectURL;
   if (!url || !/^https?:\/\//.test(url)) throw new HttpError(502, 'Le paiement n’a pas pu démarrer. Réessayez.');
   res.json({ url, id });
@@ -464,6 +505,7 @@ app.post('/api/admin/membres/:id', admin, wrap(async (req, res) => {
   else if (b.jours) { const j = Math.round(Number(b.jours)); if (!(j > 0 && j <= 3650)) throw new HttpError(400, 'Nombre de jours non valable.'); prolonger(u.id, j); journal('Shem+ offert', { membre: u.id, jours: j }); }
   else if (b.arreterPlus) { q('UPDATE users SET plus_until = NULL WHERE id = ?').run(u.id); journal('Shem+ arrêté', { membre: u.id }); }
   else if (b.desactive !== undefined) { q('UPDATE users SET disabled = ? WHERE id = ?').run(b.desactive ? 1 : 0, u.id); if (b.desactive) q('DELETE FROM sessions WHERE user_id = ?').run(u.id); journal(b.desactive ? 'Compte désactivé' : 'Compte réactivé', { membre: u.id }); }
+  else if (b.nouveauPin) { const pin = String(crypto.randomInt(0, 10000)).padStart(4, '0'); q('UPDATE users SET pin_hash = ? WHERE id = ?').run(hashPin(pin), u.id); q('DELETE FROM sessions WHERE user_id = ?').run(u.id); journal('Nouveau PIN donné', { membre: u.id }); return res.json({ ok: true, pin }); }
   else if (b.message) { const title = String(b.titre || 'Shem').trim().slice(0, 80), body = String(b.message).trim().slice(0, 240); envoi = await notifier(u.id, { title, body, url: '/#/aujourdhui', tag: `adm-${now()}` }); journal('Message envoyé', { membre: u.id, titre: title }); }
   else throw new HttpError(400, 'Action inconnue.');
   res.json({ ok: true, envoi });
@@ -497,7 +539,7 @@ app.get('/api/admin/paiements', admin, wrap((_req, res) => {
 app.post('/api/admin/paiements/verifier', admin, wrap(async (_req, res) => { const ouverts = await reverifier(); journal('Paiements vérifiés', { ouverts }); res.json({ ouverts }); }));
 app.get('/api/admin/paiements.csv', admin, wrap((_req, res) => {
   const cell = (v) => { let s = String(v ?? ''); if (/^[=+\-@]/.test(s)) s = `'${s}`; return `"${s.replace(/"/g, '""')}"`; };
-  const l = q('SELECT p.*, u.name, u.phone FROM payments p LEFT JOIN users u ON u.id = p.user_id WHERE p.applied = 1 ORDER BY p.created_at').all().map((p) => [new Date(p.created_at).toISOString().slice(0, 16).replace('T', ' '), p.name, p.phone?.replace('+', '00'), nomQuoi(p.quoi), p.amount, 'XOF', p.id].map(cell).join(';'));
+  const l = q('SELECT p.*, u.name, u.phone FROM payments p LEFT JOIN users u ON u.id = p.user_id WHERE p.applied = 1 ORDER BY p.created_at').all().map((p) => [new Date(p.created_at).toISOString().slice(0, 16).replace('T', ' '), p.name, (p.phone || '').replace('+', '00'), nomQuoi(p.quoi), p.amount, p.devise, p.id].map(cell).join(';'));
   journal('Paiements exportés'); res.set({ 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': 'attachment; filename="shem-paiements.csv"' }).send(`\ufeffDate UTC;Membre;Téléphone;Offre;Montant;Devise;Référence\n${l.join('\n')}`);
 }));
 const CIBLES = { tous: 'Tous les membres', sans: 'Sans analyse', plus: 'Shem+', inactifs: 'Inactifs depuis 14 jours' };

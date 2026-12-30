@@ -105,3 +105,15 @@ details{border-top:1px solid var(--line)}details>div{padding:0 0 18px;display:fl
 .boutons{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
 @media (max-width:760px){.pil>nav{flex-direction:row;overflow-x:auto;align-items:center;padding:10px;gap:2px;position:sticky;top:0;z-index:3}.pil>nav>div{display:none}.pil>nav a,.pil>nav button{flex:none;white-space:nowrap}.pil main{padding-top:22px}}
 @media (min-width:761px){.pil>nav{position:sticky;top:0;height:100dvh;max-width:250px}.pil{flex-wrap:nowrap}}
+/* fenêtres */
+.modale{border:0;border-radius:28px;padding:28px 24px 24px;width:min(440px,calc(100vw - 32px));max-height:calc(100dvh - 32px);color:var(--ink);background:var(--bg);box-shadow:0 24px 70px #24122f66}
+.modale[open]{display:flex;flex-direction:column;gap:16px}.modale::backdrop{background:#24122fb8}.modale h2{font-size:25px}.modale form{display:flex;flex-direction:column;gap:16px}
+.modale .pin{text-align:center;font-size:30px;min-height:68px;padding-left:calc(18px + .35em)}
+@media (max-width:560px){.modale{margin:auto auto 0;width:100%;max-width:100%;border-radius:28px 28px 0 0;padding-bottom:calc(24px + env(safe-area-inset-bottom))}}
+.etape{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;border-top:1px solid var(--line);padding:14px 0}.etape>div{flex:1 1 190px}.etape p{font-size:16px}.etape details{flex:1 1 100%;border:0}.etape summary{min-height:44px;color:var(--plum)}
+.tel{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
+.ciel{background:#fff;border:1px solid var(--line);border-radius:26px;padding:10px;overflow:hidden}.ciel img{display:block;width:100%;height:auto}.ciel .entiere{display:none}
+@media (min-width:900px){.ciel{padding:20px}.ciel .cercle{display:none}.ciel .entiere{display:block}}
+.encart .ligne .lien{flex:none;white-space:nowrap}
+select{appearance:none;-webkit-appearance:none;text-overflow:ellipsis;padding-right:46px!important;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' fill='none' stroke='%2382346b' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 8 5 5 5-5'/%3E%3C/svg%3E")!important;background-repeat:no-repeat!important;background-position:right 16px center!important}
+details form{padding-top:8px}

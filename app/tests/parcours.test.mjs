@@ -1,13 +1,14 @@
 // Le parcours entier contre un vrai serveur ; pawaPay et la recherche de villes sont remplacés par un faux service local.
 import test, { after } from 'node:test'; import assert from 'node:assert/strict'; import http from 'node:http'; import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import { spawn } from 'node:child_process';
-const depots = new Map(), dir = fs.mkdtempSync(path.join(os.tmpdir(), 'shem-'));
+let cartes = 0; const depots = new Map(), dir = fs.mkdtempSync(path.join(os.tmpdir(), 'shem-'));
 const faux = http.createServer((q, r) => { let b = ''; q.on('data', (c) => (b += c)); q.on('end', () => { r.setHeader('content-type', 'application/json');
   if (q.url === '/v2/paymentpage') { const d = JSON.parse(b); depots.set(d.depositId, { ...d, status: 'PROCESSING' }); assert.ok(d.customerMessage.length >= 4 && d.customerMessage.length <= 22); return r.end(JSON.stringify({ redirectUrl: 'https://exemple.test/payer' })); }
-  if (q.url.startsWith('/v2/deposits/')) { const d = depots.get(q.url.split('/').pop()); return r.end(JSON.stringify(d ? { status: 'FOUND', data: { status: d.status, currency: 'XOF', amount: d.paye || d.amountDetails.amount, metadata: d.metadata } } : { status: 'NOT_FOUND' })); }
+  if (q.url.startsWith('/v2/deposits/')) { const d = depots.get(q.url.split('/').pop()); return r.end(JSON.stringify(d ? { status: 'FOUND', data: { status: d.status, currency: d.devise || 'XOF', amount: d.paye || d.amountDetails.amount, metadata: d.metadata } } : { status: 'NOT_FOUND' })); }
+  if (q.url === '/api/natal/analyze') { cartes++; return r.end(JSON.stringify({ chart_svg: "<svg viewBox='0 -15 890 580'><style></style><text>User - Birth Chart</text><text>Sun</text><text>Fire 17%</text></svg>" })); }
   r.end(JSON.stringify({ results: [{ name: 'Cotonou', admin1: 'Littoral', country: 'Bénin', latitude: 6.36, longitude: 2.41, timezone: 'Africa/Porto-Novo' }] })); }); });
 await new Promise((k) => faux.listen(0, '127.0.0.1', k));
 const F = `http://127.0.0.1:${faux.address().port}`, PORT = 20000 + Math.floor(Math.random() * 9000), B = `http://127.0.0.1:${PORT}`;
-const srv = spawn(process.execPath, ['--disable-warning=ExperimentalWarning', 'server.js'], { env: { ...process.env, PORT, DATA_DIR: dir, PAWAPAY_API: F, VILLES_API: F, PAWAPAY_API_TOKEN: 'test', ADMIN_EMAIL: 'admin@exemple.test' }, stdio: ['ignore', 'pipe', 'inherit'] });
+const srv = spawn(process.execPath, ['--disable-warning=ExperimentalWarning', 'server.js'], { env: { ...process.env, PORT, DATA_DIR: dir, PAWAPAY_API: F, VILLES_API: F, CARTE_API: F, PAWAPAY_API_TOKEN: 'test', ADMIN_EMAIL: 'admin@exemple.test' }, stdio: ['ignore', 'pipe', 'inherit'] });
 await new Promise((k) => srv.stdout.once('data', k)); after(() => { srv.kill(); faux.close(); });
 const client = () => { const j = {}; const f = async (m, u, b) => { const r = await fetch(B + u, { method: m, redirect: 'manual', headers: { cookie: Object.entries(j).map(([k, v]) => `${k}=${v}`).join('; '), ...(b || m !== 'GET' ? { 'content-type': 'application/json' } : {}) }, body: m === 'GET' ? undefined : JSON.stringify(b || {}) }); for (const c of r.headers.getSetCookie()) { const [k, v] = c.split(';')[0].split('='); j[k] = v; } const t = r.headers.get('content-type') || ''; return { s: r.status, l: r.headers.get('location'), d: t.includes('json') ? await r.json() : Buffer.from(await r.arrayBuffer()) }; }; return f; };
 const NE = { place: 'Cotonou, Bénin', lat: 6.3654, lon: 2.4183, tz: 'Africa/Porto-Novo' }, AWA = { name: 'Awa', date: '1990-05-14', heure: '08:35', ...NE }, KOFFI = { name: 'Koffi', date: '1987-11-02', heure: '14:20', ...NE };
@@ -17,8 +18,8 @@ test('visite sans compte, puis inscription', async () => {
   assert.equal((await a('GET', '/api/arbre')).s, 401); assert.equal((await a('GET', '/api/villes?q=coto')).d.list[0].tz, 'Africa/Porto-Novo');
   assert.equal((await a('POST', '/api/arbre', { ...AWA, date: '1990-02-31' })).s, 400); assert.equal((await a('POST', '/api/arbre', AWA)).s, 200);
   const r = (await a('GET', '/api/arbre')).d; assert.equal(r.complete, false); assert.equal(r.spheres.filter((s) => s.essence).length, 1);
-  assert.equal((await a('POST', '/api/payer', { offre: 'analyse' })).s, 401); assert.equal((await a('POST', '/api/inscription', { phone: '0197000001', pin: '12' })).s, 400);
-  assert.equal((await a('POST', '/api/inscription', { phone: '0197000001', pin: '1234', tz: 'Africa/Porto-Novo' })).s, 201); assert.equal((await a('GET', '/api/moi')).d.membre, true);
+  assert.equal((await a('POST', '/api/payer', { offre: 'analyse' })).s, 401); assert.equal((await a('POST', '/api/inscription', { pin: '12' })).s, 400);
+  assert.equal((await a('POST', '/api/inscription', { pin: '1234', tz: 'Africa/Porto-Novo' })).s, 201); assert.equal((await a('GET', '/api/moi')).d.membre, true);
   const j = (await a('GET', '/api/aujourdhui')).d; assert.equal(j.ouvert, true); assert.ok(j.ange.message);
   assert.equal((await a('POST', '/api/jour', { engage: true })).s, 200); assert.equal((await a('GET', '/api/aujourdhui')).d.engage, true); assert.equal((await a('GET', '/api/calendrier')).d.jours.length, 3);
 });
@@ -40,7 +41,7 @@ test('proche et année', async () => {
   const id = (await a('POST', '/api/proches', { ...KOFFI, lien: 'partenaire' })).d.id; let p = (await a('GET', `/api/proches/${id}`)).d; assert.equal(p.relation.aider, undefined); assert.equal((await a('GET', `/livre/proche/${id}.pdf`)).s, 402);
   assert.equal((await payer(a, { offre: 'proche', proche: id })).statut, 'success'); p = (await a('GET', `/api/proches/${id}`)).d; assert.ok(p.relation.aider); assert.equal((await a('GET', `/livre/proche/${id}.pdf`)).s, 200); assert.equal((await a('DELETE', `/api/proches/${id}`)).s, 409);
   assert.equal((await a('GET', '/api/annee')).d.domaines[0].texte, undefined); assert.equal((await payer(a, { offre: 'annee' })).statut, 'success'); const y = (await a('GET', '/api/annee')).d; assert.equal(y.mois.length, 12); assert.equal((await a('GET', `/livre/annee-${y.annee}.pdf`)).s, 200);
-  await z('POST', '/api/arbre', KOFFI); await z('POST', '/api/inscription', { phone: '0197000002', pin: '4321' }); assert.equal((await z('GET', `/api/proches/${id}`)).s, 404); assert.equal((await z('GET', `/livre/proche/${id}.pdf`)).s, 404);
+  await z('POST', '/api/arbre', KOFFI); await z('POST', '/api/inscription', { pin: '4321' }); assert.equal((await z('GET', `/api/proches/${id}`)).s, 404); assert.equal((await z('GET', `/livre/proche/${id}.pdf`)).s, 404);
 });
 test('pilotage', async () => {
   for (const u of ['vue', 'membres', 'membres/1', 'visios', 'paiements', 'annonces', 'paiements.csv']) assert.equal((await a('GET', `/api/admin/${u}`)).s, 401, u);
@@ -53,10 +54,23 @@ test('pilotage', async () => {
   assert.equal((await adm('POST', '/api/admin/annonces', { titre: 'Bonjour', message: 'Texte', cible: 'tous', banner: true, jours: 3 })).s, 200); assert.equal((await z('GET', '/api/aujourdhui')).d.annonces[0].title, 'Bonjour');
   const vs = (await adm('GET', '/api/admin/visios')).d; assert.equal(vs.list.length, 1); assert.equal((await adm('POST', '/api/admin/visios/reglages', { url: 'javascript:alert(1)' })).s, 400); await adm('POST', '/api/admin/visios/reglages', { url: 'https://meet.exemple.test/a' }); assert.equal((await a('GET', '/api/visio')).d.visios[0].url, 'https://meet.exemple.test/a');
   await adm('POST', `/api/admin/visios/${vs.list[0].id}`, { conseil: 'Une priorité' }); assert.equal((await a('GET', '/api/visio')).d.visios[0].conseil, 'Une priorité');
-  assert.match((await adm('GET', '/api/admin/paiements.csv')).d.toString(), /Awa/); await adm('POST', '/api/admin/membres/2', { desactive: true }); assert.equal((await z('GET', '/api/aujourdhui')).s, 401); assert.equal((await z('POST', '/api/connexion', { phone: '0197000002', pin: '4321' })).s, 403);
+  assert.match((await adm('GET', '/api/admin/paiements.csv')).d.toString(), /Awa/); await adm('POST', '/api/admin/membres/2', { desactive: true }); assert.equal((await z('GET', '/api/aujourdhui')).s, 401); assert.equal((await z('POST', '/api/connexion', { name: 'koffi', date: KOFFI.date, pin: '4321' })).s, 403);
 });
 test('code oublié, blocage des essais, suppression', async () => {
-  const b = client(); assert.equal((await b('POST', '/api/code-oublie', { phone: '0197000001', date: '1990-05-14', heure: '08:36', pin: '9999' })).s, 401); assert.equal((await b('POST', '/api/code-oublie', { phone: '0197000001', date: '1990-05-14', heure: '08:35', pin: '9999' })).s, 200); assert.equal((await a('GET', '/api/aujourdhui')).s, 401);
-  const c = client(); for (let i = 0; i < 5; i++) await c('POST', '/api/connexion', { phone: '0197000001', pin: '0000' }); assert.equal((await c('POST', '/api/connexion', { phone: '0197000001', pin: '9999' })).s, 429);
+  const b = client(), T = '+33612345678'; assert.equal((await a('PUT', '/api/moi/telephone', { phone: '0612345678' })).s, 400); assert.equal((await a('PUT', '/api/moi/telephone', { phone: '+33 6 12 34 56 78' })).s, 200); assert.equal((await b('POST', '/api/connexion', { name: 'AWÀ ', date: AWA.date, pin: '1234' })).s, 200);
+  assert.equal((await b('POST', '/api/code-oublie', { phone: T, date: '1990-05-14', heure: '08:36', pin: '9999' })).s, 401); assert.equal((await b('POST', '/api/code-oublie', { phone: T, date: '1990-05-14', heure: '08:35', pin: '9999' })).s, 200); assert.equal((await a('GET', '/api/aujourdhui')).s, 401);
+  const c = client(); for (let i = 0; i < 5; i++) await c('POST', '/api/connexion', { name: 'Awa', date: AWA.date, pin: '0000' }); assert.equal((await c('POST', '/api/connexion', { name: 'Awa', date: AWA.date, pin: '9999' })).s, 429);
   assert.equal((await fetch(`${B}/api/connexion`, { method: 'POST', body: 'x' })).status, 415); const h = await (await fetch(B)).text(); assert.match(h, /\/v\/[0-9a-f]{10}\/js\/app\.js/); assert.equal((await fetch(B + h.match(/\/v\/[^"]+app\.js/)[0])).status, 200);
+});
+test('même prénom et même date : deux espaces, jamais le même PIN', async () => {
+  const c = client(); await c('POST', '/api/arbre', AWA); assert.equal((await c('POST', '/api/inscription', { pin: '9999' })).s, 409); assert.equal((await c('GET', '/api/moi')).d.membre, false);
+  for (let i = 0; i < 5; i++) await c('POST', '/api/inscription', { pin: '9999' }); assert.equal((await c('POST', '/api/inscription', { pin: '5555' })).s, 429);
+});
+test('carte du ciel d’origine : en français, gardée en base, fermée aux inconnus', async () => {
+  const c = client(); assert.equal((await c('GET', '/api/carte.svg')).s, 401); await c('POST', '/api/arbre', AWA); const n = cartes;
+  const r = await c('GET', '/api/carte.svg'), t = r.d.toString(); assert.equal(r.s, 200); assert.match(t, /Soleil/); assert.doesNotMatch(t, /Fire|Birth Chart|<b>/); assert.match((await c('GET', '/api/carte.svg?vue=roue')).d.toString(), /viewBox='78 30/); assert.equal(cartes, n + 1); assert.equal((await c('GET', '/api/carte.svg?proche=1')).s, 404);
+});
+test('paiement depuis un autre pays', async () => {
+  const c = client(); await c('POST', '/api/arbre', { ...KOFFI, name: 'Mado' }); await c('POST', '/api/inscription', { pin: '2468' }); assert.equal((await c('POST', '/api/payer', { offre: 'mois', pays: 'FRA' })).s, 400);
+  const p = await payer(c, { offre: 'mois', pays: 'CMR' }, 'COMPLETED', { devise: 'XAF' }); assert.equal(depots.get(p.id).country, 'CMR'); assert.equal(depots.get(p.id).amountDetails.currency, 'XAF'); assert.equal(p.statut, 'success'); assert.equal((await payer(c, { offre: 'mois', pays: 'GAB' }, 'COMPLETED', { devise: 'XOF' })).statut, 'failed');
 });

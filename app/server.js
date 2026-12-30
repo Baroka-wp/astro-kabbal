@@ -7,6 +7,7 @@ import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { fileURLToPath } from 'node:url';
 import { theme } from './lib/ciel.js';
+import * as cal from './lib/cal.js';
 import { dessiner, presenter } from './lib/carte.js';
 import { lecture, angeDuJour, plusJours, principale } from './lib/lecture.js';
 import { lien } from './lib/lien.js';
@@ -41,6 +42,7 @@ CREATE TABLE IF NOT EXISTS users (id INTEGER PRIMARY KEY AUTOINCREMENT, phone TE
   notify INTEGER NOT NULL DEFAULT 1, morning_time TEXT NOT NULL DEFAULT '07:00', last_morning TEXT, plus_until INTEGER, disabled INTEGER NOT NULL DEFAULT 0, last_seen INTEGER, created_at INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS sessions (token TEXT PRIMARY KEY, user_id INTEGER NOT NULL, expires_at INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS visites (token TEXT PRIMARY KEY, birth TEXT NOT NULL, created_at INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS appareils (token TEXT PRIMARY KEY, user_id INTEGER NOT NULL, created_at INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS cartes (birth TEXT PRIMARY KEY, svg TEXT NOT NULL, created_at INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS attempts (k TEXT PRIMARY KEY, fails INTEGER NOT NULL, locked_until INTEGER NOT NULL DEFAULT 0, updated_at INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS settings (k TEXT PRIMARY KEY, v TEXT NOT NULL);
@@ -74,6 +76,7 @@ if (!db.prepare('PRAGMA table_info(users)').all().some((c) => c.name === 'cle'))
 }
 db.exec('CREATE INDEX IF NOT EXISTS users_cle ON users(cle)');
 if (!db.prepare('PRAGMA table_info(payments)').all().some((c) => c.name === 'devise')) db.exec("ALTER TABLE payments ADD COLUMN devise TEXT NOT NULL DEFAULT 'XOF'");
+for (const c of ['cal_uid TEXT', 'email TEXT', 'cal_cpt TEXT']) if (!db.prepare('PRAGMA table_info(visios)').all().some((x) => x.name === c.split(' ')[0])) db.exec(`ALTER TABLE visios ADD COLUMN ${c}`);
 const reglage = (k, def = null) => q('SELECT v FROM settings WHERE k = ?').get(k)?.v ?? def;
 const regler = (k, v) => q('INSERT OR REPLACE INTO settings (k, v) VALUES (?, ?)').run(k, v);
 if (!reglage('vapid')) regler('vapid', JSON.stringify(webpush.generateVAPIDKeys()));
@@ -104,7 +107,10 @@ function guard(k, max, windowMin) {
 const cookie = (req, name) => { const m = (req.headers.cookie || '').match(new RegExp(`(?:^|; )${name}=([^;]+)`)); return m ? decodeURIComponent(m[1]) : null; };
 const poser = (req, res, name, v, age, sameSite = 'lax') => res.cookie(name, v, { httpOnly: true, sameSite, secure: req.secure, maxAge: age, path: '/' });
 const jeton = () => crypto.randomBytes(32).toString('base64url');
-function ouvrirSession(req, res, id) { const t = jeton(); q('INSERT INTO sessions (token, user_id, expires_at) VALUES (?, ?, ?)').run(t, id, now() + SESSION_DAYS * DAY); poser(req, res, 'shem_sid', t, SESSION_DAYS * DAY); }
+function ouvrirSession(req, res, id) { const t = jeton(); q('INSERT INTO sessions (token, user_id, expires_at) VALUES (?, ?, ?)').run(t, id, now() + SESSION_DAYS * DAY); poser(req, res, 'shem_sid', t, SESSION_DAYS * DAY); retenir(req, res, id); }
+// L'appareil se souvient de la personne : il ne lui demandera plus que son PIN.
+function retenir(req, res, id) { const t = jeton(); q('DELETE FROM appareils WHERE token = ?').run(cookie(req, 'shem_app') || ''); q('INSERT INTO appareils (token, user_id, created_at) VALUES (?, ?, ?)').run(t, id, now()); poser(req, res, 'shem_app', t, 400 * DAY); }
+const connu = (req) => { const t = cookie(req, 'shem_app'); return t ? q('SELECT u.* FROM appareils a JOIN users u ON u.id = a.user_id WHERE a.token = ?').get(t) : null; };
 function membre(req) { const t = cookie(req, 'shem_sid'); return t ? q('SELECT u.* FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token = ? AND s.expires_at > ?').get(t, now()) || null : null; }
 function auth(req, _res, next) {
   const u = membre(req);
@@ -208,10 +214,11 @@ app.post('/api/inscription', wrap((req, res) => {
   res.status(201).json({ ok: true });
 }));
 app.post('/api/connexion', wrap((req, res) => {
-  const { name, date, pin } = req.body || {}, ip = guard(`ip:${ipDe(req)}`, 30, 15);
-  if (!String(name || '').trim() || !validDate(date) || !validPin(pin)) { ip.fail(); throw new HttpError(400, 'Remplissez votre prénom, votre date de naissance et votre PIN.'); }
-  const cle = cleDe(name, date), g = guard(`cle:${cle}`, 5, 15), u = q('SELECT * FROM users WHERE cle = ?').all(cle).find((x) => checkPin(String(pin), x.pin_hash));
-  if (!u) { ip.fail(); const left = g.fail(); throw new HttpError(401, left > 0 ? `Ces informations ne correspondent pas. ${left} essai${left > 1 ? 's' : ''} restant${left > 1 ? 's' : ''}.` : 'Trop d’essais. Réessayez dans 15 minutes.'); }
+  const { pin } = req.body || {}, ip = guard(`ip:${ipDe(req)}`, 30, 15), ici = req.body?.appareil ? connu(req) : null, name = ici ? ici.name : req.body?.name, date = ici ? JSON.parse(ici.birth).date : req.body?.date;
+  if (req.body?.appareil && !ici) throw new HttpError(410, 'Cet appareil ne vous reconnaît plus. Écrivez votre prénom et votre date de naissance.');
+  if (!String(name || '').trim() || !validDate(date) || !validPin(pin)) { ip.fail(); throw new HttpError(400, ici ? 'Écrivez votre PIN de 4 chiffres.' : 'Remplissez votre prénom, votre date de naissance et votre PIN.'); }
+  const cle = cleDe(name, date), g = guard(`cle:${cle}`, 5, 15), u = q('SELECT * FROM users WHERE cle = ?').all(cle).find((x) => (!ici || x.id === ici.id) && checkPin(String(pin), x.pin_hash));
+  if (!u) { ip.fail(); const left = g.fail(); throw new HttpError(401, left > 0 ? `${ici ? 'PIN incorrect.' : 'Ces informations ne correspondent pas.'} ${left} essai${left > 1 ? 's' : ''} restant${left > 1 ? 's' : ''}.` : 'Trop d’essais. Réessayez dans 15 minutes.'); }
   if (u.disabled) throw new HttpError(403, 'Ce compte est désactivé. Écrivez-nous pour le rouvrir.');
   g.ok(); ouvrirSession(req, res, u.id); res.json({ ok: true });
 }));
@@ -223,11 +230,12 @@ app.post('/api/code-oublie', wrap((req, res) => {
   g.ok(); q('UPDATE users SET pin_hash = ? WHERE id = ?').run(hashPin(String(pin)), u.id); q('DELETE FROM sessions WHERE user_id = ?').run(u.id);
   ouvrirSession(req, res, u.id); res.json({ ok: true });
 }));
-app.post('/api/deconnexion', (req, res) => { const t = cookie(req, 'shem_sid'); if (t) q('DELETE FROM sessions WHERE token = ?').run(t); res.clearCookie('shem_sid', { path: '/' }); res.json({ ok: true }); });
+app.post('/api/deconnexion', (req, res) => { const t = cookie(req, 'shem_sid'), s = t && q('SELECT user_id FROM sessions WHERE token = ?').get(t); if (s) { q('DELETE FROM sessions WHERE token = ?').run(t); if (!connu(req)) retenir(req, res, s.user_id); } res.clearCookie('shem_sid', { path: '/' }); res.json({ ok: true }); });
+app.post('/api/oublier-appareil', (req, res) => { q('DELETE FROM appareils WHERE token = ?').run(cookie(req, 'shem_app') || ''); res.clearCookie('shem_app', { path: '/' }); res.json({ ok: true }); });
 
 app.get('/api/moi', wrap((req, res) => {
   const u = membre(req);
-  if (!u || u.disabled) { const t = cookie(req, 'shem_visite'), v = t && q('SELECT birth FROM visites WHERE token = ?').get(t); return res.json({ membre: false, visite: v ? JSON.parse(v.birth).name : null, annee: anneeOfferte() }); }
+  if (!u || u.disabled) { const t = cookie(req, 'shem_visite'), v = t && q('SELECT birth FROM visites WHERE token = ?').get(t); return res.json({ membre: false, visite: v ? JSON.parse(v.birth).name : null, connu: connu(req)?.name || null, annee: anneeOfferte() }); }
   const b = JSON.parse(u.birth);
   res.json({ membre: true, name: u.name, phone: u.phone ? `•• •• ${u.phone.slice(-4, -2)} ${u.phone.slice(-2)}` : null, naissance: b, tz: u.tz, notify: !!u.notify, matin: u.morning_time, push: q('SELECT COUNT(*) AS n FROM push_subs WHERE user_id = ?').get(u.id).n,
     analyse: achete(u, 'analyse'), anneeAchetee: achete(u, `annee:${anneeOfferte()}`), plus: estPlus(u), plusUntil: estPlus(u) ? u.plus_until : null, annee: anneeOfferte() });
@@ -241,11 +249,16 @@ app.put('/api/moi/telephone', auth, wrap((req, res) => {
   q('UPDATE users SET phone = ? WHERE id = ?').run(p, req.user.id); res.json({ ok: true });
 }));
 app.put('/api/moi/reglages', auth, wrap((req, res) => { const b = req.body || {}, u = req.user; q('UPDATE users SET notify = ?, morning_time = ?, tz = ? WHERE id = ?').run(b.notify ?? !!u.notify ? 1 : 0, validTime(b.matin) ? b.matin : u.morning_time, validTz(b.tz) ? b.tz : u.tz, u.id); res.json({ ok: true }); }));
-app.delete('/api/moi', auth, wrap((req, res) => {
+async function effacer(u) {
+  for (const v of q("SELECT * FROM visios WHERE user_id = ? AND status = 'prevue' AND slot > ?").all(u.id, now())) await calAnnuler(v).catch((e) => console.error('cal', e.message));
+  for (const p of q('SELECT birth FROM people WHERE user_id = ?').all(u.id)) q('DELETE FROM cartes WHERE birth = ?').run(p.birth);
+  for (const t of ['sessions', 'appareils', 'push_subs', 'people', 'jours', 'pratiques', 'pratique_jours', 'achats', 'visios']) q(`DELETE FROM ${t} WHERE user_id = ?`).run(u.id);
+  q('DELETE FROM cartes WHERE birth = ?').run(u.birth); q('DELETE FROM users WHERE id = ?').run(u.id);
+}
+app.delete('/api/moi', auth, wrap(async (req, res) => {
   const g = guard(`suppr:${req.user.id}`, 5, 15);
   if (!checkPin(String(req.body?.pin || ''), req.user.pin_hash)) { g.fail(); throw new HttpError(401, 'PIN incorrect.'); }
-  for (const t of ['sessions', 'push_subs', 'people', 'jours', 'pratiques', 'pratique_jours', 'achats', 'visios']) q(`DELETE FROM ${t} WHERE user_id = ?`).run(req.user.id);
-  q('DELETE FROM cartes WHERE birth = ?').run(req.user.birth); q('DELETE FROM users WHERE id = ?').run(req.user.id); res.clearCookie('shem_sid', { path: '/' }); res.json({ ok: true });
+  await effacer(req.user); res.clearCookie('shem_app', { path: '/' }); res.clearCookie('shem_sid', { path: '/' }); res.json({ ok: true });
 }));
 
 // ---------- Aujourd'hui : le message de l'ange, le bilan, les pratiques ----------
@@ -398,19 +411,64 @@ function creneaux(jours = 28) {
   for (let i = 1; i <= jours; i++) { const date = plusJours(d0, i), l = (H[new Date(`${date}T00:00:00Z`).getUTCDay()] || []).filter((h) => !B.has(date) && creneau(date, h) > now() + 18 * 36e5 && !pris.has(creneau(date, h))); if (l.length) out.push({ date, heures: l }); }
   return out;
 }
+// Cal.com, quand il est branché, donne les horaires et tient l'agenda.
+const calCpt = () => JSON.parse(reglage('visio_cal', 'null'));
+const calDe = (v) => JSON.parse(v.cal_cpt);
+let calVu = { t: 0 };
+async function libresVisio(uid) {
+  const c = calCpt(); if (!c) return creneaux();
+  if (uid || calVu.k !== c.nom + c.slug || calVu.t < now() - 6e4) {
+    let l; try { l = await cal.creneaux(c, 28, uid); } catch (e) { console.error('cal', e.message); throw new HttpError(502, 'L’agenda ne répond pas. Réessayez dans un instant.'); }
+    const m = new Map(); for (const { debut } of l) { const z = horloge(TZ_VISIO, debut); if (!m.has(z.date)) m.set(z.date, []); m.get(z.date).push([z.minutes / 60 | 0, z.minutes % 60].map((x) => String(x).padStart(2, '0')).join(':')); }
+    const jours = [...m].map(([date, heures]) => ({ date, heures })); if (uid) return jours; calVu = { t: now(), k: c.nom + c.slug, jours };
+  }
+  return calVu.jours;
+}
+const calAnnuler = async (v) => { if (v.cal_uid) await cal.annuler(calDe(v), v.cal_uid); calVu.t = 0; };
+// Reprend ce qui a changé dans Cal.com : déplacement, annulation, lien de la visio.
+async function calSuivre(v) {
+  try {
+    const b = await cal.etat(calDe(v), v.cal_uid);
+    if (['cancelled', 'rejected'].includes(b.statut)) { if (!q("UPDATE visios SET status = 'annulee' WHERE id = ? AND status = 'prevue' AND cal_uid = ?").run(v.id, v.cal_uid).changes) return; return await notifier(v.user_id, { title: 'Votre visio est à replacer', body: 'Choisissez un nouveau moment dans votre espace.', url: '/#/visio', tag: 'visio' }); }
+    if (!b.slot || (b.uid === v.cal_uid && b.slot === v.slot && (!b.url || b.url === v.url))) return;
+    q("UPDATE visios SET slot = ?, url = COALESCE(?, url), cal_uid = ?, rappel = CASE WHEN slot = ? THEN rappel ELSE 0 END WHERE id = ? AND cal_uid = ?").run(b.slot, b.url, b.uid, b.slot, v.id, v.cal_uid);
+    if (b.slot !== v.slot) await notifier(v.user_id, { title: 'Votre visio change d’horaire', body: 'Le nouveau moment est dans votre espace.', url: '/#/visio', tag: 'visio' });
+  } catch (e) { console.error('cal suivi', e.message); }
+}
+const calSuivreTout = async () => { for (const v of q("SELECT * FROM visios WHERE status = 'prevue' AND cal_uid IS NOT NULL AND slot > ? ORDER BY slot LIMIT 60").all(now() - 36e5)) await calSuivre(v); };
+setInterval(calSuivreTout, 10 * 60e3).unref();
 const droitsVisio = (u) => q("SELECT a.id, a.quoi FROM achats a WHERE a.user_id = ? AND (a.quoi = 'analyse' OR a.quoi LIKE 'proche:%') AND NOT EXISTS (SELECT 1 FROM visios v WHERE v.achat_id = a.id AND v.status <> 'annulee') ORDER BY a.created_at").all(u.id);
 const nomAchat = (quoi) => (quoi === 'analyse' ? 'Mon arbre' : `Avec ${q('SELECT name FROM people WHERE id = ?').get(Number(quoi.slice(7)))?.name || 'mon proche'}`);
-app.get('/api/visio', auth, wrap((req, res) => res.json({
-  droits: droitsVisio(req.user).map((x) => ({ id: x.id, nom: nomAchat(x.quoi) })), creneaux: creneaux(),
-  visios: q("SELECT v.id, v.slot, v.question, v.status, v.url, v.conseil, a.quoi FROM visios v JOIN achats a ON a.id = v.achat_id WHERE v.user_id = ? AND v.status <> 'annulee' ORDER BY v.slot DESC").all(req.user.id).map((v) => ({ ...v, nom: nomAchat(v.quoi), url: v.url || reglage('visio_url'), modifiable: v.status === 'prevue' && v.slot > now() + DAY })),
-})));
-app.post('/api/visio', auth, wrap((req, res) => {
-  const { date, heure, id } = req.body || {}, slot = validDate(date) && validTime(heure) ? creneau(date, heure) : 0, question = String(req.body?.question || '').trim().slice(0, 300);
-  if (!creneaux().some((c) => c.date === date && c.heures.includes(heure))) throw new HttpError(409, 'Ce moment vient d’être pris. Choisissez-en un autre.');
+app.get('/api/visio', auth, wrap(async (req, res) => {
+  const mail = q('SELECT email FROM visios WHERE user_id = ? AND email IS NOT NULL ORDER BY id DESC LIMIT 1').get(req.user.id)?.email || '';
+  for (const v of q("SELECT * FROM visios WHERE user_id = ? AND status = 'prevue' AND cal_uid IS NOT NULL AND slot > ? LIMIT 3").all(req.user.id, now())) await calSuivre(v);
+  const visios = q("SELECT v.id, v.slot, v.question, v.status, v.url, v.conseil, v.cal_uid, a.quoi FROM visios v JOIN achats a ON a.id = v.achat_id WHERE v.user_id = ? AND v.status <> 'annulee' ORDER BY v.slot DESC").all(req.user.id).map(({ cal_uid, ...v }) => ({ ...v, nom: nomAchat(v.quoi), url: v.url || (cal_uid ? null : reglage('visio_url')), modifiable: v.status === 'prevue' && v.slot > now() + DAY })), droits = droitsVisio(req.user).map((x) => ({ id: x.id, nom: nomAchat(x.quoi) }));
+  let l = [], panne = null; if (droits.length || visios.some((v) => v.modifiable)) try { l = await libresVisio(); } catch (e) { panne = e.message; }
+  res.json({ droits, visios, creneaux: l, panne, cal: !!calCpt(), email: mail });
+}));
+app.post('/api/visio', auth, wrap(async (req, res) => {
+  const { date, heure, id } = req.body || {}, u = req.user, slot = validDate(date) && validTime(heure) ? creneau(date, heure) : 0, question = String(req.body?.question || '').trim().slice(0, 300), c = calCpt(), PRIS = 'Ce moment vient d’être pris. Choisissez-en un autre.';
+  const v = id ? q("SELECT * FROM visios WHERE id = ? AND user_id = ? AND status = 'prevue'").get(Number(id), u.id) : null;
+  if (id && !v) throw new HttpError(404, 'Rendez-vous introuvable.');
+  if (v && v.slot < now() + DAY) throw new HttpError(409, 'Le rendez-vous ne peut plus être déplacé la veille.');
+  const email = String(req.body?.email || v?.email || '').trim().toLowerCase();
+  if (c && slot && !v && !droitsVisio(u).length) throw new HttpError(402, 'La consultation est comprise dans l’analyse complète.');
+  if (c && !v?.cal_uid && !/^[^\s@<>"]{1,64}@[^\s@<>"]+\.[^\s@<>"]{2,}$/.test(email)) throw new HttpError(400, 'Écrivez votre adresse e-mail pour recevoir l’invitation.');
+  if (!(await libresVisio()).some((x) => x.date === date && x.heures.includes(heure))) throw new HttpError(409, PRIS);
+  let ligne = v?.id;
+  // La place est d'abord prise ici : un double appui ne crée jamais deux rendez-vous dans l'agenda.
   try {
-    if (id) { const v = q("SELECT * FROM visios WHERE id = ? AND user_id = ? AND status = 'prevue'").get(Number(id), req.user.id); if (!v) throw new HttpError(404, 'Rendez-vous introuvable.'); if (v.slot < now() + DAY) throw new HttpError(409, 'Le rendez-vous ne peut plus être déplacé la veille.'); q('UPDATE visios SET slot = ?, question = ?, rappel = 0 WHERE id = ?').run(slot, question || v.question, v.id); }
-    else { const d = droitsVisio(req.user), a = d.find((x) => x.id === Number(req.body.achat)) || d[0]; if (!a) throw new HttpError(402, 'La consultation est comprise dans l’analyse complète.'); q('INSERT INTO visios (user_id, achat_id, slot, question, created_at) VALUES (?, ?, ?, ?, ?)').run(req.user.id, a.id, slot, question, now()); }
-  } catch (e) { if (/UNIQUE/.test(e.message)) throw new HttpError(409, 'Ce moment vient d’être pris. Choisissez-en un autre.'); throw e; }
+    if (v) q('UPDATE visios SET slot = ?, question = ?, rappel = 0 WHERE id = ?').run(slot, question || v.question, v.id);
+    else { const d = droitsVisio(u), a = d.find((x) => x.id === Number(req.body.achat)) || d[0]; if (!a) throw new HttpError(402, 'La consultation est comprise dans l’analyse complète.'); ligne = Number(q('INSERT INTO visios (user_id, achat_id, slot, question, created_at) VALUES (?, ?, ?, ?, ?)').run(u.id, a.id, slot, question, now()).lastInsertRowid); }
+  } catch (e) { if (/UNIQUE/.test(e.message)) throw new HttpError(409, PRIS); throw e; }
+  if (c || v?.cal_uid) {
+    const k = v?.cal_uid ? calDe(v) : c;
+    try { const b = v?.cal_uid ? await cal.deplacer(k, v.cal_uid, slot, v.email) : await cal.reserver(k, { slot, nom: u.name, email, tel: u.phone, tz: u.tz, question: question || v?.question }); q('UPDATE visios SET cal_uid = ?, cal_cpt = ?, url = ?, email = ? WHERE id = ?').run(b.uid, JSON.stringify(k), b.url, email, ligne); } catch (e) {
+      if (v) q('UPDATE visios SET slot = ?, question = ?, rappel = ? WHERE id = ?').run(v.slot, v.question, v.rappel, v.id); else q('DELETE FROM visios WHERE id = ?').run(ligne);
+      console.error('cal réservation', e.message);
+      throw /not available|already|no available|conflict/i.test(e.message) ? new HttpError(409, PRIS) : new HttpError(502, 'La réservation n’a pas abouti. Réessayez dans un instant.');
+    } finally { calVu.t = 0; }
+  }
   res.json({ ok: true });
 }));
 
@@ -498,10 +556,11 @@ app.get('/api/admin/membres/:id/arbre', admin, wrap((req, res) => {
 }));
 app.post('/api/admin/membres/:id', admin, wrap(async (req, res) => {
   const u = unMembre(req), b = req.body || {}; let envoi;
+  if (b.supprimer) { await effacer(u); journal('Compte supprimé', { membre: u.id }); return res.json({ ok: true }); }
   if (b.offrir) {
     const k = String(b.offrir), ok = k === 'analyse' || k === `annee:${anneeOfferte()}` || (/^proche:\d+$/.test(k) && q('SELECT 1 FROM people WHERE id = ? AND user_id = ?').get(Number(k.slice(7)), u.id));
     if (!ok) throw new HttpError(400, 'Accès inconnu.'); ouvrir(u.id, k, 'offert'); journal('Accès offert', { membre: u.id, quoi: nomQuoi(k) });
-  } else if (b.retirer) { const a = q("SELECT id FROM achats WHERE user_id = ? AND quoi = ? AND source = 'offert'").get(u.id, String(b.retirer)); if (!a) throw new HttpError(409, 'Un accès payé ne se retire pas ici.'); q("UPDATE visios SET status = 'annulee' WHERE achat_id = ? AND status = 'prevue'").run(a.id); q('DELETE FROM achats WHERE id = ?').run(a.id); journal('Accès retiré', { membre: u.id, quoi: nomQuoi(String(b.retirer)) }); }
+  } else if (b.retirer) { const a = q("SELECT id FROM achats WHERE user_id = ? AND quoi = ? AND source = 'offert'").get(u.id, String(b.retirer)); if (!a) throw new HttpError(409, 'Un accès payé ne se retire pas ici.'); for (const v of q("SELECT * FROM visios WHERE achat_id = ? AND status = 'prevue'").all(a.id)) await calAnnuler(v).catch((e) => console.error('cal', e.message)); q("UPDATE visios SET status = 'annulee' WHERE achat_id = ? AND status = 'prevue'").run(a.id); q('DELETE FROM achats WHERE id = ?').run(a.id); journal('Accès retiré', { membre: u.id, quoi: nomQuoi(String(b.retirer)) }); }
   else if (b.jours) { const j = Math.round(Number(b.jours)); if (!(j > 0 && j <= 3650)) throw new HttpError(400, 'Nombre de jours non valable.'); prolonger(u.id, j); journal('Shem+ offert', { membre: u.id, jours: j }); }
   else if (b.arreterPlus) { q('UPDATE users SET plus_until = NULL WHERE id = ?').run(u.id); journal('Shem+ arrêté', { membre: u.id }); }
   else if (b.desactive !== undefined) { q('UPDATE users SET disabled = ? WHERE id = ?').run(b.desactive ? 1 : 0, u.id); if (b.desactive) q('DELETE FROM sessions WHERE user_id = ?').run(u.id); journal(b.desactive ? 'Compte désactivé' : 'Compte réactivé', { membre: u.id }); }
@@ -510,9 +569,9 @@ app.post('/api/admin/membres/:id', admin, wrap(async (req, res) => {
   else throw new HttpError(400, 'Action inconnue.');
   res.json({ ok: true, envoi });
 }));
-app.get('/api/admin/visios', admin, wrap((_req, res) => {
-  const H = horaires(), t = now();
-  res.json({ horaires: H, bloques: bloques().filter((d) => d >= horloge(TZ_VISIO).date), url: reglage('visio_url', ''), libres: creneaux(28).reduce((s, c) => s + c.heures.length, 0),
+app.get('/api/admin/visios', admin, wrap(async (_req, res) => {
+  await calSuivreTout(); const H = horaires(), t = now(), libres = await libresVisio().catch(() => null);
+  res.json({ horaires: H, bloques: bloques().filter((d) => d >= horloge(TZ_VISIO).date), url: reglage('visio_url', ''), cal: calCpt(), libres: libres && libres.reduce((s, c) => s + c.heures.length, 0),
     list: q("SELECT v.*, u.name, a.quoi FROM visios v JOIN users u ON u.id = v.user_id JOIN achats a ON a.id = v.achat_id WHERE v.status <> 'annulee' ORDER BY v.status = 'faite', CASE WHEN v.status = 'faite' THEN -v.slot ELSE v.slot END LIMIT 100").all().map((v) => ({ id: v.id, membre: v.user_id, name: v.name, avec: v.quoi === 'analyse' ? null : nomAchat(v.quoi).replace('Avec ', ''), proche: v.quoi === 'analyse' ? null : Number(v.quoi.slice(7)), slot: v.slot, passe: v.slot < t, question: v.question, status: v.status, url: v.url, conseil: v.conseil })) });
 }));
 const lienVisio = (s) => { const v = String(s || '').trim(); if (v && !/^https:\/\/[^\s"<>]+$/.test(v)) throw new HttpError(400, 'Le lien doit commencer par https://'); return v || null; };
@@ -524,12 +583,25 @@ app.post('/api/admin/visios/reglages', admin, wrap((req, res) => {
   if (b.debloquer) regler('visio_bloques', JSON.stringify(bloques().filter((d) => d !== b.debloquer)));
   journal('Horaires modifiés'); res.json({ ok: true });
 }));
+app.post('/api/admin/visios/cal', admin, wrap(async (req, res) => {
+  if (req.body?.debrancher) { q("DELETE FROM settings WHERE k = 'visio_cal'").run(); journal('Cal.com débranché'); return res.json({ ok: true }); }
+  const c = cal.lireAdresse(req.body?.adresse); if (!c) throw new HttpError(400, 'Collez l’adresse de votre rendez-vous, comme cal.com/votre-nom/visio.');
+  let l; try { l = await cal.rendezvous(c); } catch (e) { if (e.cal !== 404) throw new HttpError(502, 'Cal.com ne répond pas. Réessayez.'); l = []; }
+  if (!c.slug) { if (!l.length) throw new HttpError(404, 'Aucun rendez-vous public à ce nom dans Cal.com.'); return res.json({ choix: l.map((x) => ({ adresse: `cal.${c.eu ? 'eu' : 'com'}/${c.nom}/${x.slug}`, titre: x.titre, duree: x.duree })) }); }
+  const x = l.find((y) => y.slug === c.slug) || {};
+  if (x.payant) throw new HttpError(409, 'Ce rendez-vous est payant dans Cal.com. La visio est déjà payée dans Shem : choisissez un rendez-vous gratuit.');
+  if (x.champs?.length) throw new HttpError(409, `Dans Cal.com, rendez facultative la question « ${x.champs[0].slice(0, 80)} », puis réessayez.`);
+  const n = { ...c, choix: !!x.choix, titre: x.titre || c.slug };
+  // Un rendez-vous masqué n'est pas listé, mais ses horaires répondent.
+  try { const s = await cal.creneaux(n); n.duree = x.duree || (s[0] ? Math.round((s[0].fin - s[0].debut) / 6e4) : null); } catch (e) { throw e.cal === 404 ? new HttpError(404, 'Ce rendez-vous est introuvable dans Cal.com. Vérifiez l’adresse.') : new HttpError(502, 'Cal.com ne répond pas. Réessayez.'); }
+  regler('visio_cal', JSON.stringify(n)); calVu.t = 0; journal('Cal.com branché', { titre: n.titre }); res.json({ ok: true, cal: n });
+}));
 app.post('/api/admin/visios/:id', admin, wrap(async (req, res) => {
   const v = q('SELECT * FROM visios WHERE id = ?').get(Number(req.params.id)), b = req.body || {};
   if (!v) throw new HttpError(404, 'Rendez-vous introuvable.');
   if (b.url !== undefined) { q('UPDATE visios SET url = ? WHERE id = ?').run(lienVisio(b.url), v.id); await notifier(v.user_id, { title: 'Le lien de votre visio est prêt', body: 'Vous le trouvez dans votre espace.', url: '/#/visio', tag: 'visio' }); }
   if (b.conseil !== undefined) { q("UPDATE visios SET conseil = ?, status = 'faite' WHERE id = ?").run(String(b.conseil).trim().slice(0, 2000), v.id); await notifier(v.user_id, { title: 'Votre conseil vous attend', body: 'Retrouvez l’essentiel de votre consultation.', url: '/#/visio', tag: 'conseil' }); }
-  if (b.annuler) { q("UPDATE visios SET status = 'annulee' WHERE id = ?").run(v.id); await notifier(v.user_id, { title: 'Votre visio est à replacer', body: 'Choisissez un nouveau moment dans votre espace.', url: '/#/visio', tag: 'visio' }); }
+  if (b.annuler) { try { await calAnnuler(v); } catch (e) { console.error('cal', e.message); throw new HttpError(502, 'Cal.com n’a pas annulé ce rendez-vous. Annulez-le dans Cal.com, il sera repris ici.'); } q("UPDATE visios SET status = 'annulee' WHERE id = ?").run(v.id); await notifier(v.user_id, { title: 'Votre visio est à replacer', body: 'Choisissez un nouveau moment dans votre espace.', url: '/#/visio', tag: 'visio' }); }
   journal('Visio modifiée', { visio: v.id }); res.json({ ok: true });
 }));
 app.get('/api/admin/paiements', admin, wrap((_req, res) => {

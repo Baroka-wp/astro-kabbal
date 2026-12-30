@@ -1,14 +1,27 @@
 // Le parcours entier contre un vrai serveur ; pawaPay et la recherche de villes sont remplacés par un faux service local.
 import test, { after } from 'node:test'; import assert from 'node:assert/strict'; import http from 'node:http'; import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import { spawn } from 'node:child_process';
-let cartes = 0; const depots = new Map(), dir = fs.mkdtempSync(path.join(os.tmpdir(), 'shem-'));
+let cartes = 0, calPanne = false; const rdv = new Map();
+function cal(q, r, d) {
+  const u = new URL(q.url, 'http://x'), p = u.pathname.split('/').slice(2), fin = (data, s = 200) => { r.statusCode = s; r.end(JSON.stringify(s < 400 ? { status: 'success', data } : { status: 'error', error: { message: data } })); }, S = (n) => new Date(Date.now() + 3 * 864e5 + n * 864e5).toISOString().slice(0, 10);
+  if (p[0] === 'event-types') { const l = [{ slug: 'visio', title: 'Visio', lengthInMinutes: 45, price: 0, bookingFields: [] }, { slug: 'payant', title: 'Payant', lengthInMinutes: 45, price: 5, bookingFields: [] }], x = u.searchParams.get('eventSlug'); return fin(x ? l.filter((y) => y.slug === x) : l); }
+  if (p[0] === 'slots') return u.searchParams.get('eventTypeSlug') === 'visio' ? fin({ [S(0)]: ['10', '11'].map((h) => ({ start: `${S(0)}T${h}:00:00.000+01:00`, end: `${S(0)}T${h}:45:00.000+01:00` })) }) : fin('Event Type not found', 404);
+  if (calPanne) return fin('panne', 500);
+  const b = typeof d === 'string' ? JSON.parse(d || '{}') : d, neuf = (x) => { const uid = `u${rdv.size + 1}`; rdv.set(uid, { ...x, uid, status: 'accepted', location: `https://app.cal.com/video/${uid}` }); return fin(rdv.get(uid), 201); };
+  if (!p[1]) return neuf(b); const x = rdv.get(p[1]); if (!x) return fin('not found', 404);
+  if (p[2] === 'cancel') { x.status = 'cancelled'; return fin(x); }
+  if (p[2] === 'reschedule') { neuf({ ...x, start: b.start }); x.status = 'cancelled'; x.rescheduledToUid = [...rdv.keys()].at(-1); return; }
+  fin(x);
+}
+ const depots = new Map(), dir = fs.mkdtempSync(path.join(os.tmpdir(), 'shem-'));
 const faux = http.createServer((q, r) => { let b = ''; q.on('data', (c) => (b += c)); q.on('end', () => { r.setHeader('content-type', 'application/json');
   if (q.url === '/v2/paymentpage') { const d = JSON.parse(b); depots.set(d.depositId, { ...d, status: 'PROCESSING' }); assert.ok(d.customerMessage.length >= 4 && d.customerMessage.length <= 22); return r.end(JSON.stringify({ redirectUrl: 'https://exemple.test/payer' })); }
   if (q.url.startsWith('/v2/deposits/')) { const d = depots.get(q.url.split('/').pop()); return r.end(JSON.stringify(d ? { status: 'FOUND', data: { status: d.status, currency: d.devise || 'XOF', amount: d.paye || d.amountDetails.amount, metadata: d.metadata } } : { status: 'NOT_FOUND' })); }
+  if (q.url.startsWith('/v2/')) return cal(q, r, b);
   if (q.url === '/api/natal/analyze') { cartes++; return r.end(JSON.stringify({ chart_svg: "<svg viewBox='0 -15 890 580'><style></style><text>User - Birth Chart</text><text>Sun</text><text>Fire 17%</text></svg>" })); }
   r.end(JSON.stringify({ results: [{ name: 'Cotonou', admin1: 'Littoral', country: 'Bénin', latitude: 6.36, longitude: 2.41, timezone: 'Africa/Porto-Novo' }] })); }); });
 await new Promise((k) => faux.listen(0, '127.0.0.1', k));
 const F = `http://127.0.0.1:${faux.address().port}`, PORT = 20000 + Math.floor(Math.random() * 9000), B = `http://127.0.0.1:${PORT}`;
-const srv = spawn(process.execPath, ['--disable-warning=ExperimentalWarning', 'server.js'], { env: { ...process.env, PORT, DATA_DIR: dir, PAWAPAY_API: F, VILLES_API: F, CARTE_API: F, PAWAPAY_API_TOKEN: 'test', ADMIN_EMAIL: 'admin@exemple.test' }, stdio: ['ignore', 'pipe', 'inherit'] });
+const srv = spawn(process.execPath, ['--disable-warning=ExperimentalWarning', 'server.js'], { env: { ...process.env, PORT, DATA_DIR: dir, PAWAPAY_API: F, VILLES_API: F, CARTE_API: F, CAL_API: F, PAWAPAY_API_TOKEN: 'test', ADMIN_EMAIL: 'admin@exemple.test' }, stdio: ['ignore', 'pipe', 'inherit'] });
 await new Promise((k) => srv.stdout.once('data', k)); after(() => { srv.kill(); faux.close(); });
 const client = () => { const j = {}; const f = async (m, u, b) => { const r = await fetch(B + u, { method: m, redirect: 'manual', headers: { cookie: Object.entries(j).map(([k, v]) => `${k}=${v}`).join('; '), ...(b || m !== 'GET' ? { 'content-type': 'application/json' } : {}) }, body: m === 'GET' ? undefined : JSON.stringify(b || {}) }); for (const c of r.headers.getSetCookie()) { const [k, v] = c.split(';')[0].split('='); j[k] = v; } const t = r.headers.get('content-type') || ''; return { s: r.status, l: r.headers.get('location'), d: t.includes('json') ? await r.json() : Buffer.from(await r.arrayBuffer()) }; }; return f; };
 const NE = { place: 'Cotonou, Bénin', lat: 6.3654, lon: 2.4183, tz: 'Africa/Porto-Novo' }, AWA = { name: 'Awa', date: '1990-05-14', heure: '08:35', ...NE }, KOFFI = { name: 'Koffi', date: '1987-11-02', heure: '14:20', ...NE };
@@ -73,4 +86,26 @@ test('carte du ciel d’origine : en français, gardée en base, fermée aux inc
 test('paiement depuis un autre pays', async () => {
   const c = client(); await c('POST', '/api/arbre', { ...KOFFI, name: 'Mado' }); await c('POST', '/api/inscription', { pin: '2468' }); assert.equal((await c('POST', '/api/payer', { offre: 'mois', pays: 'FRA' })).s, 400);
   const p = await payer(c, { offre: 'mois', pays: 'CMR' }, 'COMPLETED', { devise: 'XAF' }); assert.equal(depots.get(p.id).country, 'CMR'); assert.equal(depots.get(p.id).amountDetails.currency, 'XAF'); assert.equal(p.statut, 'success'); assert.equal((await payer(c, { offre: 'mois', pays: 'GAB' }, 'COMPLETED', { devise: 'XOF' })).statut, 'failed');
+});
+test('appareil connu : le PIN suffit', async () => {
+  const c = client(); await c('POST', '/api/arbre', { ...KOFFI, name: 'Yao' }); await c('POST', '/api/inscription', { pin: '1212' }); await c('POST', '/api/deconnexion', {});
+  assert.equal((await c('GET', '/api/moi')).d.connu, 'Yao'); assert.equal((await c('POST', '/api/connexion', { appareil: true, pin: '0001' })).s, 401); assert.equal((await c('POST', '/api/connexion', { appareil: true, pin: '1212' })).s, 200); assert.equal((await c('GET', '/api/moi')).d.name, 'Yao');
+  await c('POST', '/api/deconnexion', {}); await c('POST', '/api/oublier-appareil', {}); assert.equal((await c('GET', '/api/moi')).d.connu, null); assert.equal((await c('POST', '/api/connexion', { appareil: true, pin: '1212' })).s, 410); assert.equal((await client()('POST', '/api/connexion', { appareil: true, pin: '1212' })).s, 410);
+});
+test('Cal.com : brancher, réserver, déplacer, suivre, annuler, supprimer le compte', async () => {
+  const c = client(), R = '/api/admin/visios/cal'; assert.equal((await c('POST', R, { adresse: 'cal.com/baro/visio' })).s, 401);
+  assert.equal((await adm('POST', R, { adresse: 'https://meet.google.com/x' })).s, 400); assert.equal((await adm('POST', R, { adresse: 'cal.com/baro/rien' })).s, 404); assert.equal((await adm('POST', R, { adresse: 'cal.com/baro/payant' })).s, 409); assert.equal((await adm('POST', R, { adresse: 'cal.com/baro' })).d.choix.length, 2);
+  assert.equal((await adm('POST', R, { adresse: 'https://cal.com/baro/visio?x=1' })).d.cal.duree, 45);
+  await c('POST', '/api/arbre', { ...KOFFI, name: 'Sena' }); await c('POST', '/api/inscription', { pin: '3434', tz: 'Europe/Paris' });
+  const id = (await adm('GET', '/api/admin/membres?q=Sena')).d.list[0].id, M = `/api/admin/membres/${id}`, V = '/api/visio', voir = async () => (await c('GET', V)).d; await adm('POST', M, { offrir: 'analyse' });
+  let d = await voir(); assert.equal(d.cal, true); const j = d.creneaux[0], P = { date: j.date, heure: j.heures[0], question: 'Mon travail ?' }; assert.equal(j.heures[0], '10:00');
+  assert.equal((await c('POST', V, P)).s, 400); assert.equal((await c('POST', V, { ...P, heure: '03:00', email: 'sena@exemple.test' })).s, 409);
+  calPanne = true; assert.equal((await c('POST', V, { ...P, email: 'sena@exemple.test' })).s, 502); calPanne = false; assert.equal((await voir()).droits.length, 1);
+  const deux = await Promise.all([1, 2].map(() => c('POST', V, { ...P, email: 'sena@exemple.test' }))); const st = deux.map((x) => x.s).sort(); assert.equal(st[0], 200); assert.ok([402, 409].includes(st[1]), String(st)); assert.equal(rdv.size, 1);
+  const b = [...rdv.values()][0]; assert.equal(b.attendee.timeZone, 'Europe/Paris'); assert.equal(b.bookingFieldsResponses.notes, 'Mon travail ?'); assert.equal(b.start, new Date(`${j.date}T10:00:00+01:00`).toISOString());
+  d = await voir(); assert.match(d.visios[0].url, /cal\.com\/video/); assert.equal(d.visios[0].cal_uid, undefined); assert.equal(d.email, 'sena@exemple.test');
+  assert.equal((await c('POST', V, { id: d.visios[0].id, date: j.date, heure: '11:00' })).s, 200); assert.equal(rdv.size, 2);
+  const u2 = [...rdv.keys()].at(-1), s3 = new Date(Date.parse(rdv.get(u2).start) + 36e5).toISOString(); rdv.set('u9', { ...rdv.get(u2), uid: 'u9', start: s3 }); Object.assign(rdv.get(u2), { status: 'cancelled', rescheduledToUid: 'u9' }); assert.equal((await voir()).visios[0].slot, Date.parse(s3));
+  rdv.get('u9').status = 'cancelled'; d = await voir(); assert.equal(d.visios.length, 0); assert.equal(d.droits.length, 1);
+  assert.equal((await c('POST', V, { ...P, email: 'sena@exemple.test' })).s, 200); const der = [...rdv.keys()].at(-1); assert.equal((await adm('POST', M, { supprimer: true })).s, 200); assert.equal(rdv.get(der).status, 'cancelled'); assert.equal((await c('GET', '/api/moi')).d.membre, false); assert.equal((await adm('GET', M)).s, 404); assert.equal((await adm('POST', R, { debrancher: true })).s, 200);
 });
